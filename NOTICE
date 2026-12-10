@@ -1,0 +1,25 @@
+Family Journal
+==============
+
+This project is derived from Noodle Gallery v5.11.1, which is itself based on
+Immich v3.4.2.
+
+  Upstream:  https://github.com/open-noodle/gallery
+  Tag:       v5.11.1
+  Commit:    9de7a8f7be8ba03f1b8d2f1c43f73293003d9867
+  Licence:   GNU Affero General Public License v3.0 (AGPL-3.0)
+
+This repository carries NO upstream git history, no upstream remote and no
+upstream tags. That is deliberate: Family Journal is an independent project, not
+a fork that tracks Noodle or Immich. The version-control relationship is severed.
+
+The origin is recorded here because severing the relationship and erasing the
+origin are different things. Copyright notices must be retained under the AGPL,
+and the base tag below is the reference point used when reasoning about an
+upstream security fix by hand.
+
+The first commit of this repository is the pristine upstream tree, tagged
+v0.1.0-base. Every change after it is ours.
+
+See LICENSE (AGPL-3.0, unchanged) for the full terms. Under section 13 of that
+licence, the source of this service as it runs is available in this repository.

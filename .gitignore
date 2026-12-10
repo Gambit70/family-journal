@@ -59,3 +59,12 @@ misc/release/notes.md
 .worktrees
 .codex
 .superpowers
+
+# --- Family Journal: local config and secrets (added at import, 2026-12-10) ---
+# docker/.env was already covered by docker/.gitignore. The ROOT had no rule, so a
+# .env at the top level or in a new subfolder would have been committable. Belt and
+# braces; the template docker/example.env stays tracked.
+.env
+.env.*
+docker/.env
+docker/.env.*
