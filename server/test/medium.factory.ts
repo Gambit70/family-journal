@@ -1,0 +1,1244 @@
+import { Insertable, Kysely, Updateable } from 'kysely';
+import { DateTime } from 'luxon';
+import { createHash, randomBytes } from 'node:crypto';
+import { Stats } from 'node:fs';
+import { resolve } from 'node:path';
+import { Writable } from 'node:stream';
+import { Mocked } from 'vitest';
+import { AssetFace } from 'src/database.js';
+import { AuthDto, LoginResponseDto } from 'src/dtos/auth.dto.js';
+import { SystemConfig } from 'src/dtos/config.dto.js';
+import { AssetEditActionItem, AssetEditsCreateDto } from 'src/dtos/editing.dto.js';
+import { PersonUserRole } from 'src/dtos/person.dto.js';
+import {
+  AlbumUserRole,
+  AssetType,
+  AssetVisibility,
+  ChecksumAlgorithm,
+  MemoryType,
+  SharedLinkType,
+  SourceType,
+  SyncEntityType,
+  SyncRequestType,
+} from 'src/enum.js';
+import { GalleryMachineLearningRepository } from 'src/gallery/repositories/gallery-machine-learning.repository.js';
+import { GalleryPersonRepository } from 'src/gallery/repositories/gallery-person.repository.js';
+import { GallerySyncRepository } from 'src/gallery/repositories/gallery-sync.repository.js';
+import { ImageAdjustRepository } from 'src/gallery/repositories/image-adjust.repository.js';
+import { GALLERY_REPOSITORY_DEPENDENCIES } from 'src/gallery/repositories/index.js';
+import { PersonSidecarFields, writePersonSidecars } from 'src/gallery/utils/person-sidecar.js';
+import { AccessRepository } from 'src/repositories/access.repository.js';
+import { ActivityRepository } from 'src/repositories/activity.repository.js';
+import { AlbumUserRepository } from 'src/repositories/album-user.repository.js';
+import { AlbumRepository } from 'src/repositories/album.repository.js';
+import { ApiKeyRepository } from 'src/repositories/api-key.repository.js';
+import { AssetEditRepository } from 'src/repositories/asset-edit.repository.js';
+import { AssetFileRepository } from 'src/repositories/asset-file.repository.js';
+import { AssetJobRepository } from 'src/repositories/asset-job.repository.js';
+import { AssetRepository } from 'src/repositories/asset.repository.js';
+import { AuthChallengeRepository } from 'src/repositories/auth-challenge.repository.js';
+import { ClusterGroupRepository } from 'src/repositories/cluster-group.repository.js';
+import { ConfigRepository } from 'src/repositories/config.repository.js';
+import { CronRepository } from 'src/repositories/cron.repository.js';
+import { CryptoRepository } from 'src/repositories/crypto.repository.js';
+import { DatabaseRepository } from 'src/repositories/database.repository.js';
+import { DownloadRepository } from 'src/repositories/download.repository.js';
+import { DuplicateRepository } from 'src/repositories/duplicate.repository.js';
+import { EmailRepository } from 'src/repositories/email.repository.js';
+import { EventRepository } from 'src/repositories/event.repository.js';
+import { IntegrityRepository } from 'src/repositories/integrity.repository.js';
+import { JobRepository } from 'src/repositories/job.repository.js';
+import { LibraryRepository } from 'src/repositories/library.repository.js';
+import { LoggingRepository } from 'src/repositories/logging.repository.js';
+import { MachineLearningRepository } from 'src/repositories/machine-learning.repository.js';
+import { MapRepository } from 'src/repositories/map.repository.js';
+import { MediaRepository } from 'src/repositories/media.repository.js';
+import { MemoryRepository } from 'src/repositories/memory.repository.js';
+import { MetadataRepository } from 'src/repositories/metadata.repository.js';
+import { NotificationRepository } from 'src/repositories/notification.repository.js';
+import { OcrRepository } from 'src/repositories/ocr.repository.js';
+import { PartnerRepository } from 'src/repositories/partner.repository.js';
+import { PasskeyRepository } from 'src/repositories/passkey.repository.js';
+import { PersonUserRepository } from 'src/repositories/person-user.repository.js';
+import { PersonRepository } from 'src/repositories/person.repository.js';
+import { PluginRepository } from 'src/repositories/plugin.repository.js';
+import { SearchRepository } from 'src/repositories/search.repository.js';
+import { SessionRepository } from 'src/repositories/session.repository.js';
+import { SharedLinkAssetRepository } from 'src/repositories/shared-link-asset.repository.js';
+import { SharedLinkRepository } from 'src/repositories/shared-link.repository.js';
+import { StackRepository } from 'src/repositories/stack.repository.js';
+import { StorageRepository } from 'src/repositories/storage.repository.js';
+import { SyncCheckpointRepository } from 'src/repositories/sync-checkpoint.repository.js';
+import { SyncRepository } from 'src/repositories/sync.repository.js';
+import { SystemMetadataRepository } from 'src/repositories/system-metadata.repository.js';
+import { TagRepository } from 'src/repositories/tag.repository.js';
+import { TelemetryRepository } from 'src/repositories/telemetry.repository.js';
+import { UserRepository } from 'src/repositories/user.repository.js';
+import { VersionHistoryRepository } from 'src/repositories/version-history.repository.js';
+import { ViewRepository } from 'src/repositories/view-repository.js';
+import { WebAuthnRepository } from 'src/repositories/webauthn.repository.js';
+import { WebsocketRepository } from 'src/repositories/websocket.repository.js';
+import { WorkflowRepository } from 'src/repositories/workflow.repository.js';
+import { DB } from 'src/schema/index.js';
+import { AlbumTable } from 'src/schema/tables/album.table.js';
+import { AssetExifTable } from 'src/schema/tables/asset-exif.table.js';
+import { AssetFileTable } from 'src/schema/tables/asset-file.table.js';
+import { AssetJobStatusTable } from 'src/schema/tables/asset-job-status.table.js';
+import { AssetMetadataTable } from 'src/schema/tables/asset-metadata.table.js';
+import { AssetOcrTable } from 'src/schema/tables/asset-ocr.table.js';
+import { AssetTable } from 'src/schema/tables/asset.table.js';
+import { FaceSearchTable } from 'src/schema/tables/face-search.table.js';
+import { MemoryTable } from 'src/schema/tables/memory.table.js';
+import { PasskeyTable } from 'src/schema/tables/passkey.table.js';
+import { PersonUserTable } from 'src/schema/tables/person-user.table.js';
+import { PersonTable } from 'src/schema/tables/person.table.js';
+import { SessionTable } from 'src/schema/tables/session.table.js';
+import { StackTable } from 'src/schema/tables/stack.table.js';
+import { TagAssetTable } from 'src/schema/tables/tag-asset.table.js';
+import { TagTable } from 'src/schema/tables/tag.table.js';
+import { UserTable } from 'src/schema/tables/user.table.js';
+import { BASE_SERVICE_DEPENDENCIES, BaseService } from 'src/services/base.service.js';
+import { MetadataService } from 'src/services/metadata.service.js';
+import { SyncService } from 'src/services/sync.service.js';
+import type { ClassConstructor, ClassConstructorsToInstances, UploadFile } from 'src/types.js';
+import { getConfig, updateConfig } from 'src/utils/config.js';
+import {
+  Dep,
+  newGalleryMockRepository,
+  newGalleryRealRepository,
+  withGalleryRepositories,
+} from 'test/gallery/medium.factory.js';
+import { mockEnvData } from 'test/repositories/config.repository.mock.js';
+import { newTelemetryRepositoryMock } from 'test/repositories/telemetry.repository.mock.js';
+import { factory, newDate, newEmbedding, newUuid } from 'test/small.factory.js';
+import { automock, wait } from 'test/utils.js';
+
+export const testAssetsDir = resolve(import.meta.dirname, '../../e2e/test-assets');
+
+type MediumTestOptions = {
+  mock: Array<Dep>;
+  real: Array<Dep>;
+  database: Kysely<DB>;
+};
+
+type BaseServiceDeps = typeof BASE_SERVICE_DEPENDENCIES;
+
+export const newMediumService = <S extends ClassConstructor<typeof BaseService>>(
+  Service: S,
+  options: MediumTestOptions,
+) => {
+  const ctx = new MediumTestContext(Service, options);
+  return { sut: ctx.sut, ctx };
+};
+
+export class MediumTestContext<S extends ClassConstructor<typeof BaseService> = ClassConstructor<typeof BaseService>> {
+  private repoCache: Record<string, any> = {};
+  private instances = new Map<Dep, unknown>();
+  private sutDeps: ClassConstructorsToInstances<BaseServiceDeps>;
+
+  sut: InstanceType<S>;
+  database: Kysely<DB>;
+
+  constructor(
+    Service: S,
+    private options: MediumTestOptions,
+  ) {
+    this.sutDeps = this.makeDeps(options);
+    this.sut = new Service(...this.sutDeps) as InstanceType<S>;
+    this.database = options.database;
+  }
+
+  // Slice 13 (fork isolation): the suggestion engine now lives in FaceSuggestionService, a sibling of
+  // PersonService rather than a member of it. Cross-flow medium tests that exercise both a
+  // PersonService/FaceSuggestionService call and its consequence on the other need a second service
+  // sharing the EXACT SAME dependency instances as `sut` — same mocked JobRepository/SystemMetadataRepository
+  // config, same real repositories backed by the same DB — not a second, independently-configured context.
+  //
+  // Parameterized by the CONSTRUCTOR, matching `MediumTestContext`'s own `S` and the `sut`
+  // construction above. Upstream's medium-harness retype made `ClassConstructor<T>` expect a
+  // constructor type; handed an instance type it silently falls through to
+  // `new (...args: any[]) => unknown`, which would make `getService` return `unknown` and every
+  // caller's service degrade to `BaseService`.
+  getService<S extends ClassConstructor<typeof BaseService>>(Service: S): InstanceType<S> {
+    return new Service(...this.sutDeps) as InstanceType<S>;
+  }
+
+  private makeDeps(options: MediumTestOptions) {
+    const deps = [...BASE_SERVICE_DEPENDENCIES, ...GALLERY_REPOSITORY_DEPENDENCIES];
+    // GalleryPersonRepository holds the fork methods moved out of PersonRepository, so it follows PersonRepository.
+    const withGalleryPerson = (list: MediumTestOptions['real']) =>
+      list.includes(PersonRepository) ? [...list, GalleryPersonRepository] : list;
+    this.options = options = {
+      ...options,
+      real: withGalleryPerson(options.real),
+      mock: withGalleryPerson(options.mock),
+    };
+
+    for (const dep of options.mock) {
+      if (!deps.includes(dep)) {
+        throw new Error(`Mocked repository ${dep.name} is not a valid dependency`);
+      }
+    }
+
+    for (const dep of options.real) {
+      if (!deps.includes(dep)) {
+        throw new Error(`Real repository ${dep.name} is not a valid dependency`);
+      }
+    }
+    const instances = deps.map((dep) => {
+      if (options.real.includes(dep)) {
+        return this.get(dep);
+      }
+
+      if (options.mock.includes(dep)) {
+        return newMockRepository(dep);
+      }
+    });
+
+    this.instances = withGalleryRepositories(deps, instances);
+    return BASE_SERVICE_DEPENDENCIES.map((dep) =>
+      this.instances.get(dep),
+    ) as unknown as ClassConstructorsToInstances<BaseServiceDeps>;
+  }
+
+  get<T extends Dep>(key: T): InstanceType<T> {
+    if (!Object.hasOwn(this.repoCache, key.name)) {
+      const real = newRealRepository(key, this.options.database);
+      this.repoCache[key.name] = real;
+    }
+
+    return this.repoCache[key.name];
+  }
+
+  getMock<T extends Dep, R = Mocked<InstanceType<T>>>(key: T): R {
+    if (!this.options.mock.includes(key)) {
+      throw new Error(`getMock called with a key that is not a mock: ${key.name}`);
+    }
+
+    return this.instances.get(key) as R;
+  }
+
+  async newUser(dto: Partial<Insertable<UserTable>> = {}) {
+    const clusterGroup = dto.clusterGroupId ? undefined : await this.get(ClusterGroupRepository).create();
+    const user = mediumFactory.userInsert({ ...dto, clusterGroupId: dto.clusterGroupId ?? clusterGroup!.id });
+    const result = await this.get(UserRepository).create(user);
+    return { user, result };
+  }
+
+  async newPasskey(dto: Partial<Insertable<PasskeyTable>> & { userId: string }) {
+    const passkey = mediumFactory.passkeyInsert(dto);
+    const result = await this.get(PasskeyRepository).create(passkey);
+    return { passkey, result };
+  }
+
+  async newPartner(dto: { sharedById: string; sharedWithId: string; inTimeline?: boolean }) {
+    const partner = { inTimeline: true, ...dto };
+    const result = await this.get(PartnerRepository).create(partner);
+    return { partner, result };
+  }
+
+  async newStack(dto: Omit<Insertable<StackTable>, 'primaryAssetId'>, assetIds: string[]) {
+    const date = factory.date();
+    const stack = {
+      id: factory.uuid(),
+      createdAt: date,
+      updatedAt: date,
+      ...dto,
+    };
+
+    const result = await this.get(StackRepository).create(stack, assetIds);
+    return { stack: { ...stack, primaryAssetId: assetIds[0] }, result };
+  }
+
+  async newAsset(dto: Partial<Insertable<AssetTable>> = {}) {
+    const asset = mediumFactory.assetInsert(dto);
+    const result = await this.get(AssetRepository).create(asset);
+    return { asset, result };
+  }
+
+  async newMetadata(dto: Insertable<AssetMetadataTable>) {
+    const { assetId, ...item } = dto;
+    const result = await this.get(AssetRepository).upsertMetadata(assetId, [item]);
+    return { metadata: dto, result };
+  }
+
+  async newAssetFile(dto: Insertable<AssetFileTable>) {
+    const result = await this.get(AssetRepository).upsertFile(dto);
+    return { result };
+  }
+
+  async newAssetFace({ createdBy, ...dto }: Partial<Insertable<AssetFace>> & { assetId: string; createdBy?: string }) {
+    const assetFace = mediumFactory.assetFaceInsert(dto);
+    const result = await this.get(PersonRepository).createAssetFace(assetFace);
+    if (createdBy) {
+      await this.database.insertInto('asset_face_creator').values({ assetFaceId: result, userId: createdBy }).execute();
+    }
+    return { assetFace, result };
+  }
+
+  async newAssetOcr(
+    dto: (Partial<Insertable<AssetOcrTable>> & { assetId: string; text: string; textScore: number })[],
+  ) {
+    const result = await this.get(OcrRepository).upsert(
+      dto[0].assetId,
+      dto.map((item) => ({
+        ...item,
+        x1: 0,
+        y1: 0,
+        x2: 1,
+        y2: 1,
+        x3: 2,
+        y3: 2,
+        x4: 3,
+        y4: 3,
+        boxScore: item.textScore,
+      })),
+      '',
+    );
+    return { ocr: dto, result };
+  }
+
+  async newMemory(dto: Partial<Insertable<MemoryTable>> = {}) {
+    const memory = mediumFactory.memoryInsert(dto);
+    const result = await this.get(MemoryRepository).create(memory, new Set<string>());
+    return { memory, result };
+  }
+
+  async newMemoryAsset(dto: { memoryId: string; assetId: string }) {
+    const result = await this.get(MemoryRepository).addAssetIds(dto.memoryId, [dto.assetId]);
+    return { memoryAsset: dto, result };
+  }
+
+  async newExif(dto: Insertable<AssetExifTable>) {
+    const result = await this.get(AssetRepository).upsertExif({ exif: dto, lockedPropertiesBehavior: 'override' });
+    return { result };
+  }
+
+  async newAlbum({ ownerId, ...dto }: Insertable<AlbumTable> & { ownerId: string }, assetIds?: string[]) {
+    const album = mediumFactory.albumInsert(dto);
+    const result = await this.get(AlbumRepository).create(
+      album,
+      assetIds ?? [],
+      [{ userId: ownerId, role: AlbumUserRole.Owner }],
+      ownerId,
+    );
+    return { album, result };
+  }
+
+  async newAlbumAsset(albumAsset: { albumId: string; assetId: string }) {
+    const result = await this.get(AlbumRepository).addAssetIds(albumAsset.albumId, [albumAsset.assetId]);
+    return { albumAsset, result };
+  }
+
+  async newAlbumUser(dto: { albumId: string; userId: string; role?: AlbumUserRole }) {
+    const { albumId, userId, role = AlbumUserRole.Editor } = dto;
+    // album_user.updateId is a v7 uuid from clock_timestamp(); without a millisecond gap the owner row written by
+    // newAlbum and this row can share a prefix, and sync emission order (by updateId) becomes random.
+    await wait(2);
+    const result = await this.get(AlbumUserRepository).create({ albumId, userId, role });
+    return { albumUser: { albumId, userId, role }, result };
+  }
+
+  /** An album owned by one user, containing one asset, shared with a second user */
+  async newSharedAlbum(dto: { role?: AlbumUserRole } = {}) {
+    const { user: owner } = await this.newUser();
+    const { user: sharedWith } = await this.newUser();
+    const { asset } = await this.newAsset({ ownerId: owner.id });
+    const { album } = await this.newAlbum({ ownerId: owner.id }, [asset.id]);
+    await this.newAlbumUser({ albumId: album.id, userId: sharedWith.id, role: dto.role ?? AlbumUserRole.Editor });
+
+    return { album, asset, owner, sharedWith };
+  }
+
+  async softDeleteAsset(assetId: string) {
+    await this.database.updateTable('asset').set({ deletedAt: new Date() }).where('id', '=', assetId).execute();
+  }
+
+  async softDeleteAlbum(albumId: string) {
+    await this.database.updateTable('album').set({ deletedAt: new Date() }).where('id', '=', albumId).execute();
+  }
+
+  async newJobStatus(dto: Partial<Insertable<AssetJobStatusTable>> & { assetId: string }) {
+    const jobStatus = mediumFactory.assetJobStatusInsert({ assetId: dto.assetId });
+    const result = await this.get(AssetRepository).upsertJobStatus(jobStatus);
+    return { jobStatus, result };
+  }
+
+  async newPerson(dto: Partial<Insertable<PersonTable>> & PersonSidecarFields & { ownerId: string }) {
+    const repository = this.get(PersonRepository);
+    let personGroupId = dto.personGroupId;
+    if (!personGroupId) {
+      const group = await repository.createGroup(dto.ownerId);
+      personGroupId = group.id;
+    }
+    const person = mediumFactory.personInsert({ ...dto, personGroupId });
+    const result = await repository.create(person);
+    return { person, result };
+  }
+
+  async newPersonUser(
+    dto: Partial<Insertable<PersonUserTable>> & { personGroupId: string; sharedById: string; sharedWithId: string },
+  ) {
+    const personUser = mediumFactory.personUserInsert(dto);
+    const [result] = await this.get(PersonUserRepository).createAll([personUser]);
+    return { personUser, result };
+  }
+
+  async newSession(dto: Partial<Insertable<SessionTable>> & { userId: string }) {
+    const session = mediumFactory.sessionInsert(dto);
+    const result = await this.get(SessionRepository).create(session);
+    return { session, result };
+  }
+
+  async newSyncAuthUser() {
+    const { user } = await this.newUser();
+    const { session } = await this.newSession({ userId: user.id });
+    const auth = factory.auth({
+      session,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
+    });
+
+    return {
+      auth,
+      session,
+      user,
+    };
+  }
+
+  async newTag(dto: Insertable<TagTable>) {
+    const tag = mediumFactory.tagInsert(dto);
+    const result = await this.get(TagRepository).create(tag);
+    return { tag, result };
+  }
+
+  async newTagAsset(tagBulkAssets: { tagIds: string[]; assetIds: string[] }) {
+    const tagsAssets: Insertable<TagAssetTable>[] = [];
+    for (const tagId of tagBulkAssets.tagIds) {
+      for (const assetId of tagBulkAssets.assetIds) {
+        tagsAssets.push({ tagId, assetId });
+      }
+    }
+
+    const result = await this.get(TagRepository).upsertAssetIds(tagsAssets);
+    return { tagsAssets, result };
+  }
+
+  async newEdits(assetId: string, dto: AssetEditsCreateDto) {
+    const edits = await this.get(AssetEditRepository).replaceAll(assetId, dto.edits as AssetEditActionItem[]);
+    return { edits };
+  }
+
+  async getConfig({ withCache = true }: { withCache?: boolean } = {}) {
+    return getConfig(
+      {
+        configRepo: this.get(ConfigRepository),
+        metadataRepo: this.get(SystemMetadataRepository),
+        logger: this.get(LoggingRepository),
+      },
+      { withCache },
+    );
+  }
+
+  async updateConfig(config: SystemConfig) {
+    return updateConfig(
+      {
+        configRepo: this.get(ConfigRepository),
+        metadataRepo: this.get(SystemMetadataRepository),
+        logger: this.get(LoggingRepository),
+      },
+      config,
+    );
+  }
+
+  async newSharedSpace(
+    dto: Partial<Insertable<Omit<any, 'id' | 'createdAt' | 'updatedAt' | 'createId' | 'updateId'>>> = {},
+  ) {
+    const space = mediumFactory.sharedSpaceInsert(dto);
+    const result = await this.database
+      .insertInto('shared_space')
+      .values(space)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { space: result, result };
+  }
+
+  async newSharedSpaceMember(dto: { spaceId: string; userId: string; role?: string; showInTimeline?: boolean }) {
+    const member = mediumFactory.sharedSpaceMemberInsert(dto);
+    const result = await this.database
+      .insertInto('shared_space_member')
+      .values(member)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { member: result, result };
+  }
+
+  async newLibrary(dto: { ownerId: string; name?: string }) {
+    const result = await this.database
+      .insertInto('library')
+      .values({
+        name: dto.name ?? 'Test Library',
+        ownerId: dto.ownerId,
+        importPaths: ['/import'],
+        exclusionPatterns: [],
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { library: result, result };
+  }
+
+  async newSharedSpaceLibrary(dto: { spaceId: string; libraryId: string; addedById?: string | null }) {
+    const result = await this.database
+      .insertInto('shared_space_library')
+      .values({
+        spaceId: dto.spaceId,
+        libraryId: dto.libraryId,
+        addedById: dto.addedById ?? null,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { spaceLibrary: result, result };
+  }
+
+  async newSharedSpaceAsset(dto: { spaceId: string; assetId: string; addedById?: string | null }) {
+    const spaceAsset = {
+      spaceId: dto.spaceId,
+      assetId: dto.assetId,
+      addedById: dto.addedById ?? null,
+    };
+    const result = await this.database
+      .insertInto('shared_space_asset')
+      .values(spaceAsset)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { spaceAsset: result, result };
+  }
+
+  async newSharedSpaceAlbum(dto: {
+    spaceId: string;
+    albumId: string;
+    showInTimeline?: boolean;
+    addedById?: string | null;
+  }) {
+    const result = await this.database
+      .insertInto('shared_space_album')
+      .values({
+        spaceId: dto.spaceId,
+        albumId: dto.albumId,
+        showInTimeline: dto.showInTimeline ?? true,
+        addedById: dto.addedById ?? null,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { spaceAlbum: result, result };
+  }
+
+  // #1041: the PER-USER "hide this album from my own timeline" row — sibling to
+  // newSharedSpaceAlbum's `showInTimeline` (the SHARED, editor-settable flag governing the space's
+  // own Photos tab). Do not confuse the two in a test: this one is what `albumTimelineGate: 'personal'`
+  // reads.
+  async newSharedSpaceAlbumHidden(dto: { spaceId: string; albumId: string; userId: string }) {
+    const result = await this.database
+      .insertInto('shared_space_album_hidden')
+      .values({ spaceId: dto.spaceId, albumId: dto.albumId, userId: dto.userId })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { spaceAlbumHidden: result, result };
+  }
+
+  async newSharedLink(dto: {
+    userId: string;
+    type: SharedLinkType;
+    albumId?: string | null;
+    spaceId?: string | null;
+    assetIds?: string[];
+  }) {
+    const sharedLink = await this.get(SharedLinkRepository).create({
+      userId: dto.userId,
+      type: dto.type,
+      key: randomBytes(32),
+      allowUpload: false,
+      albumId: dto.albumId ?? null,
+      spaceId: dto.spaceId ?? null,
+      assetIds: dto.assetIds,
+    });
+
+    return { sharedLink, result: sharedLink };
+  }
+
+  async newAlbumSpaceAsset(dto: { albumId: string; assetId: string; spaceId: string; addedById?: string | null }) {
+    const result = await this.database
+      .insertInto('album_space_asset')
+      .values({
+        albumId: dto.albumId,
+        assetId: dto.assetId,
+        spaceId: dto.spaceId,
+        addedById: dto.addedById ?? null,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { albumSpaceAsset: result, result };
+  }
+}
+
+export class SyncTestContext extends MediumTestContext<typeof SyncService> {
+  constructor(database: Kysely<DB>) {
+    super(SyncService, {
+      database,
+      real: [SyncRepository, GallerySyncRepository, SyncCheckpointRepository, SessionRepository],
+      mock: [LoggingRepository],
+    });
+  }
+
+  async syncStream(auth: AuthDto, types: SyncRequestType[], shouldReset?: boolean) {
+    const stream = mediumFactory.syncStream();
+    // Wait for 2ms to ensure all updates are available and account for setTimeout inaccuracy
+    await wait(2);
+    await this.sut.stream(auth, stream, { types, reset: shouldReset });
+
+    return stream.getResponse();
+  }
+
+  async assertSyncIsComplete(auth: AuthDto, types: SyncRequestType[]) {
+    await expect(this.syncStream(auth, types)).resolves.toEqual([
+      expect.objectContaining({ type: SyncEntityType.SyncCompleteV1 }),
+    ]);
+  }
+
+  async syncAckAll(auth: AuthDto, response: Array<{ type: string; ack: string }>) {
+    const acks: Record<string, string> = {};
+    const syncAcks: string[] = [];
+    for (const { type, ack } of response) {
+      if (type === SyncEntityType.SyncAckV1) {
+        syncAcks.push(ack);
+        continue;
+      }
+      acks[type] = ack;
+    }
+
+    await this.sut.setAcks(auth, { acks: [...Object.values(acks), ...syncAcks] });
+  }
+}
+
+const mockDate = new Date('2024-06-01T12:00:00.000Z');
+const mockStats = {
+  mtime: mockDate,
+  atime: mockDate,
+  ctime: mockDate,
+  birthtime: mockDate,
+  atimeMs: 0,
+  mtimeMs: 0,
+  ctimeMs: 0,
+  birthtimeMs: 0,
+};
+
+export class ExifTestContext extends MediumTestContext<typeof MetadataService> {
+  constructor(database: Kysely<DB>) {
+    super(MetadataService, {
+      database,
+      real: [
+        AssetRepository,
+        AssetJobRepository,
+        MediaRepository,
+        MetadataRepository,
+        SystemMetadataRepository,
+        TagRepository,
+      ],
+      mock: [ConfigRepository, EventRepository, LoggingRepository, MapRepository, StorageRepository],
+    });
+
+    this.getMock(ConfigRepository).getEnv.mockReturnValue(mockEnvData({}));
+    this.getMock(EventRepository).emit.mockResolvedValue();
+    this.getMock(MapRepository).reverseGeocode.mockResolvedValue({ country: null, state: null, city: null });
+    this.getMock(StorageRepository).stat.mockResolvedValue(mockStats as Stats);
+  }
+
+  getMockStats() {
+    return mockStats;
+  }
+
+  getGps(assetId: string) {
+    return this.database
+      .selectFrom('asset_exif')
+      .select(['latitude', 'longitude'])
+      .where('assetId', '=', assetId)
+      .executeTakeFirstOrThrow();
+  }
+
+  getTags(assetId: string) {
+    return this.database
+      .selectFrom('tag')
+      .innerJoin('tag_asset', 'tag.id', 'tag_asset.tagId')
+      .where('tag_asset.assetId', '=', assetId)
+      .selectAll()
+      .execute();
+  }
+
+  getDates(assetId: string) {
+    return this.database
+      .selectFrom('asset')
+      .innerJoin('asset_exif', 'asset.id', 'asset_exif.assetId')
+      .where('id', '=', assetId)
+      .select(['asset.fileCreatedAt', 'asset.localDateTime', 'asset_exif.dateTimeOriginal', 'asset_exif.timeZone'])
+      .executeTakeFirstOrThrow();
+  }
+}
+
+const newRealRepository = <T extends Dep>(key: T, db: Kysely<DB>): InstanceType<T> => {
+  switch (key) {
+    case AccessRepository:
+    case AlbumRepository:
+    case AlbumUserRepository:
+    case ActivityRepository:
+    case ApiKeyRepository:
+    case AssetRepository:
+    case AssetEditRepository:
+    case AssetFileRepository:
+    case AssetJobRepository:
+    case ClusterGroupRepository:
+    case DownloadRepository:
+    case DuplicateRepository:
+    case IntegrityRepository:
+    case MemoryRepository:
+    case LibraryRepository:
+    case NotificationRepository:
+    case OcrRepository:
+    case AuthChallengeRepository:
+    case PartnerRepository:
+    case PasskeyRepository:
+    case PersonRepository:
+    case PersonUserRepository:
+    case SearchRepository:
+    case SessionRepository:
+    case SharedLinkRepository:
+    case SharedLinkAssetRepository:
+    case StackRepository:
+    case SyncRepository:
+    case ImageAdjustRepository:
+    case SyncCheckpointRepository:
+    case SystemMetadataRepository:
+    case UserRepository:
+    case VersionHistoryRepository:
+    case ViewRepository:
+    case WorkflowRepository: {
+      return new key(db) as InstanceType<T>;
+    }
+
+    case ConfigRepository:
+    case CryptoRepository:
+    case WebAuthnRepository: {
+      return new key() as InstanceType<T>;
+    }
+
+    case DatabaseRepository: {
+      return new key(db, LoggingRepository.create(), new ConfigRepository()) as InstanceType<T>;
+    }
+
+    case EmailRepository: {
+      return new key(LoggingRepository.create()) as InstanceType<T>;
+    }
+
+    case MediaRepository:
+    case MetadataRepository: {
+      return new key(LoggingRepository.create()) as InstanceType<T>;
+    }
+
+    case PluginRepository: {
+      return new key(db, LoggingRepository.create()) as InstanceType<T>;
+    }
+
+    case StorageRepository: {
+      return new key(LoggingRepository.create()) as InstanceType<T>;
+    }
+
+    case TagRepository: {
+      return new key(db, LoggingRepository.create()) as InstanceType<T>;
+    }
+
+    case MapRepository: {
+      // MapRepository declares its db as Kysely<MapDB> (MapDB extends DB with the
+      // map-only views). Kysely is invariant in its schema param and MapDB is not
+      // exported, so reference the constructor's own parameter type rather than
+      // widening the shared Kysely<DB> the factory hands every other repository.
+      return new key(
+        new ConfigRepository(),
+        new SystemMetadataRepository(db),
+        LoggingRepository.create(),
+        db as unknown as ConstructorParameters<typeof MapRepository>[3],
+      ) as InstanceType<T>;
+    }
+
+    case LoggingRepository: {
+      return new key(undefined, undefined) as InstanceType<T>;
+    }
+
+    default: {
+      return newGalleryRealRepository(key, db);
+    }
+  }
+};
+
+const newMockRepository = <T>(key: ClassConstructor<T>) => {
+  switch (key) {
+    case ActivityRepository:
+    case AlbumRepository:
+    case AssetRepository:
+    case AssetJobRepository:
+    case AuthChallengeRepository:
+    case ConfigRepository:
+    case CryptoRepository:
+    case LibraryRepository:
+    case MemoryRepository:
+    case IntegrityRepository:
+    case NotificationRepository:
+    case OcrRepository:
+    case PartnerRepository:
+    case PasskeyRepository:
+    case PersonRepository:
+    case SessionRepository:
+    case SyncRepository:
+    case ImageAdjustRepository:
+    case SyncCheckpointRepository:
+    case SystemMetadataRepository:
+    case UserRepository:
+    case VersionHistoryRepository:
+    case TagRepository:
+    case WorkflowRepository: {
+      return automock(key);
+    }
+
+    case MapRepository: {
+      return automock(MapRepository, { args: [undefined, undefined, { setContext: () => {} }] });
+    }
+
+    case TelemetryRepository: {
+      return newTelemetryRepositoryMock();
+    }
+
+    case DatabaseRepository: {
+      return automock(DatabaseRepository, {
+        args: [undefined, { setContext: () => {} }, { getEnv: () => ({ database: { vectorExtension: '' } }) }],
+      });
+    }
+
+    case CronRepository: {
+      return automock(CronRepository, { args: [undefined, { setContext: () => {} }], strict: false });
+    }
+
+    case EmailRepository: {
+      return automock(EmailRepository, { args: [{ setContext: () => {} }] });
+    }
+
+    case EventRepository: {
+      return automock(EventRepository, { args: [undefined, undefined, { setContext: () => {} }] });
+    }
+
+    case JobRepository: {
+      const jobRepository = automock(JobRepository, {
+        args: [
+          undefined,
+          undefined,
+          undefined,
+          {
+            setContext: () => {},
+          },
+        ],
+      });
+      // `empty()` drains a queue as an incidental cleanup step (e.g. PersonService.handleQueueRecognizeFaces
+      // force-resets the FacialRecognition queue before requeuing), rather than something most callers
+      // assert on. Vitest 4's stricter automocks throw when a mock is invoked without an implementation, so
+      // give it a real default here in the shared harness instead of every spec having to stub it.
+      jobRepository.empty.mockResolvedValue();
+      return jobRepository;
+    }
+
+    case LoggingRepository as unknown as ClassConstructor<T>: {
+      const configMock = { getEnv: () => ({ noColor: false }) };
+      return automock(LoggingRepository, { args: [undefined, configMock], strict: false });
+    }
+
+    case MachineLearningRepository: {
+      return automock(GalleryMachineLearningRepository, { args: [{ setContext: () => {} }] });
+    }
+
+    case MediaRepository: {
+      return automock(MediaRepository, { args: [{ setContext: () => {} }] });
+    }
+
+    case StorageRepository: {
+      return automock(StorageRepository, { args: [{ setContext: () => {} }] });
+    }
+
+    // #763: job.service.spec's websocket-payload staleness test (job.service-favorite-payload.spec.ts)
+    // needs to assert on WebsocketRepository.clientSend calls from a real JobService constructed via
+    // newMediumService — not previously wired here since no medium test had exercised that path.
+    case WebsocketRepository: {
+      return automock(WebsocketRepository, { args: [undefined, { setContext: () => {} }], strict: false });
+    }
+
+    default: {
+      return newGalleryMockRepository(key);
+    }
+  }
+};
+
+const assetInsert = (asset: Partial<Insertable<AssetTable>> = {}) => {
+  const id = asset.id || newUuid();
+  const now = newDate();
+  const defaults: Insertable<AssetTable> = {
+    originalFileName: '',
+    checksum: randomBytes(32),
+    checksumAlgorithm: ChecksumAlgorithm.sha1File,
+    type: AssetType.Image,
+    originalPath: '/path/to/something.jpg',
+    ownerId: 'not-a-valid-uuid',
+    isFavorite: false,
+    fileCreatedAt: now,
+    fileModifiedAt: now,
+    localDateTime: now,
+    visibility: AssetVisibility.Timeline,
+    isEdited: false,
+  };
+
+  return {
+    ...defaults,
+    ...asset,
+    id,
+  };
+};
+
+const albumInsert = (album: Partial<Insertable<AlbumTable>>) => {
+  const id = album.id || newUuid();
+  const defaults: Insertable<AlbumTable> = {
+    albumName: 'Album',
+  };
+
+  return {
+    ...defaults,
+    ...album,
+    id,
+  };
+};
+
+const faceInsert = (face: Partial<Insertable<FaceSearchTable>> & { faceId: string }) => {
+  const defaults = {
+    faceId: face.faceId,
+    embedding: face.embedding || newEmbedding(),
+  };
+  return {
+    ...defaults,
+    ...face,
+  };
+};
+
+const assetFaceInsert = (assetFace: Partial<AssetFace> & { assetId: string }) => {
+  const defaults = {
+    assetId: assetFace.assetId ?? newUuid(),
+    boundingBoxX1: assetFace.boundingBoxX1 ?? 0,
+    boundingBoxX2: assetFace.boundingBoxX2 ?? 1,
+    boundingBoxY1: assetFace.boundingBoxY1 ?? 0,
+    boundingBoxY2: assetFace.boundingBoxY2 ?? 1,
+    deletedAt: assetFace.deletedAt ?? null,
+    id: assetFace.id ?? newUuid(),
+    imageHeight: assetFace.imageHeight ?? 10,
+    imageWidth: assetFace.imageWidth ?? 10,
+    personGroupId: assetFace.personGroupId ?? null,
+    sourceType: assetFace.sourceType ?? SourceType.MachineLearning,
+    isVisible: assetFace.isVisible ?? true,
+  };
+
+  return {
+    ...defaults,
+    ...assetFace,
+  };
+};
+
+const assetJobStatusInsert = (
+  job: Partial<Insertable<AssetJobStatusTable>> & { assetId: string },
+): Insertable<AssetJobStatusTable> => {
+  const date = DateTime.now().minus({ days: 15 }).toISO();
+  const defaults: Omit<Insertable<AssetJobStatusTable>, 'assetId'> = {
+    duplicatesDetectedAt: date,
+    facesRecognizedAt: date,
+    metadataExtractedAt: date,
+  };
+
+  return {
+    ...defaults,
+    ...job,
+  };
+};
+
+/**
+Option M: `person.personGroupId` is a NOT NULL foreign key to `person_group`, which itself keys on
+the owner's cluster group. Specs that insert into `person` directly — rather than through
+`ctx.newPerson`, which does this for them — must mint the group first or every insert fails its
+foreign key.
+*/
+/**
+Option M: `user.clusterGroupId` is a NOT NULL foreign key. `ctx.newUser` mints the group through
+ClusterGroupRepository; specs that build a user row by hand need the same.
+*/
+/** Updates a person row together with its fork sidecar fields (person_identity, person_pet). */
+export const updatePersonForTest = async (
+  db: Kysely<DB>,
+  personGroupId: string,
+  { identityId, type, species, ...person }: Updateable<PersonTable> & PersonSidecarFields,
+) => {
+  if (Object.values(person).some((value) => value !== undefined)) {
+    await db.updateTable('person').set(person).where('personGroupId', '=', personGroupId).execute();
+  }
+  await writePersonSidecars(db, personGroupId, { identityId, type, species });
+};
+
+export const insertClusterGroup = async (db: Kysely<DB>): Promise<string> => {
+  const { id } = await db.insertInto('cluster_group').defaultValues().returning('id').executeTakeFirstOrThrow();
+  return id;
+};
+
+export const insertPersonGroup = async (db: Kysely<DB>, ownerId: string): Promise<string> => {
+  const { id } = await db
+    .insertInto('person_group')
+    .columns(['clusterGroupId'])
+    .expression((eb) => eb.selectFrom('user').select('user.clusterGroupId').where('user.id', '=', ownerId))
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return id;
+};
+
+const personInsert = (
+  person: Partial<Insertable<PersonTable>> & PersonSidecarFields & { ownerId: string; personGroupId: string },
+) => {
+  const defaults = {
+    birthDate: person.birthDate || null,
+    color: person.color || null,
+    createdAt: person.createdAt || newDate(),
+    faceAssetId: person.faceAssetId || null,
+    isFavorite: person.isFavorite || false,
+    isHidden: person.isHidden || false,
+    name: person.name || 'Test Name',
+    ownerId: person.ownerId || newUuid(),
+    thumbnailPath: person.thumbnailPath || '/path/to/thumbnail.jpg',
+  };
+  return {
+    ...defaults,
+    ...person,
+  };
+};
+
+const personUserInsert = (
+  personUser: Partial<Insertable<PersonUserTable>> & {
+    personGroupId: string;
+    sharedById: string;
+    sharedWithId: string;
+  },
+) => {
+  const defaults = {
+    role: personUser.role ?? PersonUserRole.Write,
+  };
+
+  return { ...defaults, ...personUser };
+};
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest();
+
+const sessionInsert = ({
+  id = newUuid(),
+  userId,
+  ...session
+}: Partial<Insertable<SessionTable>> & { userId: string }) => {
+  const defaults: Insertable<SessionTable> = {
+    id,
+    userId,
+    isPendingSyncReset: false,
+    token: sha256(id),
+  };
+
+  return {
+    ...defaults,
+    ...session,
+    id,
+  };
+};
+
+const passkeyInsert = ({
+  id = newUuid(),
+  userId,
+  ...passkey
+}: Partial<Insertable<PasskeyTable>> & { userId: string }) => {
+  const defaults: Insertable<PasskeyTable> = {
+    id,
+    userId,
+    name: 'Passkey',
+    credentialId: `credential-${id}`,
+    publicKey: Buffer.from('public-key'),
+    counter: 0,
+    transports: ['internal'],
+    backedUp: false,
+    deviceType: 'singleDevice',
+  };
+
+  return {
+    ...defaults,
+    ...passkey,
+    id,
+  };
+};
+
+const userInsert = (user: Partial<Insertable<UserTable>> & { clusterGroupId: string }) => {
+  const id = user.id || newUuid();
+
+  const defaults = {
+    email: `${id}@immich.cloud`,
+    name: `User ${id}`,
+    deletedAt: null,
+    isAdmin: false,
+    profileImagePath: '',
+    profileChangedAt: newDate(),
+    shouldChangePassword: true,
+    storageLabel: null,
+    pinCode: null,
+    oauthId: null,
+    avatarColor: null,
+    quotaSizeInBytes: null,
+    quotaUsageInBytes: 0,
+  };
+
+  return { ...defaults, ...user, id };
+};
+
+const memoryInsert = (memory: Partial<Insertable<MemoryTable>> = {}) => {
+  const id = memory.id || newUuid();
+  const date = newDate();
+
+  const defaults: Insertable<MemoryTable> = {
+    id,
+    createdAt: date,
+    updatedAt: date,
+    deletedAt: null,
+    type: MemoryType.OnThisDay,
+    data: { year: 2025 },
+    showAt: null,
+    hideAt: null,
+    seenAt: null,
+    isSaved: false,
+    memoryAt: date,
+    ownerId: memory.ownerId || newUuid(),
+  };
+
+  return { ...defaults, ...memory, id };
+};
+
+const tagInsert = (tag: Partial<Insertable<TagTable>>) => {
+  const id = tag.id || newUuid();
+
+  const defaults: Insertable<TagTable> = {
+    id,
+    userId: '',
+    value: '',
+    createdAt: newDate(),
+    updatedAt: newDate(),
+    color: '',
+    parentId: null,
+    updateId: newUuid(),
+  };
+
+  return { ...defaults, ...tag, id };
+};
+
+class CustomWritable extends Writable {
+  private data = '';
+
+  // eslint-disable-next-line unicorn/prefer-private-class-fields
+  _write(chunk: any, encoding: string, callback: () => void) {
+    this.data += chunk.toString();
+    callback();
+  }
+
+  getResponse() {
+    const result = this.data;
+    return result
+      .split('\n')
+      .filter((x) => x.length > 0)
+      .map((x) => JSON.parse(x));
+  }
+}
+
+const syncStream = () => {
+  return new CustomWritable();
+};
+
+const loginDetails = () => {
+  return { isSecure: false, clientIp: '', deviceType: '', deviceOS: '', appVersion: null };
+};
+
+const loginResponse = (): LoginResponseDto => {
+  const user = userInsert({ clusterGroupId: newUuid() });
+  return {
+    accessToken: 'access-token',
+    userId: user.id,
+    userEmail: user.email,
+    name: user.name,
+    profileImagePath: user.profileImagePath,
+    isAdmin: user.isAdmin,
+    shouldChangePassword: user.shouldChangePassword,
+    isOnboarded: false,
+  };
+};
+
+const uploadFile = (file: Partial<UploadFile> = {}) => {
+  return {
+    uuid: newUuid(),
+    checksum: randomBytes(32),
+    originalPath: '/path/to/file.jpg',
+    originalName: 'file.jpg',
+    size: 123_456,
+    ...file,
+  };
+};
+
+const sharedSpaceInsert = (
+  dto: Partial<Omit<any, 'id' | 'createdAt' | 'updatedAt' | 'createId' | 'updateId'>> = {},
+) => {
+  return {
+    name: 'Test Space',
+    description: null,
+    color: 'primary',
+    faceRecognitionEnabled: true,
+    createdById: newUuid(),
+    ...dto,
+  };
+};
+
+const sharedSpaceMemberInsert = (dto: { spaceId: string; userId: string; role?: string; showInTimeline?: boolean }) => {
+  return {
+    spaceId: dto.spaceId,
+    userId: dto.userId,
+    role: dto.role ?? 'viewer',
+    showInTimeline: dto.showInTimeline ?? true,
+  };
+};
+
+export const mediumFactory = {
+  assetInsert,
+  assetFaceInsert,
+  assetJobStatusInsert,
+  albumInsert,
+  faceInsert,
+  personInsert,
+  personUserInsert,
+  passkeyInsert,
+  sessionInsert,
+  syncStream,
+  userInsert,
+  memoryInsert,
+  loginDetails,
+  loginResponse,
+  tagInsert,
+  uploadFile,
+  sharedSpaceInsert,
+  sharedSpaceMemberInsert,
+};

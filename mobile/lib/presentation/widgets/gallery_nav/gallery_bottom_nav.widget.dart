@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:auto_route/auto_route.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:immich_mobile/domain/models/events.model.dart';
+import 'package:immich_mobile/domain/utils/event_stream.dart';
+import 'package:immich_mobile/extensions/build_context_extensions.dart';
+import 'package:immich_mobile/gallery/dock/gallery_dock.widget.dart';
+import 'package:immich_mobile/gallery/dock/gallery_dock_fold.dart';
+import 'package:immich_mobile/gallery/dock/gallery_dock_style.dart';
+import 'package:immich_mobile/gallery/search/search_mode.provider.dart';
+import 'package:immich_mobile/gallery/search/search_ui.providers.dart' show leaveSearchMode;
+import 'package:immich_mobile/providers/gallery_nav/bottom_nav_height.provider.dart';
+import 'package:immich_mobile/providers/gallery_nav/gallery_nav_destination.dart';
+import 'package:immich_mobile/providers/gallery_nav/gallery_search_action.dart';
+import 'package:immich_mobile/providers/gallery_nav/gallery_tab_enum.dart';
+import 'package:immich_mobile/providers/haptic_feedback.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/album.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/memory.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/people.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/readonly_mode.provider.dart';
+import 'package:immich_mobile/providers/shared_space.provider.dart';
+
+class GalleryBottomNav extends ConsumerStatefulWidget {
+  final TabsRouter tabsRouter;
+  const GalleryBottomNav({super.key, required this.tabsRouter});
+
+  @override
+  ConsumerState<GalleryBottomNav> createState() => _GalleryBottomNavState();
+}
+
+class _GalleryBottomNavState extends ConsumerState<GalleryBottomNav> {
+  static const double _keyboardThreshold = 80;
+  static const Duration _hideAnimation = Duration(milliseconds: 200);
+
+  bool _hiddenForMultiSelect = false;
+  StreamSubscription? _multiSelectSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _multiSelectSub = EventStream.shared.listen<MultiSelectToggleEvent>((e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _hiddenForMultiSelect = e.isEnabled);
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_multiSelectSub?.cancel());
+    super.dispose();
+  }
+
+  /// Equality-guarded publish of the visible reserved height from screen
+  /// bottom to the top of the floating pill's outer padding.
+  void _writeHeight(double h) {
+    final current = ref.read(bottomNavHeightProvider);
+    if (current != h) {
+      ref.read(bottomNavHeightProvider.notifier).state = h;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLandscape = context.orientation == Orientation.landscape;
+    final mq = MediaQuery.of(context);
+    final keyboardUp = mq.viewInsets.bottom > _keyboardThreshold;
+    final isReadonly = ref.watch(readonlyModeProvider);
+    final slots = ref.watch(galleryNavSlotsProvider);
+
+    if (isLandscape) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _writeHeight(0));
+      return _landscapeRail(isReadonly, slots);
+    }
+
+    // Photos search mode keeps the dock: the tab circle and the grouping row stay at the bottom while the field and
+    // chips sit in the top header (specs/2026-11-17-mobile-nav-dock-design.md).
+    final searching = ref.watch(searchModeProvider);
+    final folded = ref.watch(galleryDockFoldedProvider);
+    final hiding = _hiddenForMultiSelect || keyboardUp;
+    final bottomInset = GalleryDockStyle.bottomInset(context);
+    // The clamp cannot fire in a settled tree: the shell builds its `routes:` from this same
+    // `galleryNavSlotsProvider`, so `routes.length == slots.length` and every router index is a valid slot index. It
+    // only covers the one frame between a slots change and auto_route rebuilding the tab stack.
+    final activeTab = slots[widget.tabsRouter.activeIndex.clamp(0, slots.length - 1)];
+    final showGrouping = activeTab == GalleryTabEnum.photos;
+    final dockVisibleHeight = bottomInset + GalleryDock.reservedHeight(showGrouping: showGrouping);
+
+    if (!hiding) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _writeHeight(dockVisibleHeight));
+    }
+
+    return TweenAnimationBuilder<double>(
+      key: const Key('gallery-bottom-nav-slide'),
+      tween: Tween<double>(end: hiding ? 12.0 : 0.0),
+      duration: _hideAnimation,
+      curve: Curves.easeOutCubic,
+      onEnd: () {
+        if (hiding) {
+          _writeHeight(0);
+        }
+      },
+      builder: (_, slide, child) => Transform.translate(offset: Offset(0, slide), child: child),
+      child: AnimatedOpacity(
+        key: const Key('gallery-bottom-nav-opacity'),
+        duration: _hideAnimation,
+        opacity: hiding ? 0 : 1,
+        child: IgnorePointer(
+          ignoring: hiding,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: GalleryDockStyle.sideInset,
+              right: GalleryDockStyle.sideInset,
+              bottom: bottomInset,
+            ),
+            child: GalleryDock(
+              slots: slots,
+              activeTab: activeTab,
+              mode: searching
+                  ? GalleryDockMode.search
+                  : folded
+                  ? GalleryDockMode.folded
+                  : GalleryDockMode.unfolded,
+              showGrouping: showGrouping,
+              // By slot, not by tab identity: slot 1 is whichever collection tab the user configured.
+              disabledTabs: isReadonly ? {slots[kGalleryCollectionIndex], slots[kGalleryLibraryIndex]} : const {},
+              searchEnabled: !isReadonly,
+              onTabTap: (tab) => _onTabTap(tab, slots),
+              onSearchTap: () => openGallerySearch(widget.tabsRouter, ref.read),
+              onCircleTap: () {
+                ref.read(hapticFeedbackProvider.notifier).selectionClick();
+                if (searching) {
+                  leaveSearchMode(context, ref);
+                } else {
+                  ref.read(galleryDockFoldedProvider.notifier).state = false;
+                }
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Single entry point for all tab-tap side effects. Mirrors upstream's
+  /// `_onNavigationSelected` (`tab_shell.page.dart`, which Gallery does not ship): side effects fire on
+  /// EVERY tap (including re-taps of the same tab) — the shell-level
+  /// `tabsRouter.addListener` only fires on index CHANGES.
+  void _onTabTap(GalleryTabEnum tab, List<GalleryTabEnum> slots) {
+    final currentIndex = widget.tabsRouter.activeIndex;
+
+    if (tab == GalleryTabEnum.photos && currentIndex == kGalleryPhotosIndex) {
+      EventStream.shared.emit(const ScrollToTopEvent());
+    }
+
+    switch (tab) {
+      case GalleryTabEnum.photos:
+        ref.invalidate(memoryLaneProvider);
+      case GalleryTabEnum.albums:
+        unawaited(ref.read(remoteAlbumProvider.notifier).refresh());
+      case GalleryTabEnum.spaces:
+        ref.invalidate(sharedSpacesProvider);
+      case GalleryTabEnum.library:
+        ref.invalidate(localAlbumProvider);
+        // The local list is a Drift stream now, so its invalidate is obsolete (this file is
+        // fork-only, so upstream's deletion of the equivalent line never reached it).
+        // The server-backed lists are NOT reactive and must still be invalidated here.
+        ref.invalidateServerPeopleLists();
+    }
+
+    ref.read(hapticFeedbackProvider.notifier).selectionClick();
+    final index = slots.indexOf(tab);
+    // Every tap comes from a segment this same `slots` list rendered, so a miss
+    // means the nav rendered one configuration and resolved taps against
+    // another. Assert rather than clamp: a silent fallback would send the user
+    // to an arbitrary tab and hide the wiring bug.
+    assert(index >= 0, 'tapped $tab is not one of the rendered nav slots $slots');
+    widget.tabsRouter.setActiveIndex(index);
+  }
+
+  Widget _landscapeRail(bool isReadonly, List<GalleryTabEnum> slots) {
+    return NavigationRail(
+      key: const Key('gallery-bottom-nav-rail'),
+      selectedIndex: widget.tabsRouter.activeIndex,
+      onDestinationSelected: (i) {
+        final tab = slots[i];
+        if (isReadonly && tab != GalleryTabEnum.photos) {
+          return;
+        }
+        _onTabTap(tab, slots);
+      },
+      labelType: NavigationRailLabelType.all,
+      destinations: [
+        for (final tab in slots)
+          NavigationRailDestination(
+            icon: Icon(GalleryNavDestination.forTab(tab).idleIcon),
+            selectedIcon: Icon(GalleryNavDestination.forTab(tab).activeIcon),
+            label: Text(GalleryNavDestination.forTab(tab).labelKey.tr()),
+            disabled: isReadonly && tab != GalleryTabEnum.photos,
+          ),
+      ],
+      trailing: IconButton(
+        key: const Key('gallery-bottom-nav-rail-search'),
+        icon: const Icon(Icons.search),
+        onPressed: isReadonly ? null : () => openGallerySearch(widget.tabsRouter, ref.read),
+      ),
+    );
+  }
+}

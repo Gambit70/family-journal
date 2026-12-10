@@ -1,0 +1,26 @@
+mobile/android/**/*.g.kt -diff -merge
+mobile/android/**/*.g.kt linguist-generated=true
+
+mobile/ios/**/*.g.swift -diff -merge
+mobile/ios/**/*.g.swift linguist-generated=true
+
+mobile/drift_schemas/main/drift_schema_*.json -diff -merge
+mobile/drift_schemas/main/drift_schema_*.json linguist-generated=true
+
+mobile/lib/infrastructure/repositories/db.repository.steps.dart -diff -merge
+mobile/lib/infrastructure/repositories/db.repository.steps.dart linguist-generated=true
+
+packages/sdk/fetch-client.ts -diff -merge
+packages/sdk/fetch-client.ts linguist-generated=true
+
+*.sh text eol=lf
+
+# Branding scripts are hand-maintained source and must always render as a textual
+# diff, even though a historical revision of test-i18n-branding.sh carried stray
+# NUL bytes in a sentinel string (now removed — see issue #672) that tripped git's
+# binary-content heuristic against the older blob.
+branding/scripts/*.sh diff
+
+# Upstream stores these with CRLF; -text stops core.autocrlf=input from converting them to LF on commit.
+mobile/lib/main.dart -text
+mobile/lib/providers/server_info.provider.dart -text

@@ -1,0 +1,41 @@
+{
+  "name": "@gallery/upstream-preflight",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "format": "prettier --cache --check .",
+    "format:fix": "prettier --cache --write --list-different .",
+    "test": "vitest --run --passWithNoTests",
+    "test:watch": "vitest",
+    "preflight": "tsx src/index.ts preflight",
+    "ready": "tsx src/index.ts ready",
+    "batch-plan": "tsx src/index.ts batch-plan",
+    "next-batch": "tsx src/index.ts next-batch",
+    "rolling-start": "tsx src/index.ts rolling-start",
+    "rolling-status": "tsx src/index.ts rolling-status",
+    "sync-fork-main": "tsx src/index.ts sync-fork-main",
+    "rolling-final-check": "tsx src/index.ts rolling-final-check",
+    "postrebase-audit": "tsx src/index.ts postrebase-audit",
+    "mobile-drift-check": "tsx src/index.ts mobile-drift-check",
+    "ci-invariants-check": "tsx src/index.ts ci-invariants-check",
+    "commit-autolink-check": "tsx src/index.ts commit-autolink-check",
+    "fork-patches-check": "tsx src/index.ts fork-patches-check",
+    "rebase-confidence-check": "tsx src/index.ts rebase-confidence-check",
+    "coverage": "tsx src/coverage.ts"
+  },
+  "dependencies": {
+    "commander": "^12.0.0",
+    "micromatch": "^4.0.8",
+    "yaml": "^2.3.1"
+  },
+  "devDependencies": {
+    "@types/micromatch": "^4.0.9",
+    "@types/node": "^24.13.6",
+    "prettier": "^3.7.4",
+    "tsx": "^4.20.0",
+    "typescript": "^6.0.0",
+    "vitest": "^4.0.0"
+  }
+}
