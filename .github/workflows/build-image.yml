@@ -1,0 +1,61 @@
+name: Build image
+
+# Derived from the project's own docker.yml, but self-contained on purpose: theirs delegates the
+# real build to a reusable workflow in immich-app/devtools, which would leave us depending on
+# Immich's CI tooling forever. This does the one thing we need.
+#
+# ONE Dockerfile, ONE image. server/Dockerfile builds the SDKs, the server, the web UI and the CLI,
+# then assembles them - which is why the compose file has no separate web container.
+#
+# amd64 only. Upstream builds an arm64 matrix as well; the HP is amd64 and a second platform
+# doubles build time for no benefit.
+#
+# NOTE the hardcoded lowercase owner. Container paths MUST be lowercase, and
+# ${{ github.repository_owner }} expands to "Gambit70" - which GHCR rejects. Do not "simplify"
+# this back to the variable.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/gambit70/family-journal:${{ github.sha }}
+            ghcr.io/gambit70/family-journal:latest
+          # Layer cache between runs - this build compiles five packages and the web UI,
+          # so a cold rebuild is slow.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            DEVICE=cpu
