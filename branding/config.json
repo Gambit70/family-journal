@@ -1,29 +1,25 @@
 {
-  "name": "Noodle Gallery",
-  "name_short": "Gallery",
-  "name_slug": "noodle-gallery",
-  "name_snake": "noodle_gallery",
-  "description": "Self-hosted photo and video management solution",
-
+  "name": "Family Journal",
+  "name_short": "Journal",
+  "name_slug": "family-journal",
+  "name_snake": "family_journal",
+  "description": "Self-hosted family photo and video journal",
   "repository": {
-    "name": "open-noodle/gallery",
-    "url": "https://github.com/open-noodle/gallery",
-    "docs_url": "https://github.com/open-noodle/gallery/tree/main/docs",
-    "issues_url": "https://github.com/open-noodle/gallery/issues/new/choose",
-    "releases_url": "https://github.com/open-noodle/gallery/releases"
+    "name": "Gambit70/family-journal",
+    "url": "https://github.com/Gambit70/family-journal",
+    "docs_url": "https://github.com/Gambit70/family-journal",
+    "issues_url": "https://github.com/Gambit70/family-journal/issues",
+    "releases_url": "https://github.com/Gambit70/family-journal/releases"
   },
-
   "discord": {
-    "url": "https://discord.gg/cxBfbuxyG4",
-    "server_id": "1480633426376921239"
+    "url": "",
+    "server_id": ""
   },
-
   "author": {
     "_comment": "Signs the in-app release announcement (i18n version_announcement_closing). A person, not the product — upstream signs it 'Your friend, Alex', so the fork signs it with its own author.",
-    "name": "Pierre",
+    "name": "Peter",
     "signoff_key": "version_announcement_closing"
   },
-
   "upstream": {
     "name": "Immich",
     "version": "3.4.2",
@@ -50,7 +46,6 @@
       "Алекс"
     ]
   },
-
   "mobile": {
     "bundle_id": "de.opennoodle.gallery",
     "bundle_id_debug": "de.opennoodle.gallery.debug",
@@ -66,39 +61,34 @@
     "play_store_url": "https://play.google.com/store/apps/details?id=de.opennoodle.gallery",
     "_comment_ios_usage_descriptions": "The iOS permission prompts (Info.plist NS*UsageDescription). patch_ios writes them into the upstream Info.plist at build time and verify-branding.sh asserts them.",
     "ios_usage_descriptions": {
-      "NSCameraUsageDescription": "Noodle Gallery uses the camera so you can capture photos and videos in the app. For example, a photo you take is uploaded to your own self-hosted Gallery server and is not sent to any third party.",
-      "NSFaceIDUsageDescription": "Noodle Gallery uses Face ID to unlock your private content. For example, Face ID is checked locally on your device to open the locked folder and is never sent off-device.",
-      "NSLocalNetworkUsageDescription": "Noodle Gallery uses the local network to reach your self-hosted Gallery server. For example, your device connects directly to the server's local IP to sync photos and cast to a TV; no data is sent to third-party servers.",
-      "NSLocationAlwaysAndWhenInUseUsageDescription": "Noodle Gallery uses your location in the background only to read the current Wi-Fi network name, so backups run only on networks you trust. For example, uploads continue on your home Wi-Fi and pause elsewhere. Your location is used on-device and never uploaded.",
-      "NSLocationUsageDescription": "Noodle Gallery uses your location only to read the current Wi-Fi network name, so backups run only on networks you trust. For example, uploads continue on your home Wi-Fi. Your location is used on-device and never uploaded.",
-      "NSLocationWhenInUseUsageDescription": "Noodle Gallery uses your location only to read the current Wi-Fi network name, so backups run only on networks you trust. For example, uploads continue on your home Wi-Fi. Your location is used on-device and never uploaded.",
-      "NSMicrophoneUsageDescription": "Noodle Gallery uses the microphone to record audio when you capture video in the app. For example, the resulting video is uploaded to your own self-hosted Gallery server and is not sent to any third party.",
-      "NSMotionUsageDescription": "Noodle Gallery uses your device's motion sensors to move a Spatial Scene as you tilt your phone. For example, the photo shifts in 3D while you view it. Motion data is used on-device and never uploaded.",
-      "NSPhotoLibraryAddUsageDescription": "Noodle Gallery saves photos and videos to your photo library. For example, when you download an asset from your Gallery server, it is added to the Photos app and stays on your device.",
-      "NSPhotoLibraryUsageDescription": "Noodle Gallery reads your photo library to back up selected photos and videos. For example, chosen albums are uploaded to your own self-hosted Gallery server and are not sent to any third party."
+      "NSCameraUsageDescription": "Family Journal uses the camera so you can capture photos and videos in the app. For example, a photo you take is uploaded to your own self-hosted Family Journal server and is not sent to any third party.",
+      "NSFaceIDUsageDescription": "Family Journal uses Face ID to unlock your private content. For example, Face ID is checked locally on your device to open the locked folder and is never sent off-device.",
+      "NSLocalNetworkUsageDescription": "Family Journal uses the local network to reach your self-hosted Family Journal server. For example, your device connects directly to the server's local IP to sync photos and cast to a TV; no data is sent to third-party servers.",
+      "NSLocationAlwaysAndWhenInUseUsageDescription": "Family Journal uses your location in the background only to read the current Wi-Fi network name, so backups run only on networks you trust. For example, uploads continue on your home Wi-Fi and pause elsewhere. Your location is used on-device and never uploaded.",
+      "NSLocationUsageDescription": "Family Journal uses your location only to read the current Wi-Fi network name, so backups run only on networks you trust. For example, uploads continue on your home Wi-Fi. Your location is used on-device and never uploaded.",
+      "NSLocationWhenInUseUsageDescription": "Family Journal uses your location only to read the current Wi-Fi network name, so backups run only on networks you trust. For example, uploads continue on your home Wi-Fi. Your location is used on-device and never uploaded.",
+      "NSMicrophoneUsageDescription": "Family Journal uses the microphone to record audio when you capture video in the app. For example, the resulting video is uploaded to your own self-hosted Family Journal server and is not sent to any third party.",
+      "NSMotionUsageDescription": "Family Journal uses your device's motion sensors to move a Spatial Scene as you tilt your phone. For example, the photo shifts in 3D while you view it. Motion data is used on-device and never uploaded.",
+      "NSPhotoLibraryAddUsageDescription": "Family Journal saves photos and videos to your photo library. For example, when you download an asset from your Family Journal server, it is added to the Photos app and stays on your device.",
+      "NSPhotoLibraryUsageDescription": "Family Journal reads your photo library to back up selected photos and videos. For example, chosen albums are uploaded to your own self-hosted Family Journal server and are not sent to any third party."
     }
   },
-
   "email": {
-    "asset_base_url": "https://docs.opennoodle.de/img"
+    "asset_base_url": "https://github.com/Gambit70/family-journal"
   },
-
   "docker": {
-    "registry": "ghcr.io/open-noodle",
-    "server_image": "gallery-server",
-    "ml_image": "gallery-ml"
+    "registry": "ghcr.io/gambit70",
+    "server_image": "family-journal",
+    "ml_image": "family-journal-ml"
   },
-
   "cli": {
-    "bin_name": "noodle-gallery",
-    "config_dir_name": "noodle-gallery"
+    "bin_name": "family-journal",
+    "config_dir_name": "family-journal"
   },
-
   "docs": {
-    "title": "Noodle Gallery",
-    "url": "https://docs.opennoodle.de"
+    "title": "Family Journal",
+    "url": "https://github.com/Gambit70/family-journal"
   },
-
   "upstream_name": "Immich",
   "upstream_name_lower": "immich"
 }
