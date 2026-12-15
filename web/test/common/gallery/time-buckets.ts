@@ -93,6 +93,7 @@ export const galleryTimeBucketHandlers = (data: MockData): Handlers => ({
       json: Array.from(covers, ([key, cover]) => ({
         timeBucket: `${key}T00:00:00.000Z`,
         representativeAssetId: cover.id,
+        representativeIsNote: false,
         representativeRatio: cover.ratio,
         representativeThumbhash: cover.thumbhash,
       })),

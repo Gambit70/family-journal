@@ -894,19 +894,23 @@ export class AssetRepository {
   }
 
   getStatistics(ownerId: string, { visibility, isFavorite, isTrashed }: AssetStatsOptions): Promise<AssetStats> {
-    return this.db
-      .selectFrom('asset')
-      .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Audio).as(AssetType.Audio))
-      .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Image).as(AssetType.Image))
-      .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Video).as(AssetType.Video))
-      .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Other).as(AssetType.Other))
-      .where('ownerId', '=', asUuid(ownerId))
-      .$if(visibility === undefined, withDefaultVisibility)
-      .$if(!!visibility, (qb) => qb.where('asset.visibility', '=', visibility!))
-      .$if(isFavorite !== undefined, (qb) => qb.where('isFavorite', '=', isFavorite!))
-      .$if(!!isTrashed, (qb) => qb.where('asset.status', '!=', AssetStatus.Deleted))
-      .where('deletedAt', isTrashed ? 'is not' : 'is', null)
-      .executeTakeFirstOrThrow();
+    return (
+      this.db
+        .selectFrom('asset')
+        .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Audio).as(AssetType.Audio))
+        .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Image).as(AssetType.Image))
+        .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Video).as(AssetType.Video))
+        .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Other).as(AssetType.Other))
+        // Gallery-fork: a note is an asset too — counted in `total`, not in images or videos (see mapStats).
+        .select((eb) => eb.fn.countAll<number>().filterWhere('type', '=', AssetType.Note).as(AssetType.Note))
+        .where('ownerId', '=', asUuid(ownerId))
+        .$if(visibility === undefined, withDefaultVisibility)
+        .$if(!!visibility, (qb) => qb.where('asset.visibility', '=', visibility!))
+        .$if(isFavorite !== undefined, (qb) => qb.where('isFavorite', '=', isFavorite!))
+        .$if(!!isTrashed, (qb) => qb.where('asset.status', '!=', AssetStatus.Deleted))
+        .where('deletedAt', isTrashed ? 'is not' : 'is', null)
+        .executeTakeFirstOrThrow()
+    );
   }
 
   @GenerateSql({
@@ -1349,6 +1353,7 @@ export class AssetRepository {
     return this.db
       .selectFrom('asset')
       .select('asset.id')
+      .select('asset.type')
       .select('originalFileName')
       .where('asset.id', 'in', ids)
       .$if(isEdited, (qb) =>
@@ -1387,7 +1392,7 @@ export class AssetRepository {
       .leftJoin('asset_file', (join) =>
         join.onRef('asset.id', '=', 'asset_file.assetId').on('asset_file.type', 'in', types),
       )
-      .select(['asset.originalPath', 'asset.originalFileName', 'asset_file.path as path'])
+      .select(['asset.originalPath', 'asset.originalFileName', 'asset.type', 'asset_file.path as path'])
       .orderBy(sql`case when asset_file.type = ${type} then 0 else 1 end`)
       .orderBy('asset_file.isEdited', isEdited ? 'desc' : 'asc')
       .executeTakeFirstOrThrow();

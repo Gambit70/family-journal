@@ -1477,6 +1477,17 @@ export type MapMarkerResponseDto = {
     /** State/Province name */
     state: string | null;
 };
+export type CreateNoteDto = {
+    /** When the note was written. Defaults to now. Must include a timezone designator (Z or ±HH:MM). */
+    takenAt?: string;
+    /** The note body as plain text; newlines are kept */
+    text: string;
+};
+export type AssetMediaResponseDto = {
+    /** Asset media ID */
+    id: string;
+    status: AssetMediaStatus;
+};
 export type ExifResponseDto = {
     /** City name */
     city?: string | null;
@@ -1783,11 +1794,6 @@ export type AssetMediaCreateDto = {
     /** Sidecar file data */
     sidecarData?: Blob;
     visibility?: AssetVisibility;
-};
-export type AssetMediaResponseDto = {
-    /** Asset media ID */
-    id: string;
-    status: AssetMediaStatus;
 };
 export type AssetBulkUpdateDto = {
     /** Original date and time */
@@ -4881,6 +4887,8 @@ export type TimeBucketAssetResponseDto = {
 export type TimeBucketCoverResponseDto = {
     /** Representative asset ID for this bucket */
     representativeAssetId: string | null;
+    /** Whether the representative asset is a note (text alone, no thumbnail to show) */
+    representativeIsNote: boolean;
     /** Representative asset width/height ratio */
     representativeRatio: number | null;
     /** Representative asset thumbhash, base64 encoded */
@@ -6736,6 +6744,22 @@ export function getAlbumMapMarkers({ id, key, slug }: {
     }))}`, {
         ...opts
     }));
+}
+/**
+ * Create a note in an album
+ */
+export function createNote({ id, createNoteDto }: {
+    id: string;
+    createNoteDto: CreateNoteDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 201;
+        data: AssetMediaResponseDto;
+    }>(`/albums/${encodeURIComponent(id)}/notes`, oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: createNoteDto
+    })));
 }
 /**
  * Retrieve a stack as an album holds it
@@ -12507,7 +12531,8 @@ export enum AssetTypeEnum {
     Image = "IMAGE",
     Video = "VIDEO",
     Audio = "AUDIO",
-    Other = "OTHER"
+    Other = "OTHER",
+    Note = "NOTE"
 }
 export enum AssetOrder {
     Asc = "asc",
@@ -12534,6 +12559,10 @@ export enum BulkIdErrorReason {
     NotFound = "not_found",
     Unknown = "unknown",
     Validation = "validation"
+}
+export enum AssetMediaStatus {
+    Created = "created",
+    Duplicate = "duplicate"
 }
 export enum PersonUserRole {
     Read = "read",
@@ -12748,10 +12777,6 @@ export enum AssetFileType {
     Thumbnail = "thumbnail",
     Sidecar = "sidecar",
     EncodedVideo = "encoded_video"
-}
-export enum AssetMediaStatus {
-    Created = "created",
-    Duplicate = "duplicate"
 }
 export enum AssetUploadAction {
     Accept = "accept",

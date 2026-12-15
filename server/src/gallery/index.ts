@@ -11,6 +11,7 @@ import { GalleryAlbumController } from 'src/gallery/controllers/gallery-album.co
 import { GalleryAssetController } from 'src/gallery/controllers/gallery-asset.controller.js';
 import { GalleryClusterGroupController } from 'src/gallery/controllers/gallery-cluster-group.controller.js';
 import { GalleryFaceController } from 'src/gallery/controllers/gallery-face.controller.js';
+import { GalleryNoteController } from 'src/gallery/controllers/gallery-note.controller.js';
 import { GalleryPeopleController } from 'src/gallery/controllers/gallery-people.controller.js';
 import { GallerySearchController } from 'src/gallery/controllers/gallery-search.controller.js';
 import { GalleryServerController } from 'src/gallery/controllers/gallery-server.controller.js';
@@ -44,6 +45,7 @@ import { GalleryAssetService } from 'src/gallery/services/gallery-asset.service.
 import { GalleryPeopleService } from 'src/gallery/services/gallery-people.service.js';
 import { GallerySearchService } from 'src/gallery/services/gallery-search.service.js';
 import { GalleryStackService } from 'src/gallery/services/gallery-stack.service.js';
+import { NoteService } from 'src/gallery/services/note.service.js';
 import { RuleMemoryService } from 'src/gallery/services/rule-memory.service.js';
 import { SpatialSceneService } from 'src/gallery/services/spatial-scene.service.js';
 import { StorageTemplateS3Service } from 'src/gallery/services/storage-template-s3.service.js';
@@ -98,6 +100,7 @@ export const galleryControllers = [
   GallerySearchController,
   GalleryServerController,
   GalleryTimelineController,
+  GalleryNoteController,
 ];
 
 export const galleryRepositories = [
@@ -162,6 +165,7 @@ export const galleryServices = [
   RuleMemoryService,
   VideoTrimService,
   VideoFaceService,
+  NoteService,
 ];
 
 // Providers that are not plain classes, so they cannot sit in the lists above (telemetry, sync-sql, the queue and the

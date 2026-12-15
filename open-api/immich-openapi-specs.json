@@ -3926,6 +3926,73 @@
         "x-immich-permission": "album.read"
       }
     },
+    "/albums/{id}/notes": {
+      "post": {
+        "description": "Creates a text-only memory (asset type NOTE) owned by the caller and places it in the album. The same text on the same date by the same owner is reported as a duplicate instead of being created again.",
+        "operationId": "createNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetMediaResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Create a note in an album",
+        "tags": [
+          "Albums"
+        ],
+        "x-immich-history": [
+          {
+            "version": "v2",
+            "state": "Added"
+          },
+          {
+            "version": "v2",
+            "state": "Beta"
+          }
+        ],
+        "x-immich-permission": "albumAsset.create",
+        "x-immich-state": "Beta"
+      }
+    },
     "/albums/{id}/stacks/{stackId}": {
       "get": {
         "description": "The stack, with only the members that are in this album. Needs read access to both the album and the stack.",
@@ -33139,7 +33206,8 @@
           "IMAGE",
           "VIDEO",
           "AUDIO",
-          "OTHER"
+          "OTHER",
+          "NOTE"
         ],
         "type": "string"
       },
@@ -34057,6 +34125,27 @@
         },
         "required": [
           "ownerId"
+        ],
+        "type": "object"
+      },
+      "CreateNoteDto": {
+        "properties": {
+          "takenAt": {
+            "description": "When the note was written. Defaults to now. Must include a timezone designator (Z or ±HH:MM).",
+            "example": "2024-01-01T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "text": {
+            "description": "The note body as plain text; newlines are kept",
+            "maxLength": 20000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
         ],
         "type": "object"
       },
@@ -50050,6 +50139,10 @@
             "nullable": true,
             "type": "string"
           },
+          "representativeIsNote": {
+            "description": "Whether the representative asset is a note (text alone, no thumbnail to show)",
+            "type": "boolean"
+          },
           "representativeRatio": {
             "description": "Representative asset width/height ratio",
             "format": "double",
@@ -50068,6 +50161,7 @@
         },
         "required": [
           "representativeAssetId",
+          "representativeIsNote",
           "representativeRatio",
           "representativeThumbhash",
           "timeBucket"

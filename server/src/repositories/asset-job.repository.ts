@@ -32,6 +32,7 @@ export class AssetJobRepository {
     return this.db
       .selectFrom('asset')
       .where('asset.id', '=', asUuid(id))
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .leftJoin('smart_search', 'asset.id', 'smart_search.assetId')
       .select(['id', 'type', 'ownerId', 'duplicateId', 'stackId', 'visibility', 'smart_search.embedding'])
       .limit(1)
@@ -43,6 +44,7 @@ export class AssetJobRepository {
     return this.db
       .selectFrom('asset')
       .where('asset.id', '=', asUuid(id))
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .select(['id', 'originalPath'])
       .select((eb) => withFiles(eb, AssetFileType.Sidecar))
       .$call(withExifInner)
@@ -55,6 +57,7 @@ export class AssetJobRepository {
     return this.db
       .selectFrom('asset')
       .where('asset.id', '=', asUuid(id))
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .select(['id', 'originalPath'])
       .select((eb) => withFiles(eb, AssetFileType.Sidecar))
       .limit(1)
@@ -68,6 +71,7 @@ export class AssetJobRepository {
       .select(['asset.id', 'asset.isEdited'])
       .where('asset.deletedAt', 'is', null)
       .where('asset.visibility', '!=', sql.lit(AssetVisibility.Hidden))
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .$if(!options.force, (qb) =>
         qb
           // If there aren't any entries, metadata extraction hasn't run yet which is required for thumbnails
@@ -111,6 +115,7 @@ export class AssetJobRepository {
       .select(['asset.id', 'asset.ownerId', 'asset.originalPath'])
       .select(withFiles)
       .where('asset.id', '=', id)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .executeTakeFirst();
   }
 
@@ -142,6 +147,7 @@ export class AssetJobRepository {
       .select((eb) => withVideoStream(eb).as('videoStream'))
       .select((eb) => withVideoFormat(eb).as('format'))
       .where('asset.id', '=', id)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .executeTakeFirst();
   }
 
@@ -155,6 +161,7 @@ export class AssetJobRepository {
       .innerJoin('user', 'user.id', 'asset.ownerId')
       .select(['user.clusterGroupId'])
       .where('asset.id', '=', id)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .executeTakeFirst();
   }
 
@@ -185,6 +192,7 @@ export class AssetJobRepository {
       .selectFrom('asset')
       .where('asset.visibility', '!=', AssetVisibility.Hidden)
       .where('asset.deletedAt', 'is', null)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .innerJoin('asset_job_status as job_status', 'assetId', 'asset.id')
       .where((eb) =>
         eb.exists((qb) =>
@@ -202,6 +210,7 @@ export class AssetJobRepository {
       .selectFrom('asset')
       .select(['asset.id'])
       .where('asset.deletedAt', 'is', null)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .innerJoin('smart_search', 'asset.id', 'smart_search.assetId')
       .$call(withDefaultVisibility)
       .$if(!force, (qb) =>
@@ -229,6 +238,7 @@ export class AssetJobRepository {
       .select(['asset.id', 'asset.visibility', 'asset.type', 'asset.originalPath'])
       .select((eb) => withFiles(eb, AssetFileType.Preview))
       .where('asset.id', '=', id)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .executeTakeFirst();
   }
 
@@ -237,6 +247,7 @@ export class AssetJobRepository {
     return this.db
       .selectFrom('asset')
       .select(['asset.id', 'asset.visibility'])
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .$call(withExifInner)
       .select((eb) =>
         // Local variant of withFaces(eb, true, true) that also computes `isPet`. handleDetectFaces
@@ -282,6 +293,7 @@ export class AssetJobRepository {
       .selectFrom('asset')
       .select((eb) => ['asset.ownerId', 'asset.visibility', withFilePath(eb, AssetFileType.Preview).as('previewFile')])
       .where('asset.id', '=', id)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .executeTakeFirst();
   }
 
@@ -313,6 +325,7 @@ export class AssetJobRepository {
         'asset.livePhotoVideoId',
         'asset.originalPath',
         'asset.isOffline',
+        'asset.type',
       ])
       .$call(withExif)
       .select(withFiles)
@@ -400,6 +413,7 @@ export class AssetJobRepository {
           ),
       )
       .where('asset.deletedAt', 'is', null)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .stream();
   }
 
@@ -425,7 +439,8 @@ export class AssetJobRepository {
         'asset_exif.lensModel',
       ])
       .select((eb) => withFiles(eb, AssetFileType.Sidecar))
-      .where('asset.deletedAt', 'is', null);
+      .where('asset.deletedAt', 'is', null)
+      .where('asset.type', '!=', sql.lit(AssetType.Note));
   }
 
   @GenerateSql({ params: [DummyValue.UUID] })
@@ -451,6 +466,7 @@ export class AssetJobRepository {
     return this.db
       .selectFrom('asset')
       .select(['asset.id'])
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .$if(!force, (qb) =>
         qb.where((eb) =>
           eb.not(
@@ -488,11 +504,17 @@ export class AssetJobRepository {
       )
       .where('asset.deletedAt', 'is', null)
       .where('asset.visibility', '!=', AssetVisibility.Hidden)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .stream();
   }
 
   @GenerateSql({ params: [DummyValue.DATE], stream: true })
   streamForMigrationJob() {
-    return this.db.selectFrom('asset').select(['id']).where('asset.deletedAt', 'is', null).stream();
+    return this.db
+      .selectFrom('asset')
+      .select(['id'])
+      .where('asset.deletedAt', 'is', null)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
+      .stream();
   }
 }

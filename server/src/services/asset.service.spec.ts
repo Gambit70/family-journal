@@ -29,6 +29,8 @@ const stats: AssetStats = {
   [AssetType.Video]: 23,
   [AssetType.Audio]: 0,
   [AssetType.Other]: 0,
+  // Gallery-fork: NOTE is an asset type too; it counts in `total`, not in images/videos.
+  [AssetType.Note]: 0,
 };
 
 const statResponse: AssetStatsResponseDto = {

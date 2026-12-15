@@ -86,6 +86,9 @@ export const TimeBucketCoverResponseSchema = z
       .meta({ format: 'double' })
       .nullable()
       .describe('Representative asset width/height ratio'),
+    representativeIsNote: z
+      .boolean()
+      .describe('Whether the representative asset is a note (text alone, no thumbnail to show)'),
   })
   .meta({ id: 'TimeBucketCoverResponseDto' });
 

@@ -399,7 +399,8 @@ export class AssetService extends BaseService {
     }
 
     // isOffline is an alias for excluded library assets
-    const deleteOnDisk = isDeleteOnDiskRequest && !asset.isOffline;
+    // Gallery-fork: a NOTE asset has no file on disk (originalPath is a synthetic marker), so never delete a path for it.
+    const deleteOnDisk = isDeleteOnDiskRequest && !asset.isOffline && asset.type !== AssetType.Note;
 
     if (asset.stack) {
       // asset.stack.assets only includes timeline visible assets and excludes the primary asset

@@ -49,6 +49,8 @@ export enum AssetType {
   Video = 'VIDEO',
   Audio = 'AUDIO',
   Other = 'OTHER',
+  /** Gallery-fork: a text-only memory (a note). No file; the body is asset_exif.description. */
+  Note = 'NOTE',
 }
 
 export const AssetTypeSchema = z.enum(AssetType).describe('Asset type').meta({ id: 'AssetTypeEnum' });

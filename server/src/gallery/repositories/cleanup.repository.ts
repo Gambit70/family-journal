@@ -49,7 +49,9 @@ export const withCleanupScope = <O>(
   let q = qb
     .where('asset.deletedAt', 'is', null)
     .where('asset.visibility', 'in', [sql.lit(AssetVisibility.Timeline), sql.lit(AssetVisibility.Archive)])
-    .where('asset.isOffline', '=', sql.lit(false));
+    .where('asset.isOffline', '=', sql.lit(false))
+    // Gallery-fork: a NOTE asset is text alone and has no file to analyse — never a cleanup candidate.
+    .where('asset.type', '!=', sql.lit(AssetType.Note));
   if (userId) {
     q = q.where('asset.ownerId', '=', userId);
   }

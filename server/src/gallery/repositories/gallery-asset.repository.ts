@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Kysely, sql, type Transaction } from 'kysely';
 import { InjectKysely } from 'nestjs-kysely';
 import { DummyValue, GenerateSql } from 'src/decorators.js';
-import { AssetFileType, AssetOrder, AssetOrderBy, AssetStatus, TimeBucketSize } from 'src/enum.js';
+import { AssetFileType, AssetOrder, AssetOrderBy, AssetStatus, AssetType, TimeBucketSize } from 'src/enum.js';
 import { addBucketInterval, withTimeBucketAssetFilters } from 'src/gallery/utils/time-bucket-filter.js';
 import type { TimeBucketOptions } from 'src/repositories/asset.repository.js';
 import { DB } from 'src/schema/index.js';
@@ -14,6 +14,7 @@ export interface TimeBucketCoverItem {
   representativeAssetId: string;
   representativeThumbhash: string | null;
   representativeRatio: number;
+  representativeIsNote: boolean;
 }
 
 // Asset queries only Gallery features use, moved out of AssetRepository unchanged.
@@ -149,49 +150,55 @@ export class GalleryAssetRepository {
     const bucketDateColumn =
       options.orderBy === AssetOrderBy.CreatedAt ? sql.ref('asset.createdAt') : sql.ref('localDateTime');
 
-    return this.db
-      .with('asset', (qb) =>
-        withTimeBucketAssetFilters(
-          qb
-            .selectFrom('asset')
-            .select((eb) => [
-              truncatedDate<Date>(options.orderBy, bucketSize).as('timeBucket'),
-              'asset.id',
-              'asset.localDateTime', // projected for ORDER BY only
-              'asset.fileCreatedAt', // projected for ORDER BY only
-              sql<string | null>`encode("thumbhash", 'base64')`.as('representativeThumbhash'),
-              eb.fn
-                .coalesce(
-                  eb
-                    .case()
-                    .when(
-                      sql`asset."height" = 0 or asset."width" = 0 or asset."height" is null or asset."width" is null`,
-                    )
-                    .then(eb.lit(1))
-                    .else(sql`round(asset."width"::numeric / asset."height"::numeric, 3)::float`)
-                    .end(),
-                  eb.lit(1),
-                )
-                .as('ratio'),
-            ])
-            .where(sql`(${bucketDateColumn} AT TIME ZONE 'UTC')::date`, '>=', minStart)
-            .where(sql`(${bucketDateColumn} AT TIME ZONE 'UTC')::date`, '<', maxEnd),
-          options,
-        ),
-      )
-      .selectFrom('asset')
-      .distinctOn('timeBucket')
-      .where('timeBucket', 'in', requestedBucketStarts)
-      .select([
-        sql<string>`("timeBucket" AT TIME ZONE 'UTC')::date::text`.as('timeBucket'),
-        'id as representativeAssetId',
-        'representativeThumbhash',
-        'ratio as representativeRatio',
-      ])
-      .orderBy('timeBucket', order)
-      .orderBy(sql`("localDateTime" AT TIME ZONE 'UTC')::date`, order)
-      .orderBy('fileCreatedAt', order)
-      .execute() as any as Promise<TimeBucketCoverItem[]>;
+    return (
+      this.db
+        .with('asset', (qb) =>
+          withTimeBucketAssetFilters(
+            qb
+              .selectFrom('asset')
+              .select((eb) => [
+                truncatedDate<Date>(options.orderBy, bucketSize).as('timeBucket'),
+                'asset.id',
+                'asset.localDateTime', // projected for ORDER BY only
+                'asset.fileCreatedAt', // projected for ORDER BY only
+                'asset.type', // projected for ORDER BY / representativeIsNote only
+                sql<string | null>`encode("thumbhash", 'base64')`.as('representativeThumbhash'),
+                eb.fn
+                  .coalesce(
+                    eb
+                      .case()
+                      .when(
+                        sql`asset."height" = 0 or asset."width" = 0 or asset."height" is null or asset."width" is null`,
+                      )
+                      .then(eb.lit(1))
+                      .else(sql`round(asset."width"::numeric / asset."height"::numeric, 3)::float`)
+                      .end(),
+                    eb.lit(1),
+                  )
+                  .as('ratio'),
+              ])
+              .where(sql`(${bucketDateColumn} AT TIME ZONE 'UTC')::date`, '>=', minStart)
+              .where(sql`(${bucketDateColumn} AT TIME ZONE 'UTC')::date`, '<', maxEnd),
+            options,
+          ),
+        )
+        .selectFrom('asset')
+        .distinctOn('timeBucket')
+        .where('timeBucket', 'in', requestedBucketStarts)
+        .select([
+          sql<string>`("timeBucket" AT TIME ZONE 'UTC')::date::text`.as('timeBucket'),
+          'id as representativeAssetId',
+          'representativeThumbhash',
+          'ratio as representativeRatio',
+          sql<boolean>`"type" = ${AssetType.Note}`.as('representativeIsNote'),
+        ])
+        .orderBy('timeBucket', order)
+        // Gallery-fork: when a bucket holds both, a photo or video is the cover and a note only covers a note-only day.
+        .orderBy(sql`"type" = ${AssetType.Note}`, 'asc')
+        .orderBy(sql`("localDateTime" AT TIME ZONE 'UTC')::date`, order)
+        .orderBy('fileCreatedAt', order)
+        .execute() as any as Promise<TimeBucketCoverItem[]>
+    );
   }
 
   // No @GenerateSql: undecorated repository methods are not documented; several already are.

@@ -483,6 +483,7 @@ export class PetFaceRepository {
       .selectFrom('asset')
       .select((eb) => ['asset.ownerId', 'asset.visibility', withFilePath(eb, AssetFileType.Preview).as('previewFile')])
       .where('asset.id', '=', id)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .executeTakeFirst();
   }
 
@@ -499,6 +500,7 @@ export class PetFaceRepository {
       )
       .where('asset.deletedAt', 'is', null)
       .where('asset.visibility', '!=', AssetVisibility.Hidden)
+      .where('asset.type', '!=', sql.lit(AssetType.Note))
       .stream();
   }
 

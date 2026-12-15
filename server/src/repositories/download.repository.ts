@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Kysely } from 'kysely';
 import { InjectKysely } from 'nestjs-kysely';
-import { AssetVisibility } from 'src/enum.js';
+import { AssetType, AssetVisibility } from 'src/enum.js';
 import { DB } from 'src/schema/index.js';
 import { anyUuid } from 'src/utils/database.js';
 import { albumMembership, spaceLinkedAlbumIds, spaceVisibilityGate } from 'src/utils/shared-space-album-scope.js';
@@ -11,7 +11,9 @@ const builder = (db: Kysely<DB>) =>
     .selectFrom('asset')
     .innerJoin('asset_exif', 'assetId', 'id')
     .select(['asset.id', 'asset.livePhotoVideoId', 'asset_exif.fileSizeInByte as size'])
-    .where('asset.deletedAt', 'is', null);
+    .where('asset.deletedAt', 'is', null)
+    // Gallery-fork: a NOTE asset is text alone and has no file, so it is never part of a download archive.
+    .where('asset.type', '!=', AssetType.Note);
 
 @Injectable()
 export class DownloadRepository {

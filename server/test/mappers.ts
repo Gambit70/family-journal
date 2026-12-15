@@ -212,6 +212,8 @@ export const getForAssetDeletion = (asset: ReturnType<AssetFactory['build']>) =>
   livePhotoVideoId: asset.livePhotoVideoId,
   originalPath: asset.originalPath,
   isOffline: asset.isOffline,
+  // Gallery-fork: the deletion job checks the type so a NOTE (no file on disk) never deletes a path.
+  type: asset.type,
   exifInfo: asset.exifInfo ? getDehydrated(asset.exifInfo) : null,
   files: asset.files.map((file) => getDehydrated(file)),
   stack: asset.stack

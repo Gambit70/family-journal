@@ -786,6 +786,7 @@ describe('TimelineBucketLayout.loadCovers', () => {
         timeBucket: '2024-01-01',
         representativeAssetId: 'a-2024',
         representativeThumbhash: 'h',
+        representativeIsNote: false,
         representativeRatio: 1.5,
       },
     ]);
@@ -834,6 +835,7 @@ describe('TimelineBucketLayout.loadCovers', () => {
         timeBucket: '2024-01-01',
         representativeAssetId: 'retry-asset',
         representativeThumbhash: null,
+        representativeIsNote: false,
         representativeRatio: null,
       },
     ]);
@@ -864,6 +866,7 @@ describe('TimelineBucketLayout.loadCovers', () => {
         timeBucket: '2024-01-01',
         representativeAssetId: 'stale-cover',
         representativeThumbhash: null,
+        representativeIsNote: false,
         representativeRatio: null,
       },
     ]);
@@ -881,6 +884,7 @@ describe('TimelineBucketLayout.loadCovers', () => {
         timeBucket: '2024-01-01',
         representativeAssetId: 'asset-1',
         representativeThumbhash: null,
+        representativeIsNote: false,
         representativeRatio: null,
       },
     ]);
@@ -904,6 +908,7 @@ describe('TimelineBucketLayout.loadCovers', () => {
           timeBucket: '2024-01-01',
           representativeAssetId: albumId ? 'album-asset' : 'main-asset',
           representativeThumbhash: null,
+          representativeIsNote: false,
           representativeRatio: null,
         },
       ]),

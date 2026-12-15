@@ -20,6 +20,7 @@ import { AssetDownloadOriginalDto } from 'src/dtos/asset.dto.js';
 import { AuthDto, isEditedOnly, isMetadataHidden } from 'src/dtos/auth.dto.js';
 import {
   AssetFileType,
+  AssetType,
   AssetVisibility,
   CacheControl,
   ChecksumAlgorithm,
@@ -251,10 +252,15 @@ export class AssetMediaService extends BaseService {
   ): Promise<ImmichMediaResponse> {
     await this.requireAccess({ auth, permission: Permission.AssetDownload, ids: [id] });
 
-    const { originalPath, originalFileName, editedPath } = await this.assetRepository.getForOriginal(
+    const { type, originalPath, originalFileName, editedPath } = await this.assetRepository.getForOriginal(
       id,
       isEditedOnly(auth, dto.edited),
     );
+
+    if (type === AssetType.Note) {
+      // Gallery-fork: a NOTE asset is text alone and has no file to serve.
+      throw new NotFoundException('Asset media not found');
+    }
 
     const path = editedPath ?? originalPath!;
 
@@ -281,7 +287,12 @@ export class AssetMediaService extends BaseService {
 
     const edited = isEditedOnly(auth, dto.edited);
     const size = (dto.size ?? AssetMediaSize.THUMBNAIL) as unknown as AssetFileType;
-    const { originalPath, originalFileName, path } = await this.assetRepository.getForThumbnail(id, size, edited);
+    const { type, originalPath, originalFileName, path } = await this.assetRepository.getForThumbnail(id, size, edited);
+
+    if (type === AssetType.Note) {
+      // Gallery-fork: a NOTE asset is text alone and has no thumbnail.
+      throw new NotFoundException('Asset media not found');
+    }
 
     if (size === AssetFileType.FullSize && mimeTypes.isWebSupportedImage(originalPath) && !edited) {
       // use original file for web supported images
