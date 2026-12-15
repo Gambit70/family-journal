@@ -472,6 +472,7 @@
   "album_calendar": "Calendar",
   "album_calendar_day_label": "{date} — {count, plural, one {# memory} other {# memories}}",
   "album_calendar_empty": "No memories in this album yet",
+  "album_calendar_latest": "Latest",
   "album_calendar_next_month": "Next month",
   "album_calendar_previous_month": "Previous month",
   "album_linked_to_space": "Linked to \"{space}\"",

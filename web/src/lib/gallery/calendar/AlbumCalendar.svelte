@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { clickOutside } from '#lib/actions/click-outside.ts';
   import Thumbhash from '#lib/components/Thumbhash.svelte';
   import {
+    bucketMonthCounts,
+    bucketYearCounts,
     buildMonthWeeks,
     currentMonth,
     latestBucketMonth,
     monthKey,
+    monthShortName,
     monthTitle,
     shiftMonth,
     todayKey,
@@ -24,8 +28,8 @@
     getTimeBuckets,
     type TimeBucketCoverResponseDto,
   } from '@immich/sdk';
-  import { IconButton, LoadingSpinner, Text } from '@immich/ui';
-  import { mdiChevronLeft, mdiChevronRight } from '@mdi/js';
+  import { Icon, IconButton, LoadingSpinner, Text } from '@immich/ui';
+  import { mdiChevronDown, mdiChevronLeft, mdiChevronRight } from '@mdi/js';
   import { createQuery } from '@tanstack/svelte-query';
   import { t } from 'svelte-i18n';
   import { goto } from '$app/navigation';
@@ -54,11 +58,19 @@
     Object.fromEntries(buckets.map((bucket) => [bucket.timeBucket, bucket.count])) as Record<string, number>,
   );
 
+  const latestMonth = $derived(latestBucketMonth(buckets.map((bucket) => bucket.timeBucket)) ?? currentMonth());
+
   // null follows the album: it opens on the newest month that holds memories, until the arrows move it.
   let navigated = $state<CalendarMonth | null>(null);
-  const month = $derived(
-    navigated ?? initialMonth ?? latestBucketMonth(buckets.map((bucket) => bucket.timeBucket)) ?? currentMonth(),
-  );
+  const month = $derived(navigated ?? initialMonth ?? latestMonth);
+
+  const years = $derived(bucketYearCounts(buckets));
+
+  // The month picker: closed, and which year its month grid shows (null follows the month on screen).
+  let pickerOpen = $state(false);
+  let pickerYear = $state<number | null>(null);
+  const pickerShownYear = $derived(pickerYear ?? month.year);
+  const pickerMonths = $derived(bucketMonthCounts(buckets, pickerShownYear));
 
   const weeks = $derived(buildMonthWeeks(month));
   const columns = $derived(weekdayLabels(locale));
@@ -90,6 +102,21 @@
 
   const stepMonth = (delta: number) => {
     navigated = shiftMonth(month, delta);
+  };
+
+  const togglePicker = () => {
+    pickerYear = month.year;
+    pickerOpen = !pickerOpen;
+  };
+
+  const pickMonth = (monthOfYear: number) => {
+    navigated = { year: pickerShownYear, month: monthOfYear };
+    pickerOpen = false;
+  };
+
+  const goLatest = () => {
+    navigated = latestMonth;
+    pickerOpen = false;
   };
 
   const openDay = (key: string) => {
@@ -155,28 +182,96 @@
     <LoadingSpinner />
   </div>
 {:else}
-  <div class="mb-4 flex items-center gap-1" data-testid="album-calendar-header">
-    <IconButton
-      icon={mdiChevronLeft}
-      shape="round"
-      variant="ghost"
-      color="secondary"
-      size="small"
-      aria-label={$t('album_calendar_previous_month')}
-      data-testid="album-calendar-prev"
-      onclick={() => stepMonth(-1)}
-    />
-    <Text fontWeight="semi-bold" class="flex-1 text-center" data-testid="album-calendar-title">{title}</Text>
-    <IconButton
-      icon={mdiChevronRight}
-      shape="round"
-      variant="ghost"
-      color="secondary"
-      size="small"
-      aria-label={$t('album_calendar_next_month')}
-      data-testid="album-calendar-next"
-      onclick={() => stepMonth(1)}
-    />
+  <div
+    class="relative"
+    use:clickOutside={{ onOutclick: () => (pickerOpen = false), onEscape: () => (pickerOpen = false) }}
+  >
+    <div class="mb-4 flex items-center gap-1" data-testid="album-calendar-header">
+      <IconButton
+        icon={mdiChevronLeft}
+        shape="round"
+        variant="ghost"
+        color="secondary"
+        size="small"
+        aria-label={$t('album_calendar_previous_month')}
+        data-testid="album-calendar-prev"
+        onclick={() => stepMonth(-1)}
+      />
+      <button
+        type="button"
+        class="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 transition hover:bg-subtle"
+        aria-haspopup="true"
+        aria-expanded={pickerOpen}
+        data-testid="album-calendar-title"
+        onclick={togglePicker}
+      >
+        <Text fontWeight="semi-bold">{title}</Text>
+        <Icon icon={mdiChevronDown} size="18" />
+      </button>
+      <IconButton
+        icon={mdiChevronRight}
+        shape="round"
+        variant="ghost"
+        color="secondary"
+        size="small"
+        aria-label={$t('album_calendar_next_month')}
+        data-testid="album-calendar-next"
+        onclick={() => stepMonth(1)}
+      />
+    </div>
+
+    {#if pickerOpen}
+      <div
+        class="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-gray-200 bg-light p-3 shadow-lg dark:border-gray-700"
+        data-testid="album-calendar-picker"
+      >
+        <div class="mb-3 flex flex-wrap gap-1">
+          {#each years as { year } (year)}
+            <button
+              type="button"
+              class="rounded-md px-2 py-1 text-sm font-medium tabular-nums transition hover:bg-subtle {year ===
+              pickerShownYear
+                ? 'bg-immich-primary/15 text-immich-primary dark:text-immich-dark-primary'
+                : ''}"
+              aria-pressed={year === pickerShownYear}
+              data-testid="album-calendar-picker-year-{year}"
+              onclick={() => (pickerYear = year)}
+            >
+              {year}
+            </button>
+          {/each}
+        </div>
+
+        <div class="grid grid-cols-4 gap-1">
+          {#each pickerMonths as { month: monthOfYear, count } (monthOfYear)}
+            <button
+              type="button"
+              class="rounded-md px-2 py-1.5 text-sm transition {count > 0
+                ? 'hover:bg-subtle'
+                : 'cursor-default opacity-40'} {monthOfYear === month.month && pickerShownYear === month.year
+                ? 'bg-immich-primary/15 font-semibold text-immich-primary dark:text-immich-dark-primary'
+                : ''}"
+              disabled={count === 0}
+              data-testid="album-calendar-picker-month-{monthOfYear}"
+              onclick={() => pickMonth(monthOfYear)}
+            >
+              {monthShortName(monthOfYear, locale)}
+            </button>
+          {/each}
+        </div>
+
+        <div class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
+          <button
+            type="button"
+            class="w-full rounded-md px-2 py-1 text-start text-sm text-primary hover:bg-subtle"
+            data-testid="album-calendar-latest"
+            onclick={goLatest}
+          >
+            {$t('album_calendar_latest')} — {monthTitle(latestMonth, locale)}
+          </button>
+        </div>
+      </div>
+    {/if}
   </div>
 
   {#if buckets.length === 0}

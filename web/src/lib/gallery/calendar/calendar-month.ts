@@ -109,3 +109,47 @@ export const currentMonth = (now = new Date()): CalendarMonth => ({
 
 /** Today as a day key, in the browser's own timezone. */
 export const todayKey = (now = new Date()) => dayKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+export interface YearCount {
+  year: number;
+  count: number;
+}
+
+export interface MonthCount {
+  /** 1-12 */
+  month: number;
+  count: number;
+}
+
+/** Memories per calendar year, newest first — the years the month picker offers. */
+export const bucketYearCounts = (buckets: readonly { timeBucket: string; count: number }[]): YearCount[] => {
+  const totals = new Map<number, number>();
+  for (const bucket of buckets) {
+    const month = parseMonthParam(bucket.timeBucket.slice(0, 7));
+    if (month) {
+      totals.set(month.year, (totals.get(month.year) ?? 0) + bucket.count);
+    }
+  }
+
+  return [...totals.entries()].sort(([a], [b]) => b - a).map(([year, count]) => ({ year, count }));
+};
+
+/** Memories for each of a year's twelve months — a month with none is still listed, at 0. */
+export const bucketMonthCounts = (
+  buckets: readonly { timeBucket: string; count: number }[],
+  year: number,
+): MonthCount[] => {
+  const totals = new Map<number, number>();
+  for (const bucket of buckets) {
+    const month = parseMonthParam(bucket.timeBucket.slice(0, 7));
+    if (month?.year === year) {
+      totals.set(month.month, (totals.get(month.month) ?? 0) + bucket.count);
+    }
+  }
+
+  return Array.from({ length: 12 }, (_, index) => ({ month: index + 1, count: totals.get(index + 1) ?? 0 }));
+};
+
+/** Short month name in the user's language ("Jan"). */
+export const monthShortName = (month: number, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, month - 1, 1)));

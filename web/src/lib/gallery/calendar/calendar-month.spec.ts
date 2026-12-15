@@ -1,9 +1,12 @@
 import {
+  bucketMonthCounts,
+  bucketYearCounts,
   buildMonthWeeks,
   currentMonth,
   dayKey,
   latestBucketMonth,
   monthKey,
+  monthShortName,
   monthTitle,
   parseMonthParam,
   shiftMonth,
@@ -71,5 +74,40 @@ describe('calendar month helpers', () => {
     const now = new Date(2026, 11, 15, 13, 0);
     expect(currentMonth(now)).toEqual({ year: 2026, month: 12 });
     expect(todayKey(now)).toBe('2026-12-15');
+  });
+
+  it('totals memories per year, newest first', () => {
+    expect(
+      bucketYearCounts([
+        { timeBucket: '2015-04-01', count: 2 },
+        { timeBucket: '2025-10-10', count: 1 },
+        { timeBucket: '2015-05-01', count: 3 },
+        { timeBucket: '2024-01-01', count: 4 },
+      ]),
+    ).toEqual([
+      { year: 2025, count: 1 },
+      { year: 2024, count: 4 },
+      { year: 2015, count: 5 },
+    ]);
+  });
+
+  it('lists all twelve months of a year, with 0 for the empty ones', () => {
+    const buckets = [
+      { timeBucket: '2025-10-10', count: 1 },
+      { timeBucket: '2025-10-11', count: 2 },
+      { timeBucket: '2025-03-01', count: 4 },
+      { timeBucket: '2024-03-01', count: 9 },
+    ];
+    const months = bucketMonthCounts(buckets, 2025);
+    expect(months).toHaveLength(12);
+    expect(months[2]).toEqual({ month: 3, count: 4 });
+    expect(months[9]).toEqual({ month: 10, count: 3 });
+    expect(months[0]).toEqual({ month: 1, count: 0 });
+    expect(bucketMonthCounts([], 2025).every((month) => month.count === 0)).toBe(true);
+  });
+
+  it('shortens month names in the given locale', () => {
+    expect(monthShortName(1, 'en-US')).toBe('Jan');
+    expect(monthShortName(12, 'en-US')).toBe('Dec');
   });
 });
