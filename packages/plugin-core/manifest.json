@@ -327,7 +327,7 @@
             "description": "Allowed asset types",
             "type": "string",
             "array": true,
-            "enum": ["IMAGE", "VIDEO", "AUDIO", "OTHER"]
+            "enum": ["IMAGE", "VIDEO", "AUDIO", "OTHER", "NOTE"]
           }
         },
         "required": ["allowedTypes"]
