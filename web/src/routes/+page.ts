@@ -2,6 +2,7 @@ import { authManager } from '#lib/managers/auth-manager.svelte.ts';
 import { readPreloadedQuery } from '#lib/queries/client.ts';
 import { getServerConfigQuery } from '#lib/queries/server-info.query.ts';
 import { Route } from '#lib/route.ts';
+import { landingRoute } from '#lib/stores/last-album.ts';
 import { init } from '#lib/utils/client.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { redirect } from '@sveltejs/kit';
@@ -21,7 +22,8 @@ export const load = (async ({ fetch }) => {
 
     await authManager.load();
     if (authManager.authenticated) {
-      redirect(307, Route.photos());
+      // Reopen the last album viewed, on its calendar. With none remembered, the album list.
+      redirect(307, landingRoute());
     }
 
     if (serverConfig.isInitialized) {

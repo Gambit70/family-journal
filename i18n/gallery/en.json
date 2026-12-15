@@ -469,6 +469,11 @@
     "transcoding_data_saver_video_codec": "Video codec",
     "transcoding_data_saver_video_codec_description": "HEVC needs about half the bitrate of H.264 for the same picture, and every recent phone plays it."
   },
+  "album_calendar": "Calendar",
+  "album_calendar_day_label": "{date} — {count, plural, one {# memory} other {# memories}}",
+  "album_calendar_empty": "No memories in this album yet",
+  "album_calendar_next_month": "Next month",
+  "album_calendar_previous_month": "Previous month",
   "album_linked_to_space": "Linked to \"{space}\"",
   "album_stack_count_in_album": "Count only this album's photos in stacks",
   "album_stack_strip_in_album": "Show only this album's photos when opening a stack",

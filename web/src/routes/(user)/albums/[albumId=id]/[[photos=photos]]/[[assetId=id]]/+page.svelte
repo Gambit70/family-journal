@@ -52,13 +52,14 @@
   import { getAlbumActions, getAlbumAssetsActions, isAlbumEditor, isAlbumOwner } from '#lib/services/album.service.ts';
   import { getGlobalActions } from '#lib/services/app.service.ts';
   import { getAssetBulkActions } from '#lib/services/asset.service.ts';
+  import { rememberLastAlbum } from '#lib/stores/last-album.ts';
   import { SlideshowNavigation, SlideshowState, slideshowStore } from '#lib/stores/slideshow.store.ts';
   import { handlePromiseError } from '#lib/utils.ts';
   import { buildAlbumAssetPickerOptions } from '#lib/utils/album-filter-options.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
   import { isAlbumsRoute, navigate, type AssetGridRouteSearchParams } from '#lib/utils/navigation.ts';
   import { AlbumUserRole } from '@immich/sdk';
-  import { ActionButton, CommandPaletteDefaultProvider, Icon, IconButton } from '@immich/ui';
+  import { ActionButton, CommandPaletteDefaultProvider, Icon, IconButton, Link } from '@immich/ui';
   import {
     mdiAccountEye,
     mdiAccountEyeOutline,
@@ -71,13 +72,18 @@
     mdiPlus,
     mdiPresentationPlay,
   } from '@mdi/js';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { t } from 'svelte-i18n';
   import { fly } from 'svelte/transition';
   import { goto, onNavigate } from '$app/navigation';
   import type { PageProps } from './$types';
 
   let { params }: PageProps = $props();
+
+  // The calendar route reopens on this album by default, so opening the album at all remembers it.
+  onMount(() => {
+    rememberLastAlbum(params.albumId);
+  });
 
   const queries = {
     config: createPreloadedQuery(getUserConfigQuery),
@@ -385,6 +391,12 @@
               {#if album.assetCount > 0}
                 <AlbumSummary {album} />
               {/if}
+
+              <div class="my-2 flex items-center gap-2">
+                <Link href={Route.albumCalendar({ id: album.id })} underline={false} class="text-sm font-medium">
+                  {$t('album_calendar')}
+                </Link>
+              </div>
 
               <!-- rbac-6: owner-only — the server populates album.sharedSpaceLinks only for
                    the album owner, so this self-hides for every other caller. -->
