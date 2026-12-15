@@ -51,11 +51,15 @@ export const Route = {
   viewAlbumAsset: ({ albumId, assetId }: { albumId: string; assetId: string }) =>
     `/albums/${albumId}/photos/${assetId}`,
   albumCalendar: ({ id, month }: { id: string; month?: string }) => `/albums/${id}/calendar` + asQueryString({ month }),
-  /** One day of the album: the album timeline is the day view, narrowed by the `from`/`to` filter. */
-  albumDay: ({ id, day }: { id: string; day: string }) => `/albums/${id}` + asQueryString({ from: day, to: day }),
+  /**
+  One day of the album: the album timeline is the day view, narrowed by the `from`/`to` filter. `month`
+  marks the navigation as calendar-origin (`calendar=YYYY-MM`), so closing a viewer returns to it.
+  */
+  albumDay: ({ id, day, month }: { id: string; day: string; month?: string }) =>
+    `/albums/${id}` + asQueryString({ from: day, to: day, calendar: month }),
   /** A one-memory day opens its viewer instead of the day list: the same filter, on the asset. */
-  albumDayAsset: ({ id, day, assetId }: { id: string; day: string; assetId: string }) =>
-    `/albums/${id}/photos/${assetId}` + asQueryString({ from: day, to: day }),
+  albumDayAsset: ({ id, day, assetId, month }: { id: string; day: string; assetId: string; month?: string }) =>
+    `/albums/${id}/photos/${assetId}` + asQueryString({ from: day, to: day, calendar: month }),
 
   // buy
   buy: () => '/buy',

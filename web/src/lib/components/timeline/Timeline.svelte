@@ -63,6 +63,8 @@
     same way the multi-select bar gates them (#889).
     */
     space?: { id: string; canWrite: boolean };
+    /** Where closing the asset viewer goes instead of the page minus its asset (e.g. back to the calendar). */
+    closeViewerTo?: string;
     onSelect?: (asset: TimelineAsset) => void;
     onEscape?: () => void;
     onScroll?: (scrollTop: number) => void;
@@ -103,6 +105,7 @@
     person,
     spaceId,
     space,
+    closeViewerTo,
     onSelect = () => {},
     onEscape = () => {},
     onScroll,
@@ -880,6 +883,7 @@
       {person}
       {spaceId}
       {space}
+      {closeViewerTo}
     />
   {/if}
 </Portal>

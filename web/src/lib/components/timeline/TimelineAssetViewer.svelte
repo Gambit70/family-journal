@@ -20,6 +20,7 @@
   import { getAssetInfo, type AlbumResponseDto, type AssetResponseDto, type PersonResponseDto } from '@immich/sdk';
   import { onDestroy, onMount } from 'svelte';
   import { t } from 'svelte-i18n';
+  import { goto } from '$app/navigation';
 
   interface Props {
     timelineManager: TimelineManager;
@@ -31,6 +32,8 @@
     removeAction?: AssetAction.UNARCHIVE | AssetAction.ARCHIVE | AssetAction.SET_VISIBILITY_TIMELINE | null;
     spaceId?: string;
     space?: ViewerSpace['space'];
+    /** Where closing goes instead of the page minus its asset — e.g. back to the album calendar. */
+    closeViewerTo?: string;
   }
 
   let {
@@ -44,6 +47,7 @@
     person,
     spaceId,
     space,
+    closeViewerTo,
   }: Props = $props();
   setViewerSpace(() => ({ spaceId, space }));
 
@@ -107,6 +111,12 @@
   const handleClose = async (assetId: string) => {
     invisible = true;
     assetViewerManager.gridScrollTarget = { at: assetId };
+    // A route supplied by the page replaces the default "same page minus the asset" — the album
+    // calendar uses it so a day opened from the calendar closes back to that month, not the day list.
+    if (closeViewerTo) {
+      await goto(closeViewerTo);
+      return;
+    }
     await navigate({
       targetRoute: 'current',
       assetId: null,

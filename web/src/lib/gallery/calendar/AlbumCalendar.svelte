@@ -120,13 +120,16 @@
   };
 
   const openDay = (key: string) => {
+    // The `month` half of the day key marks the day view as calendar-origin: closing a viewer returns
+    // to that month rather than the day list.
+    const month = key.slice(0, 7);
     const assetId = coverByDay[key]?.representativeAssetId;
     // A day holding one memory needs no day list: open its viewer over the same day filter.
     if ((countByDay[key] ?? 0) === 1 && assetId) {
-      void goto(Route.albumDayAsset({ id: albumId, day: key, assetId }));
+      void goto(Route.albumDayAsset({ id: albumId, day: key, assetId, month }));
       return;
     }
-    void goto(Route.albumDay({ id: albumId, day: key }));
+    void goto(Route.albumDay({ id: albumId, day: key, month }));
   };
 </script>
 

@@ -28,7 +28,7 @@
   import { AlbumPageViewMode } from '#lib/constants.ts';
   import LinkAlbumToSpaceMenuOption from '#lib/gallery/LinkAlbumToSpaceMenuOption.svelte';
   import ArchiveAction from '#lib/gallery/actions/ArchiveAction.svelte';
-  import { monthKeyOfDate } from '#lib/gallery/calendar/calendar-month.ts';
+  import { monthKey, monthKeyOfDate, parseMonthParam } from '#lib/gallery/calendar/calendar-month.ts';
   import FilteredTimeline from '#lib/gallery/filtered-timeline/FilteredTimeline.svelte';
   import { createAlbumPickerFilters, createAlbumTimeline } from '#lib/gallery/filtered-timeline/album-timeline.ts';
   import AlbumStackBulkActions from '#lib/gallery/stack/AlbumStackBulkActions.svelte';
@@ -97,6 +97,13 @@
   };
   const config = $derived(queries.config.data);
   const album = $derived(queries.album.data);
+
+  // A day opened from the calendar carries `calendar=YYYY-MM`: closing the viewer returns to that month
+  // instead of the day list.
+  const viewerCloseRoute = $derived.by(() => {
+    const month = parseMonthParam(page.url.searchParams.get('calendar'));
+    return month && album ? Route.albumCalendar({ id: album.id, month: monthKey(month) }) : undefined;
+  });
   let { slideshowState, slideshowNavigation } = slideshowStore;
   let oldAt: AssetGridRouteSearchParams | null | undefined = $state();
   let viewMode: AlbumPageViewMode = $state(AlbumPageViewMode.VIEW);
@@ -386,6 +393,7 @@
         {onSelect}
         onEscape={handleEscape}
         withStacked={true}
+        closeViewerTo={viewerCloseRoute}
         {...filtered.timelineProps}
       >
         {#if viewMode !== AlbumPageViewMode.SELECT_ASSETS}
