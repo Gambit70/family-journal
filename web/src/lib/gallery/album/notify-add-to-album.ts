@@ -19,7 +19,7 @@ export const notifyAddToAlbum = (
   const successCount = results.filter(({ success }) => success).length;
   const duplicateCount = results.filter(({ error }) => error === 'duplicate').length;
   const total = assetIds.length;
-  const viewButton = { label: $t('view_album'), onclick: () => goto(Route.viewAlbum({ id: albumId })) };
+  const viewButton = { label: $t('view_album'), onclick: () => goto(Route.albumCalendar({ id: albumId })) };
   const options = { timeout: 5000 };
 
   if (successCount === total) {

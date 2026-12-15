@@ -16,7 +16,7 @@
 
 {#each albums as album (album.id)}
   <a
-    href={Route.viewAlbum(album)}
+    href={Route.albumCalendar({ id: album.id })}
     title={album.albumName}
     class="flex place-items-center gap-4 rounded-e-full py-3 transition-[padding,margin,width] delay-100 duration-100 hover:cursor-pointer hover:bg-subtle hover:text-immich-primary dark:text-immich-dark-fg dark:hover:bg-immich-dark-gray dark:hover:text-immich-dark-primary {collapsed
       ? 'ms-4 w-12 ps-3'

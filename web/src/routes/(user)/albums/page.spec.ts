@@ -55,9 +55,9 @@ test('sidebar lists the three most recently updated albums', async ({ data, rend
 
   const albumLinks = app.sidebar.links.elements().map((link) => link.getAttribute('href')!);
   expect(albumLinks.filter((href) => href.startsWith('/albums/'))).toEqual([
-    Route.viewAlbum(albums[2]),
-    Route.viewAlbum(albums[1]),
-    Route.viewAlbum(albums[3]),
+    Route.albumCalendar({ id: albums[2].id }),
+    Route.albumCalendar({ id: albums[1].id }),
+    Route.albumCalendar({ id: albums[3].id }),
   ]);
 });
 

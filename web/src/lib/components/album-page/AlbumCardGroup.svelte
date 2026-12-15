@@ -74,7 +74,7 @@
             {const { Edit, Share, Download, Leave, Delete } = $derived(getAlbumActions($t, album))}
             {const items = $derived([Edit, Share, Download, Leave, Delete])}
             <a
-              href={Route.viewAlbum(album)}
+              href={Route.albumCalendar({ id: album.id })}
               class="h-fit"
               animate:flip={{ duration: 400 }}
               oncontextmenu={(event) => oncontextmenu(event, items)}

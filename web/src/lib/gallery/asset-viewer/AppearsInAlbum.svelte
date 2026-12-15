@@ -36,7 +36,7 @@
   button nested inside an anchor is invalid HTML). The ⚗️ sits BESIDE the card.
 -->
 <div class="flex items-center gap-1">
-  <a href={Route.viewAlbum(album)} class="min-w-0 flex-1">
+  <a href={Route.albumCalendar({ id: album.id })} class="min-w-0 flex-1">
     <div class="flex items-center gap-4 pt-2 hover:cursor-pointer">
       <div>
         <img

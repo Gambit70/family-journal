@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Route } from '#lib/route.ts';
   import { getAssetMediaUrl } from '#lib/utils.ts';
   import { AssetMediaSize, type AlbumNameDto } from '@immich/sdk';
   import { Button, Icon } from '@immich/ui';
@@ -64,6 +65,8 @@
   </div>
 
   <div class="flex gap-2">
-    <Button variant="ghost" size="small" onclick={() => goto(`/albums/${item.id}`)}>{$t('cmdk_open')}</Button>
+    <Button variant="ghost" size="small" onclick={() => goto(Route.albumCalendar({ id: item.id }))}
+      >{$t('cmdk_open')}</Button
+    >
   </div>
 </div>

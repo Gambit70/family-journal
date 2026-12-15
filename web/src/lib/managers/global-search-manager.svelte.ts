@@ -988,7 +988,7 @@ export class GlobalSearchManager {
         thumbnailAssetId: album.albumThumbnailAssetId,
         lastUsed: Date.now(),
       });
-      void goto(Route.viewAlbum({ id }));
+      void goto(Route.albumCalendar({ id }));
       // Dismiss the palette after handing off to the router. goto is fire-and-forget
       // so navigation and palette close happen in parallel — matches v1's activate()
       // pattern for other kinds (photo/person/place/tag/nav all close post-navigate).
