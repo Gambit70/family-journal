@@ -53,6 +53,9 @@ export const Route = {
   albumCalendar: ({ id, month }: { id: string; month?: string }) => `/albums/${id}/calendar` + asQueryString({ month }),
   /** One day of the album: the album timeline is the day view, narrowed by the `from`/`to` filter. */
   albumDay: ({ id, day }: { id: string; day: string }) => `/albums/${id}` + asQueryString({ from: day, to: day }),
+  /** A one-memory day opens its viewer instead of the day list: the same filter, on the asset. */
+  albumDayAsset: ({ id, day, assetId }: { id: string; day: string; assetId: string }) =>
+    `/albums/${id}/photos/${assetId}` + asQueryString({ from: day, to: day }),
 
   // buy
   buy: () => '/buy',

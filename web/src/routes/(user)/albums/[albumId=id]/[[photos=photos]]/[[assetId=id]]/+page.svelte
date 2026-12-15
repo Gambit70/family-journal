@@ -28,6 +28,7 @@
   import { AlbumPageViewMode } from '#lib/constants.ts';
   import LinkAlbumToSpaceMenuOption from '#lib/gallery/LinkAlbumToSpaceMenuOption.svelte';
   import ArchiveAction from '#lib/gallery/actions/ArchiveAction.svelte';
+  import { monthKeyOfDate } from '#lib/gallery/calendar/calendar-month.ts';
   import FilteredTimeline from '#lib/gallery/filtered-timeline/FilteredTimeline.svelte';
   import { createAlbumPickerFilters, createAlbumTimeline } from '#lib/gallery/filtered-timeline/album-timeline.ts';
   import AlbumStackBulkActions from '#lib/gallery/stack/AlbumStackBulkActions.svelte';
@@ -76,6 +77,7 @@
   import { t } from 'svelte-i18n';
   import { fly } from 'svelte/transition';
   import { goto, onNavigate } from '$app/navigation';
+  import { page } from '$app/state';
   import type { PageProps } from './$types';
 
   let { params }: PageProps = $props();
@@ -84,6 +86,10 @@
   onMount(() => {
     rememberLastAlbum(params.albumId);
   });
+
+  // The Calendar link carries the month of the day being viewed (the day filter's `from`), so coming
+  // back from a day lands on that month instead of the newest one.
+  const calendarMonth = $derived(monthKeyOfDate(page.url.searchParams.get('from')));
 
   const queries = {
     config: createPreloadedQuery(getUserConfigQuery),
@@ -393,7 +399,11 @@
               {/if}
 
               <div class="my-2 flex items-center gap-2">
-                <Link href={Route.albumCalendar({ id: album.id })} underline={false} class="text-sm font-medium">
+                <Link
+                  href={Route.albumCalendar({ id: album.id, month: calendarMonth })}
+                  underline={false}
+                  class="text-sm font-medium"
+                >
                   {$t('album_calendar')}
                 </Link>
               </div>

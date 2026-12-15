@@ -120,6 +120,12 @@
   };
 
   const openDay = (key: string) => {
+    const assetId = coverByDay[key]?.representativeAssetId;
+    // A day holding one memory needs no day list: open its viewer over the same day filter.
+    if ((countByDay[key] ?? 0) === 1 && assetId) {
+      void goto(Route.albumDayAsset({ id: albumId, day: key, assetId }));
+      return;
+    }
     void goto(Route.albumDay({ id: albumId, day: key }));
   };
 </script>

@@ -90,6 +90,19 @@ export const weekdayLabels = (locale: string, weekStartsOn = 1) => {
   });
 };
 
+/** Short month name in the user's language ("Jan"). */
+export const monthShortName = (month: number, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, month - 1, 1)));
+
+/** A `YYYY-MM-DD` day (the day view's `from` filter) → its `YYYY-MM` month key, or undefined. */
+export const monthKeyOfDate = (value: string | null | undefined): string | undefined => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) {
+    return undefined;
+  }
+  const month = parseMonthParam(value?.slice(0, 7));
+  return month ? monthKey(month) : undefined;
+};
+
 /** The most recent month that has a bucket, or null for an empty album. */
 export const latestBucketMonth = (timeBuckets: string[]): CalendarMonth | null => {
   let latest: string | undefined;
@@ -149,7 +162,3 @@ export const bucketMonthCounts = (
 
   return Array.from({ length: 12 }, (_, index) => ({ month: index + 1, count: totals.get(index + 1) ?? 0 }));
 };
-
-/** Short month name in the user's language ("Jan"). */
-export const monthShortName = (month: number, locale: string) =>
-  new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, month - 1, 1)));

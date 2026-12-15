@@ -6,6 +6,7 @@ import {
   dayKey,
   latestBucketMonth,
   monthKey,
+  monthKeyOfDate,
   monthShortName,
   monthTitle,
   parseMonthParam,
@@ -109,5 +110,14 @@ describe('calendar month helpers', () => {
   it('shortens month names in the given locale', () => {
     expect(monthShortName(1, 'en-US')).toBe('Jan');
     expect(monthShortName(12, 'en-US')).toBe('Dec');
+  });
+
+  it('turns a day filter into its month key', () => {
+    expect(monthKeyOfDate('2025-10-10')).toBe('2025-10');
+    expect(monthKeyOfDate('2025-13-10')).toBeUndefined();
+    expect(monthKeyOfDate('2025-10')).toBeUndefined();
+    expect(monthKeyOfDate('')).toBeUndefined();
+    expect(monthKeyOfDate(null)).toBeUndefined();
+    expect(monthKeyOfDate(undefined)).toBeUndefined();
   });
 });
