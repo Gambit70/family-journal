@@ -47,7 +47,7 @@
 </script>
 
 <Sidebar ariaLabel={$t('primary')}>
-  <!-- Albums is this instance's home: it is the first thing in the sidebar, above Photos. -->
+  <!-- Albums is this instance's home: first in the sidebar, then Memories, then Photos. -->
   <NavbarItem
     title={$t('albums')}
     href={Route.albums()}
@@ -61,6 +61,10 @@
     {/snippet}
   </NavbarItem>
 
+  {#if authManager.preferences.memories.enabled && authManager.preferences.memories.sidebarWeb}
+    <NavbarItem title={$t('memories')} href={Route.memories()} icon={mdiCardsOutline} activeIcon={mdiCards} />
+  {/if}
+
   <NavbarItem title={$t('photos')} href={Route.photos()} icon={mdiImageMultipleOutline} activeIcon={mdiImageMultiple} />
 
   <SpacesNavItem />
@@ -69,10 +73,6 @@
 
   {#if config.map.enabled}
     <NavbarItem title={$t('map')} href={Route.map()} icon={mdiMapOutline} activeIcon={mdiMap} />
-  {/if}
-
-  {#if authManager.preferences.memories.enabled && authManager.preferences.memories.sidebarWeb}
-    <NavbarItem title={$t('memories')} href={Route.memories()} icon={mdiCardsOutline} activeIcon={mdiCards} />
   {/if}
 
   {#if authManager.preferences.people.enabled && authManager.preferences.people.sidebarWeb}
