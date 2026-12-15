@@ -1147,6 +1147,7 @@
   "no_assets_removed_from_space": "通过相簿共享到此 Space 的照片无法在此移除，请改从相簿中移除。",
   "no_configuration_needed": "无需配置",
   "no_faces_found": "未找到人脸",
+  "note_card_label": "笔记",
   "open_in_app_banner_aria_label": "移动应用推荐",
   "open_in_app_banner_dismiss": "关闭横幅",
   "open_in_app_banner_get_app": "还没有安装应用？",

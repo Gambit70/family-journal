@@ -38,6 +38,8 @@ export type TimelineAsset = {
   isTrashed: boolean;
   isVideo: boolean;
   isImage: boolean;
+  /** Gallery-fork: a text-only note asset (no file, drawn as a text card). */
+  isNote: boolean;
   stack: AssetStackResponseDto | null;
   duration: number | null;
   projectionType: string | null;

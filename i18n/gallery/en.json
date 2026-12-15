@@ -1140,6 +1140,7 @@
   "no_assets_removed_from_space": "Photos shared with this space through an album can't be removed here. Remove them from the album instead.",
   "no_configuration_needed": "No configuration needed",
   "no_faces_found": "No faces found",
+  "note_card_label": "Note",
   "open_in_app_banner_aria_label": "Mobile app suggestion",
   "open_in_app_banner_dismiss": "Dismiss banner",
   "open_in_app_banner_get_app": "Don't have the app?",

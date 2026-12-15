@@ -76,6 +76,13 @@ export const GalleryTimeBucketQueryExtension = {
     ),
 };
 
+/** TimeBucketAssetResponseSchema */
+export const GalleryTimeBucketAssetExtension = {
+  isNote: z
+    .array(z.boolean())
+    .describe('Array indicating whether each asset is a note (text alone; false for photos and videos)'),
+};
+
 export const TimeBucketCoverResponseSchema = z
   .object({
     timeBucket: z.string().meta({ example: '2024-01-01' }),

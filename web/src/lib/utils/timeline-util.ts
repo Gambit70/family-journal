@@ -6,6 +6,9 @@ import { DateTime, type LocaleOptions } from 'luxon';
 import { SvelteSet } from 'svelte/reactivity';
 import { get } from 'svelte/store';
 
+// A note (text alone) has no pixel dimensions, so its timeline card gets this fixed width/height ratio.
+export const NOTE_CARD_RATIO = 4 / 3;
+
 // Move type definitions to the top
 export type TimelineYearMonth = {
   year: number;
@@ -135,7 +138,9 @@ export const toTimelineAsset = (unknownAsset: AssetResponseDto | TimelineAsset):
     return unknownAsset;
   }
   const assetResponse = unknownAsset;
-  const ratio = getAssetRatio(assetResponse) ?? 1;
+  const isNote = assetResponse.type === AssetTypeEnum.Note;
+  // A note has no image dimensions; give its card a fixed 4:3 shape so the justified rows lay it out sensibly.
+  const ratio = isNote ? NOTE_CARD_RATIO : (getAssetRatio(assetResponse) ?? 1);
   const city = assetResponse.exifInfo?.city;
   const country = assetResponse.exifInfo?.country;
   const people = assetResponse.people?.map((person) => person.name) || [];
@@ -161,6 +166,7 @@ export const toTimelineAsset = (unknownAsset: AssetResponseDto | TimelineAsset):
     isTrashed: assetResponse.isTrashed,
     isVideo: assetResponse.type === AssetTypeEnum.Video,
     isImage: assetResponse.type === AssetTypeEnum.Image,
+    isNote,
     stack: assetResponse.stack || null,
     duration: assetResponse.duration || null,
     projectionType: assetResponse.exifInfo?.projectionType || null,

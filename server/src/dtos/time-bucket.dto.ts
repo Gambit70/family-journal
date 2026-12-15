@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import z from 'zod';
 import { BBoxSchema } from 'src/dtos/bbox.dto.js';
 import { AssetOrderBySchema, AssetOrderSchema, AssetVisibilitySchema } from 'src/enum.js';
-import { GalleryTimeBucketQueryExtension } from 'src/gallery/dtos/time-bucket.dto.js';
+import { GalleryTimeBucketAssetExtension, GalleryTimeBucketQueryExtension } from 'src/gallery/dtos/time-bucket.dto.js';
 import { stringToBool } from 'src/validation.js';
 
 const TimeBucketQueryBaseSchema = z
@@ -89,6 +89,7 @@ const TimeBucketAssetResponseSchema = z
       .describe('Array of visibility statuses for each asset (e.g., ARCHIVE, TIMELINE, HIDDEN, LOCKED)'),
     isTrashed: z.array(z.boolean()).describe('Array indicating whether each asset is in the trash'),
     isImage: z.array(z.boolean()).describe('Array indicating whether each asset is an image (false for videos)'),
+    ...GalleryTimeBucketAssetExtension,
     thumbhash: z
       .array(z.string().nullable())
       .describe('Array of BlurHash strings for generating asset previews (base64 encoded)'),

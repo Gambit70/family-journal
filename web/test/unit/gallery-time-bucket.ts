@@ -13,6 +13,7 @@ export const toResponseDto = (...timelineAsset: TimelineAsset[]) => {
     visibility: [],
     isFavorite: [],
     isImage: [],
+    isNote: [],
     isTrashed: [],
     livePhotoVideoId: [],
     fileCreatedAt: [],
@@ -33,6 +34,7 @@ export const toResponseDto = (...timelineAsset: TimelineAsset[]) => {
     bucketAssets.visibility.push(asset.visibility);
     bucketAssets.isFavorite.push(asset.isFavorite);
     bucketAssets.isImage.push(asset.isImage);
+    bucketAssets.isNote.push(asset.isNote);
     bucketAssets.isTrashed.push(asset.isTrashed);
     bucketAssets.livePhotoVideoId.push(asset.livePhotoVideoId!);
     bucketAssets.fileCreatedAt.push(fileCreatedAt);

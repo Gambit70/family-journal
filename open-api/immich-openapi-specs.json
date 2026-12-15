@@ -50021,6 +50021,13 @@
             },
             "type": "array"
           },
+          "isNote": {
+            "description": "Array indicating whether each asset is a note (text alone; false for photos and videos)",
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
           "isTrashed": {
             "description": "Array indicating whether each asset is in the trash",
             "items": {
@@ -50121,6 +50128,7 @@
           "id",
           "isFavorite",
           "isImage",
+          "isNote",
           "isTrashed",
           "livePhotoVideoId",
           "localOffsetHours",

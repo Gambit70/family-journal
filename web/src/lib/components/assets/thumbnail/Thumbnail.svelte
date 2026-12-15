@@ -1,6 +1,7 @@
 <script lang="ts">
   import Thumbhash from '#lib/components/Thumbhash.svelte';
   import { ProjectionType } from '#lib/constants.ts';
+  import NoteThumbnail from '#lib/gallery/note/NoteThumbnail.svelte';
   import SpaceBadge from '#lib/gallery/space-badge/SpaceBadge.svelte';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import type { TimelineAsset } from '#lib/managers/timeline-manager/types.ts';
@@ -195,7 +196,8 @@
     };
   });
   const backgroundColorClass = $derived.by(() => {
-    if (loaded && !selected) {
+    // A note card is drawn from its text, so it is "loaded" from the start.
+    if ((loaded || asset.isNote) && !selected) {
       return 'bg-transparent';
     }
     if (disabled) {
@@ -239,72 +241,77 @@
 >
   <div class="group absolute inset-y-0" style:width="inherit" style:height="inherit">
     <div class={['absolute size-full bg-transparent transition-transform select-none', { 'scale-[0.85]': selected }]}>
-      <ImageThumbnail
-        class={['absolute group-focus-visible:rounded-lg', imageClass]}
-        brokenAssetClass={['z-1 absolute group-focus-visible:rounded-lg', brokenAssetClass]}
-        url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Thumbnail, cacheKey: asset.thumbhash })}
-        altText={$getAltText(asset)}
-        widthStyle="{width}px"
-        heightStyle="{height}px"
-        curve={selected}
-        onComplete={(errored) => {
-          const rect = element?.getBoundingClientRect();
-          skipFade = !rect || rect.bottom < 0 || rect.top > window.innerHeight;
-          loaded = true;
-          thumbError = errored;
-        }}
-      />
-      {#if asset.isVideo}
-        <div class="pointer-events-none absolute size-full group-focus-visible:rounded-lg">
-          <VideoThumbnail
-            class="group-focus-visible:rounded-lg"
-            url={getAssetPlaybackUrl({ id: asset.id, cacheKey: asset.thumbhash })}
-            enablePlayback={mouseOver && $playVideoThumbnailOnHover}
-            curve={selected}
-            durationInSeconds={asset.duration ? asset.duration / 1000 : 0}
-            playbackOnIconHover={!$playVideoThumbnailOnHover}
-          />
-        </div>
-      {:else if asset.isImage && asset.livePhotoVideoId}
-        <div class="pointer-events-none absolute size-full group-focus-visible:rounded-lg">
-          <VideoThumbnail
-            class="group-focus-visible:rounded-lg"
-            url={getAssetPlaybackUrl({ id: asset.livePhotoVideoId, cacheKey: asset.thumbhash })}
-            enablePlayback={mouseOver && $playVideoThumbnailOnHover}
-            pauseIcon={mdiMotionPauseOutline}
-            playIcon={mdiMotionPlayOutline}
-            showTime={false}
-            curve={selected}
-            playbackOnIconHover={!$playVideoThumbnailOnHover}
-          />
-        </div>
-      {:else if asset.isImage && asset.duration && mouseOver}
-        <!-- GIF -->
-        <div class="pointer-events-none absolute size-full">
-          <ImageThumbnail
-            class={imageClass}
-            {brokenAssetClass}
-            url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Original, cacheKey: asset.thumbhash })}
-            altText={$getAltText(asset)}
-            widthStyle="{width}px"
-            heightStyle="{height}px"
-            curve={selected}
-          />
-        </div>
-      {/if}
-
-      {#if (!loaded || thumbError) && asset.thumbhash}
-        <Thumbhash
-          base64ThumbHash={asset.thumbhash}
-          data-testid="thumbhash"
-          class={[
-            'absolute top-0 object-cover group-focus-visible:rounded-lg',
-            { 'rounded-xl': selected, hidden: skipFade },
-          ]}
-          style="width: {width}px; height: {height}px"
-          draggable="false"
-          fadeOut
+      {#if asset.isNote}
+        <!-- Gallery-fork: a note is text alone; draw the text card instead of requesting a thumbnail. -->
+        <NoteThumbnail assetId={asset.id} />
+      {:else}
+        <ImageThumbnail
+          class={['absolute group-focus-visible:rounded-lg', imageClass]}
+          brokenAssetClass={['z-1 absolute group-focus-visible:rounded-lg', brokenAssetClass]}
+          url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Thumbnail, cacheKey: asset.thumbhash })}
+          altText={$getAltText(asset)}
+          widthStyle="{width}px"
+          heightStyle="{height}px"
+          curve={selected}
+          onComplete={(errored) => {
+            const rect = element?.getBoundingClientRect();
+            skipFade = !rect || rect.bottom < 0 || rect.top > window.innerHeight;
+            loaded = true;
+            thumbError = errored;
+          }}
         />
+        {#if asset.isVideo}
+          <div class="pointer-events-none absolute size-full group-focus-visible:rounded-lg">
+            <VideoThumbnail
+              class="group-focus-visible:rounded-lg"
+              url={getAssetPlaybackUrl({ id: asset.id, cacheKey: asset.thumbhash })}
+              enablePlayback={mouseOver && $playVideoThumbnailOnHover}
+              curve={selected}
+              durationInSeconds={asset.duration ? asset.duration / 1000 : 0}
+              playbackOnIconHover={!$playVideoThumbnailOnHover}
+            />
+          </div>
+        {:else if asset.isImage && asset.livePhotoVideoId}
+          <div class="pointer-events-none absolute size-full group-focus-visible:rounded-lg">
+            <VideoThumbnail
+              class="group-focus-visible:rounded-lg"
+              url={getAssetPlaybackUrl({ id: asset.livePhotoVideoId, cacheKey: asset.thumbhash })}
+              enablePlayback={mouseOver && $playVideoThumbnailOnHover}
+              pauseIcon={mdiMotionPauseOutline}
+              playIcon={mdiMotionPlayOutline}
+              showTime={false}
+              curve={selected}
+              playbackOnIconHover={!$playVideoThumbnailOnHover}
+            />
+          </div>
+        {:else if asset.isImage && asset.duration && mouseOver}
+          <!-- GIF -->
+          <div class="pointer-events-none absolute size-full">
+            <ImageThumbnail
+              class={imageClass}
+              {brokenAssetClass}
+              url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Original, cacheKey: asset.thumbhash })}
+              altText={$getAltText(asset)}
+              widthStyle="{width}px"
+              heightStyle="{height}px"
+              curve={selected}
+            />
+          </div>
+        {/if}
+
+        {#if (!loaded || thumbError) && asset.thumbhash}
+          <Thumbhash
+            base64ThumbHash={asset.thumbhash}
+            data-testid="thumbhash"
+            class={[
+              'absolute top-0 object-cover group-focus-visible:rounded-lg',
+              { 'rounded-xl': selected, hidden: skipFade },
+            ]}
+            style="width: {width}px; height: {height}px"
+            draggable="false"
+            fadeOut
+          />
+        {/if}
       {/if}
 
       <!-- icon overlay -->

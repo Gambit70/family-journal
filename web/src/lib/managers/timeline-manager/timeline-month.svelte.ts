@@ -191,8 +191,10 @@ export class TimelineMonth {
         visibility: bucketAssets.visibility[i],
         isFavorite: bucketAssets.isFavorite[i],
         isImage: bucketAssets.isImage[i],
+        // Gallery-fork: a note is neither image nor video (isVideo is otherwise derived as !isImage).
+        isNote: bucketAssets.isNote[i],
         isTrashed: bucketAssets.isTrashed[i],
-        isVideo: !bucketAssets.isImage[i],
+        isVideo: !bucketAssets.isImage[i] && !bucketAssets.isNote[i],
         livePhotoVideoId: bucketAssets.livePhotoVideoId[i],
         localDateTime,
         // Gallery fork: keep createdAt UTC-stable to match the server, which buckets

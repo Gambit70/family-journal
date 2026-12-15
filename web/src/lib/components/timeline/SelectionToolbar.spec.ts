@@ -91,6 +91,7 @@ function makeAsset(overrides: Partial<TimelineAsset> = {}): TimelineAsset {
     isTrashed: false,
     isVideo: false,
     isImage: true,
+    isNote: false,
     stack: null,
     duration: null,
     projectionType: null,

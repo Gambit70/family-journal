@@ -9,6 +9,7 @@
   import type { Action, OnAction, PreAction } from '#lib/components/asset-viewer/actions/action.ts';
   import { AssetAction, ProjectionType } from '#lib/constants.ts';
   import { useViewerZoom } from '#lib/gallery/motion/viewer-zoom.ts';
+  import NoteViewer from '#lib/gallery/note/NoteViewer.svelte';
   import SpatialSceneViewer from '#lib/gallery/spatial/SpatialSceneViewer.svelte';
   import { spatialSceneState } from '#lib/gallery/spatial/spatial-scene.svelte.ts';
   import { loadAlbumStackStripIds, stackStrip, viewerAlbumId } from '#lib/gallery/stack/album-stack-strip.ts';
@@ -441,6 +442,10 @@
     if (previewStackedAsset) {
       return previewStackedAsset.type === AssetTypeEnum.Image ? 'PhotoViewer' : 'StackVideoViewer';
     }
+    // Gallery-fork: a note is text alone and has its own viewer.
+    if (asset.type === AssetTypeEnum.Note) {
+      return 'NoteViewer';
+    }
     if (assetViewerManager.isShowEditor && editManager.selectedTool?.type === EditToolType.Trim) {
       return 'TrimArea';
     }
@@ -599,6 +604,8 @@
       <CropArea {asset} />
     {:else if viewerKind === 'SpatialSceneViewer'}
       <SpatialSceneViewer {asset} />
+    {:else if viewerKind === 'NoteViewer'}
+      <NoteViewer {asset} />
     {:else if viewerKind === 'PhotoViewer'}
       <PhotoViewer cursor={{ ...cursor, current: asset }} {sharedLink} {onSwipe} />
     {:else if viewerKind === 'VideoViewer'}

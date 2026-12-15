@@ -1131,6 +1131,7 @@
   "no_assets_removed_from_space": "Фото, доступные этому Space через альбом, нельзя удалить здесь — удалите их из альбома.",
   "no_configuration_needed": "Настройка не требуется",
   "no_faces_found": "Лица не найдены",
+  "note_card_label": "Заметка",
   "open_in_app_banner_aria_label": "Предложение мобильного приложения",
   "open_in_app_banner_dismiss": "Скрыть баннер",
   "open_in_app_banner_get_app": "Нет приложения?",

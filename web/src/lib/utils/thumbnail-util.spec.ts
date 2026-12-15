@@ -95,6 +95,7 @@ describe('getAltText', () => {
         isTrashed: false,
         isVideo,
         isImage: !isVideo,
+        isNote: false,
         stack: null,
         duration: null,
         projectionType: null,

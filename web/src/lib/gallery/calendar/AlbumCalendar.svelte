@@ -29,7 +29,7 @@
     type TimeBucketCoverResponseDto,
   } from '@immich/sdk';
   import { Icon, IconButton, LoadingSpinner, Text } from '@immich/ui';
-  import { mdiChevronDown, mdiChevronLeft, mdiChevronRight } from '@mdi/js';
+  import { mdiChevronDown, mdiChevronLeft, mdiChevronRight, mdiNoteTextOutline } from '@mdi/js';
   import { createQuery } from '@tanstack/svelte-query';
   import { t } from 'svelte-i18n';
   import { goto } from '$app/navigation';
@@ -151,23 +151,33 @@
     onclick={() => openDay(cell.key)}
   >
     {#if cover?.representativeAssetId}
-      {#if cover.representativeThumbhash}
-        <Thumbhash
-          base64ThumbHash={cover.representativeThumbhash}
+      {#if cover.representativeIsNote}
+        <!-- Gallery-fork: a note is text alone — a note-only day shows a note marker instead of a thumbnail. -->
+        <div
+          class="absolute inset-0 flex items-center justify-center bg-amber-50 text-gray-900 dark:bg-neutral-800 dark:text-neutral-100"
+          data-testid="album-calendar-note-{cell.key}"
+        >
+          <Icon icon={mdiNoteTextOutline} size="20" class="opacity-60" />
+        </div>
+      {:else}
+        {#if cover.representativeThumbhash}
+          <Thumbhash
+            base64ThumbHash={cover.representativeThumbhash}
+            class="absolute inset-0 size-full object-cover"
+            fadeOut
+          />
+        {/if}
+        <img
+          src={getAssetMediaUrl({
+            id: cover.representativeAssetId,
+            size: AssetMediaSize.Thumbnail,
+            cacheKey: cover.representativeThumbhash ?? undefined,
+          })}
+          alt=""
+          draggable="false"
           class="absolute inset-0 size-full object-cover"
-          fadeOut
         />
       {/if}
-      <img
-        src={getAssetMediaUrl({
-          id: cover.representativeAssetId,
-          size: AssetMediaSize.Thumbnail,
-          cacheKey: cover.representativeThumbhash ?? undefined,
-        })}
-        alt=""
-        draggable="false"
-        class="absolute inset-0 size-full object-cover"
-      />
     {/if}
 
     <span

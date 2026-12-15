@@ -185,6 +185,9 @@ type UpstreamAssetActions = Record<
   | 'Rate'
   | 'AddToAlbum'
   | 'Edit'
+  | 'Download'
+  | 'DownloadOriginal'
+  | 'SharedLinkDownload'
   | 'RefreshFacesJob'
   | 'RefreshMetadataJob'
   | 'RegenerateThumbnailJob'
@@ -223,6 +226,22 @@ export const getGalleryAssetActions = <T extends UpstreamAssetActions>(
   const Share: ActionItem = {
     ...upstream.Share,
     $if: () => canShare && !asset.isTrashed && asset.visibility !== AssetVisibility.Locked,
+  };
+
+  // Gallery-fork: a note is text alone and has no file, so the download actions do not apply to it.
+  const Download: ActionItem = {
+    ...upstream.Download,
+    $if: () => !!authUser && asset.type !== AssetTypeEnum.Note,
+  };
+
+  const DownloadOriginal: ActionItem = {
+    ...upstream.DownloadOriginal,
+    $if: () => !!authUser && asset.isEdited && asset.type !== AssetTypeEnum.Note,
+  };
+
+  const SharedLinkDownload: ActionItem = {
+    ...upstream.SharedLinkDownload,
+    $if: () => asset.type !== AssetTypeEnum.Note && (upstream.SharedLinkDownload.$if?.() ?? false),
   };
 
   const Favorite: ActionItem = {
@@ -310,6 +329,9 @@ export const getGalleryAssetActions = <T extends UpstreamAssetActions>(
   const { RefreshFacesJob, RefreshMetadataJob, RegenerateThumbnailJob, TranscodeVideoJob, ...rest } = upstream;
   return {
     ...rest,
+    Download,
+    DownloadOriginal,
+    SharedLinkDownload,
     Share,
     Favorite,
     Unfavorite,

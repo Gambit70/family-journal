@@ -1131,6 +1131,7 @@
   "no_assets_removed_from_space": "Les photos partagées avec cet espace via un album ne peuvent pas être retirées ici. Retirez-les plutôt de l'album.",
   "no_configuration_needed": "Aucune configuration nécessaire",
   "no_faces_found": "Aucun visage trouvé",
+  "note_card_label": "Note",
   "open_in_app_banner_aria_label": "Suggestion d'application mobile",
   "open_in_app_banner_dismiss": "Masquer la bannière",
   "open_in_app_banner_get_app": "Vous n'avez pas l'application ?",
