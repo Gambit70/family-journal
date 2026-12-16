@@ -6,6 +6,7 @@
   import DetailPanelRating from '#lib/components/asset-viewer/DetailPanelStarRating.svelte';
   import DetailPanelTags from '#lib/components/asset-viewer/DetailPanelTags.svelte';
   import { timeToLoadTheMap } from '#lib/constants.ts';
+  import AlbumPeoplePanel from '#lib/gallery/album-people/AlbumPeoplePanel.svelte';
   import AppearsInAlbum from '#lib/gallery/asset-viewer/AppearsInAlbum.svelte';
   import FilterValue from '#lib/gallery/asset-viewer/FilterValue.svelte';
   import MapProviderLinks from '#lib/gallery/asset-viewer/MapProviderLinks.svelte';
@@ -169,6 +170,8 @@
       {previousRoute}
       spaceId={assetSpace.spaceId}
     />
+
+    <AlbumPeoplePanel {asset} album={currentAlbum} {canEdit} />
 
     <div class="p-4">
       {#if asset.exifInfo}

@@ -28,6 +28,8 @@
   import { AlbumPageViewMode } from '#lib/constants.ts';
   import LinkAlbumToSpaceMenuOption from '#lib/gallery/LinkAlbumToSpaceMenuOption.svelte';
   import ArchiveAction from '#lib/gallery/actions/ArchiveAction.svelte';
+  import AlbumPeopleBulkOption from '#lib/gallery/album-people/AlbumPeopleBulkOption.svelte';
+  import AlbumPeopleMenuOption from '#lib/gallery/album-people/AlbumPeopleMenuOption.svelte';
   import { monthKey, monthKeyOfDate, parseMonthParam } from '#lib/gallery/calendar/calendar-month.ts';
   import FilteredTimeline from '#lib/gallery/filtered-timeline/FilteredTimeline.svelte';
   import { createAlbumPickerFilters, createAlbumTimeline } from '#lib/gallery/filtered-timeline/album-timeline.ts';
@@ -533,6 +535,9 @@
             />
           {/if}
 
+          {#if isEditor}
+            <AlbumPeopleBulkOption {album} assetIds={assetMultiSelectManager.assets.map(({ id }) => id)} />
+          {/if}
           <ActionMenuItem action={Actions.Tag} />
           <ActionMenuItem action={Actions.RemoveFromAlbum} />
           {#if assetMultiSelectManager.isAllUserOwned}
@@ -598,6 +603,7 @@
                   />
                 {/if}
                 <AlbumStackMenuOptions />
+                <AlbumPeopleMenuOption {album} />
                 <ActionMenuItem action={Actions.Options} />
                 {#if isOwned && album.assetCount > 0}
                   <MenuOption
