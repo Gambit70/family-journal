@@ -1,11 +1,12 @@
 import {
   ALL_FILTER_SECTIONS,
   buildFilterContext,
+  mediaTypeToAssetType,
   type FilterPanelConfig,
   type FilterState,
 } from '#lib/components/filter-panel/filter-panel.ts';
 import { getPhotosPersonFilterId, getPhotosPersonFilterThumbnailUrl } from '#lib/utils/photos-filter-options.ts';
-import { AssetTypeEnum, SearchSuggestionType, getFilterSuggestions, getSearchSuggestions } from '@immich/sdk';
+import { SearchSuggestionType, getFilterSuggestions, getSearchSuggestions } from '@immich/sdk';
 
 /**
 Album *detail* is scoped to a single album, and gallery/utils/time-bucket-filter.ts guards both `isInAlbum` and
@@ -55,12 +56,7 @@ function toSuggestionRequest(filters: FilterState) {
     tagIds: filters.tagIds.length > 0 ? filters.tagIds : undefined,
     rating: filters.rating,
     isFavorite: filters.isFavorite,
-    mediaType:
-      filters.mediaType === 'all'
-        ? undefined
-        : filters.mediaType === 'image'
-          ? AssetTypeEnum.Image
-          : AssetTypeEnum.Video,
+    mediaType: mediaTypeToAssetType(filters.mediaType),
     isNotInAlbum: filters.isNotInAlbum === true || undefined,
     isInAlbum: filters.isInAlbum === true || undefined,
     takenAfter: context?.takenAfter,

@@ -17,6 +17,7 @@
     mdiImageMultipleOutline,
     mdiMagnify,
     mdiMapMarker,
+    mdiNoteTextOutline,
     mdiOcr,
     mdiPlus,
     mdiStar,
@@ -157,6 +158,8 @@
       result.push({ type: 'mediaType', icon: mdiImage, labelKey: 'photos_only' });
     } else if (filters.mediaType === 'video') {
       result.push({ type: 'mediaType', icon: mdiVideo, labelKey: 'videos_only' });
+    } else if (filters.mediaType === 'note') {
+      result.push({ type: 'mediaType', icon: mdiNoteTextOutline, labelKey: 'notes' });
     }
 
     // Favorites chip (isFavorite === false is also an active, counted filter and must render too —

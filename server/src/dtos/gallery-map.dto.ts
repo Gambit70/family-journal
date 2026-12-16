@@ -5,6 +5,8 @@ import { boundedTextFilter, isoDatetimeToDate, stringToBool } from 'src/validati
 export enum MapMediaType {
   Image = 'IMAGE',
   Video = 'VIDEO',
+  /** Gallery-fork: a NOTE asset (never carries a location, so selecting it on the map yields no pins). */
+  Note = 'NOTE',
 }
 
 const MapMediaTypeSchema = z.enum(MapMediaType).meta({ id: 'MapMediaType' });

@@ -1,6 +1,11 @@
-import { applyTextFilters, buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
+import {
+  applyTextFilters,
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
 import { handleRemoveFilter } from '#lib/utils/filter-remove.ts';
-import { AssetOrder, AssetTypeEnum } from '@immich/sdk';
+import { AssetOrder } from '@immich/sdk';
 
 export function buildSpaceTimelineOptions(spaceId: string, filters: FilterState): Record<string, unknown> {
   const base: Record<string, unknown> = { spaceId, withStacked: true };
@@ -49,7 +54,7 @@ export function buildSpaceTimelineOptions(spaceId: string, filters: FilterState)
     base.isInAlbum = true;
   }
   if (filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    base.$type = mediaTypeToAssetType(filters.mediaType);
   }
   base.order = filters.sortOrder === 'asc' ? AssetOrder.Asc : AssetOrder.Desc;
 

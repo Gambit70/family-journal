@@ -152,6 +152,27 @@ export interface PinnedFilterChip {
   onRemove: () => void;
 }
 
+/** The media-type filter values the panel offers: All, Photos, Videos, Notes. */
+export type FilterMediaType = 'all' | 'image' | 'video' | 'note';
+
+/** The asset type a media-type filter value asks for; undefined for 'all'. */
+export const mediaTypeToAssetType = (mediaType: FilterMediaType): AssetTypeEnum | undefined => {
+  switch (mediaType) {
+    case 'image': {
+      return AssetTypeEnum.Image;
+    }
+    case 'video': {
+      return AssetTypeEnum.Video;
+    }
+    case 'note': {
+      return AssetTypeEnum.Note;
+    }
+    default: {
+      return undefined;
+    }
+  }
+};
+
 export interface FilterState {
   personIds: string[];
   city?: string;
@@ -167,7 +188,7 @@ export interface FilterState {
   ocr?: string;
   tagIds: string[];
   rating?: number;
-  mediaType: 'all' | 'image' | 'video';
+  mediaType: FilterMediaType;
   isFavorite?: boolean;
   isNotInAlbum?: boolean;
   isInAlbum?: boolean;
@@ -375,7 +396,10 @@ export function buildFilterContext(
   }
 
   if (includes('mediaType') && state.mediaType && state.mediaType !== 'all') {
-    context.mediaType = state.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    const mediaType = mediaTypeToAssetType(state.mediaType);
+    if (mediaType) {
+      context.mediaType = mediaType;
+    }
   }
 
   const validDateAfter = includes('dateAfter') ? dateOnlyToUtcStart(state.dateAfter) : undefined;

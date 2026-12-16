@@ -37094,7 +37094,8 @@
       "MapMediaType": {
         "enum": [
           "IMAGE",
-          "VIDEO"
+          "VIDEO",
+          "NOTE"
         ],
         "type": "string"
       },

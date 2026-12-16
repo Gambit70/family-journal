@@ -1748,7 +1748,14 @@ export class SharedSpaceService extends BaseService {
       description: dto.description,
       originalFileName: dto.originalFileName,
       ocr: dto.ocr,
-      type: dto.type === 'IMAGE' ? AssetType.Image : dto.type === 'VIDEO' ? AssetType.Video : undefined,
+      type:
+        dto.type === 'IMAGE'
+          ? AssetType.Image
+          : dto.type === 'VIDEO'
+            ? AssetType.Video
+            : dto.type === 'NOTE'
+              ? AssetType.Note
+              : undefined,
       takenAfter: dto.takenAfter,
       takenBefore: dto.takenBefore,
       isFavorite: dto.isFavorite,

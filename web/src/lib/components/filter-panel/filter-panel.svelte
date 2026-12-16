@@ -17,6 +17,7 @@
     getActiveFilterCount,
     loadFilterCollapsed,
     saveFilterCollapsed,
+    type FilterMediaType,
     type FilterPanelConfig,
     type FilterSection as FilterSectionType,
     type FilterState,
@@ -629,7 +630,7 @@
     updateFilters({ ...filters, rating });
   }
 
-  function handleMediaTypeChange(type: 'all' | 'image' | 'video') {
+  function handleMediaTypeChange(type: FilterMediaType) {
     updateFilters({ ...filters, mediaType: type });
   }
 

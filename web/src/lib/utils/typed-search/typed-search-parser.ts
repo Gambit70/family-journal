@@ -441,7 +441,7 @@ function normalizeScalarToken(key: TypedSearchFilterKey, raw: string, value: str
     case 'type': {
       const normalizedValue = normalizeMediaType(value);
       if (!normalizedValue) {
-        return { issue: makeIssue('invalid-type', raw, 'Type must be photo, image, or video', key, value) };
+        return { issue: makeIssue('invalid-type', raw, 'Type must be photo, image, video, or note', key, value) };
       }
       return { token: { kind: 'scalar', key, raw, value, normalizedValue } };
     }
@@ -504,13 +504,16 @@ function lastDayOfMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-function normalizeMediaType(value: string): 'image' | 'video' | undefined {
+function normalizeMediaType(value: string): 'image' | 'video' | 'note' | undefined {
   const normalized = value.toLowerCase();
   if (['photo', 'photos', 'image', 'images'].includes(normalized)) {
     return 'image';
   }
   if (normalized === 'video' || normalized === 'videos') {
     return 'video';
+  }
+  if (normalized === 'note' || normalized === 'notes') {
+    return 'note';
   }
   return undefined;
 }

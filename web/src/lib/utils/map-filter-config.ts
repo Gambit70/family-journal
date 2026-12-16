@@ -1,12 +1,12 @@
 import {
   ALL_FILTER_SECTIONS,
   buildFilterContext,
+  mediaTypeToAssetType,
   type FilterPanelConfig,
   type FilterState,
 } from '#lib/components/filter-panel/filter-panel.ts';
 import { getPhotosPersonFilterId, getPhotosPersonFilterThumbnailUrl } from '#lib/utils/photos-filter-options.ts';
 import {
-  AssetTypeEnum,
   SearchSuggestionType,
   getFilterSuggestions,
   getSearchSuggestions,
@@ -46,12 +46,7 @@ export function buildMapFilterConfig(spaceId?: string): FilterPanelConfig {
       ownerId: filters.ownerId,
       tagIds: filters.tagIds.length > 0 ? filters.tagIds : undefined,
       rating: filters.rating,
-      mediaType:
-        filters.mediaType === 'all'
-          ? undefined
-          : filters.mediaType === 'image'
-            ? AssetTypeEnum.Image
-            : AssetTypeEnum.Video,
+      mediaType: mediaTypeToAssetType(filters.mediaType),
       isFavorite: filters.isFavorite,
       isNotInAlbum: filters.isNotInAlbum === true || undefined,
       isInAlbum: filters.isInAlbum === true || undefined,

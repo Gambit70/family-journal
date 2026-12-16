@@ -1,6 +1,10 @@
-import { buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
+import {
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
 import { buildPhotosTimelineOptions } from '#lib/utils/photos-filter-options.ts';
-import { AssetOrderBy, AssetTypeEnum } from '@immich/sdk';
+import { AssetOrderBy } from '@immich/sdk';
 
 /**
 Whether the Recently Added header should display an item count.
@@ -76,12 +80,7 @@ export function buildRecentlyAddedSuggestionRequest(filters: FilterState) {
     isFavorite: filters.isFavorite,
     isNotInAlbum: filters.isNotInAlbum === true || undefined,
     isInAlbum: filters.isInAlbum === true || undefined,
-    mediaType:
-      filters.mediaType === 'all'
-        ? undefined
-        : filters.mediaType === 'image'
-          ? AssetTypeEnum.Image
-          : AssetTypeEnum.Video,
+    mediaType: mediaTypeToAssetType(filters.mediaType),
     takenAfter: context?.takenAfter,
     takenBefore: context?.takenBefore,
   };

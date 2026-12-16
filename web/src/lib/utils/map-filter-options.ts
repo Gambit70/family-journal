@@ -1,5 +1,28 @@
-import { applyTextFilters, buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
-import { AssetTypeEnum, AssetVisibility, MapMediaType } from '@immich/sdk';
+import {
+  applyTextFilters,
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
+import { AssetVisibility, MapMediaType } from '@immich/sdk';
+
+/** The map marker endpoints take their own type enum (MapMediaType), which includes NOTE too. */
+function mediaTypeToMapMediaType(mediaType: FilterState['mediaType']): MapMediaType | undefined {
+  switch (mediaType) {
+    case 'image': {
+      return MapMediaType.Image;
+    }
+    case 'video': {
+      return MapMediaType.Video;
+    }
+    case 'note': {
+      return MapMediaType.Note;
+    }
+    default: {
+      return undefined;
+    }
+  }
+}
 
 function applyCommonMapFilters(base: Record<string, unknown>, filters: FilterState, includePersonIds = true) {
   if (includePersonIds && filters.personIds.length > 0) {
@@ -76,7 +99,7 @@ export function buildMapMarkerOptions(filters: FilterState, spaceId?: string): R
   }
 
   if (filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? MapMediaType.Image : MapMediaType.Video;
+    base.$type = mediaTypeToMapMediaType(filters.mediaType);
   }
 
   return base;
@@ -128,7 +151,7 @@ export function buildMapTimeBucketOptions(filters: FilterState, spaceId?: string
   }
 
   if (filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    base.$type = mediaTypeToAssetType(filters.mediaType);
   }
 
   return base;
@@ -155,7 +178,7 @@ export function buildAlbumMapMarkerOptions(albumId: string, filters: FilterState
   }
 
   if (filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? MapMediaType.Image : MapMediaType.Video;
+    base.$type = mediaTypeToMapMediaType(filters.mediaType);
   }
 
   return base;
@@ -212,7 +235,7 @@ export function buildMapTimelineOptions(
   }
 
   if (filters?.mediaType && filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    base.$type = mediaTypeToAssetType(filters.mediaType);
   }
 
   return base;

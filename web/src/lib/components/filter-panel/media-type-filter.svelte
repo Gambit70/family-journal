@@ -1,18 +1,20 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
+  import type { FilterMediaType } from './filter-panel';
 
   interface Props {
-    selected: 'all' | 'image' | 'video';
+    selected: FilterMediaType;
     availableMediaTypes?: string[];
-    onTypeChange: (type: 'all' | 'image' | 'video') => void;
+    onTypeChange: (type: FilterMediaType) => void;
   }
 
   let { selected, availableMediaTypes, onTypeChange }: Props = $props();
 
-  let allOptions = $derived<Array<{ value: 'all' | 'image' | 'video'; label: string; assetType?: string }>>([
+  let allOptions = $derived<Array<{ value: FilterMediaType; label: string; assetType?: string }>>([
     { value: 'all', label: $t('all') },
     { value: 'image', label: $t('photos'), assetType: 'IMAGE' },
     { value: 'video', label: $t('videos'), assetType: 'VIDEO' },
+    { value: 'note', label: $t('notes'), assetType: 'NOTE' },
   ]);
 
   let options = $derived(

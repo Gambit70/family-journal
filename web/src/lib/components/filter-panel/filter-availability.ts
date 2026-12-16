@@ -44,13 +44,15 @@ function isSectionEmpty(section: FilterSection, facets: FilterSuggestionsRespons
       return facets.ratings.length === 0;
     }
     case 'media': {
-      // The control offers All / Photos / Videos, so it needs both of those types to discriminate:
-      // with only images, "Photos" is a synonym for "All" and "Videos" is empty.
+      // The control offers All / Photos / Videos / Notes, so it needs at least two of the three
+      // asset types it can filter on to discriminate between. With only images, "Photos" is a
+      // synonym for "All" and both other buttons are empty.
       //
       // NOT `mediaTypes.length < 2`. getFilteredMediaTypes returns raw `distinct asset.type` and
-      // AssetType is IMAGE | VIDEO | AUDIO | OTHER (enum.ts:38), so a photo library holding one
-      // OTHER asset would pass a length test with a dead Videos button.
-      return !(facets.mediaTypes.includes('IMAGE') && facets.mediaTypes.includes('VIDEO'));
+      // AssetType also holds AUDIO and OTHER, so a photo library holding one OTHER asset would pass
+      // a bare length test with dead buttons. Count only the types the control offers.
+      const kinds = ['IMAGE', 'VIDEO', 'NOTE'].filter((type) => facets.mediaTypes.includes(type));
+      return kinds.length < 2;
     }
     case 'favorites': {
       return !facets.hasFavorites;

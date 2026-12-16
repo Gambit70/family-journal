@@ -1,8 +1,11 @@
-import { buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
+import {
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
 import { getPhotosPersonFilterId, getPhotosPersonFilterThumbnailUrl } from '#lib/utils/photos-filter-options.ts';
 import {
   AssetOrder,
-  AssetTypeEnum,
   type SmartSearchDto,
   type SmartSearchFacetsDto,
   type SmartSearchFacetsResponseDto,
@@ -130,7 +133,7 @@ export function buildSmartSearchParams(args: SmartSearchParamsArgs): SmartSearch
     params.rating = filters.rating;
   }
   if (filters.mediaType !== 'all') {
-    params.type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    params.type = mediaTypeToAssetType(filters.mediaType);
   }
   if (filters.isNotInAlbum === true) {
     params.isNotInAlbum = true;

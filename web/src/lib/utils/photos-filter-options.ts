@@ -1,7 +1,12 @@
-import { applyTextFilters, buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
+import {
+  applyTextFilters,
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
 import { handleRemoveFilter } from '#lib/utils/filter-remove.ts';
 import { getGlobalPersonThumbnailUrl, getSpacePersonThumbnailUrl } from '#lib/utils/global-person-route.ts';
-import { AssetOrder, AssetTypeEnum, AssetVisibility, type FilterSuggestionsPersonDto } from '@immich/sdk';
+import { AssetOrder, AssetVisibility, type FilterSuggestionsPersonDto } from '@immich/sdk';
 
 export type PhotosPersonFilterReference = {
   id: string;
@@ -87,7 +92,7 @@ export function buildPhotosTimelineOptions(filters: FilterState, userId: string)
     base.isInAlbum = true;
   }
   if (filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    base.$type = mediaTypeToAssetType(filters.mediaType);
   }
   base.order = filters.sortOrder === 'asc' ? AssetOrder.Asc : AssetOrder.Desc;
 

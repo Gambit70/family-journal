@@ -12861,7 +12861,8 @@ export enum SourceType {
 }
 export enum MapMediaType {
     Image = "IMAGE",
-    Video = "VIDEO"
+    Video = "VIDEO",
+    Note = "NOTE"
 }
 export enum ManualJobName {
     PersonCleanup = "person-cleanup",

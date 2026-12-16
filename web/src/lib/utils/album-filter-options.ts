@@ -1,5 +1,10 @@
-import { applyTextFilters, buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
-import { AssetTypeEnum, AssetVisibility, type AssetOrder } from '@immich/sdk';
+import {
+  applyTextFilters,
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
+import { AssetVisibility, type AssetOrder } from '@immich/sdk';
 
 function applyCommonFilterFields(base: Record<string, unknown>, filters: FilterState): Record<string, unknown> {
   if (filters.personIds.length > 0) {
@@ -36,7 +41,7 @@ function applyCommonFilterFields(base: Record<string, unknown>, filters: FilterS
   }
   applyTextFilters(base, filters);
   if (filters.mediaType !== 'all') {
-    base.$type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    base.$type = mediaTypeToAssetType(filters.mediaType);
   }
 
   const context = buildFilterContext(filters);

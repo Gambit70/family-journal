@@ -1,6 +1,9 @@
-import { buildFilterContext, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
+import {
+  buildFilterContext,
+  mediaTypeToAssetType,
+  type FilterState,
+} from '#lib/components/filter-panel/filter-panel.ts';
 import type { SearchTerms } from '#lib/services/search.service.ts';
-import { AssetTypeEnum } from '@immich/sdk';
 
 /**
 Maps the shared filter-panel state to metadata-search terms, so the exact filters that drive a
@@ -67,7 +70,7 @@ export function filterStateToSearchTerms(filters: FilterState): SearchTerms {
     terms.isInAlbum = true;
   }
   if (filters.mediaType !== 'all') {
-    terms.type = filters.mediaType === 'image' ? AssetTypeEnum.Image : AssetTypeEnum.Video;
+    terms.type = mediaTypeToAssetType(filters.mediaType);
   }
 
   const context = buildFilterContext(filters);
