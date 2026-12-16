@@ -1334,6 +1334,12 @@ export type ContributorCountResponseDto = {
     /** User ID */
     userId: string;
 };
+export type AlbumPersonResponseDto = {
+    /** Album person ID */
+    id: string;
+    /** Display name of the person */
+    name: string;
+};
 export type AlbumSharedSpaceLinkResponseDto = {
     /** User who linked the album into the space */
     linkedById: string | null;
@@ -1369,6 +1375,7 @@ export type AlbumResponseDto = {
     /** Last modified asset timestamp */
     lastModifiedAssetTimestamp?: string;
     order?: AssetOrder;
+    people?: AlbumPersonResponseDto[];
     /** Is shared album */
     shared: boolean;
     sharedSpaceLinks?: AlbumSharedSpaceLinkResponseDto[];
@@ -1487,6 +1494,14 @@ export type AssetMediaResponseDto = {
     /** Asset media ID */
     id: string;
     status: AssetMediaStatus;
+};
+export type CreateAlbumPersonDto = {
+    /** Display name of the person. Unique within the album, case-insensitively. */
+    name: string;
+};
+export type UpdateAlbumPersonDto = {
+    /** Display name of the person. Unique within the album, case-insensitively. */
+    name: string;
 };
 export type ExifResponseDto = {
     /** City name */
@@ -1674,6 +1689,8 @@ export type AssetResponseDto = {
     /** Whether the viewer offers Spatial Scene for this photo: it has a depth map and the admin offers it on every photo, or the photo counts as suitable. Present only on single-asset reads. */
     spatialScene?: boolean;
     stack?: (AssetStackResponseDto) | null;
+    /** The album people tagged on this memory (album-people-plan-2026-12-16). Present only on single-asset reads. Distinct from `people`, which is Immich's face-based persons. */
+    taggedPeople?: AlbumPersonResponseDto[];
     tags?: TagResponseDto[];
     /** Thumbhash for thumbnail generation (base64) also used as the c query param for thumbnail cache busting. */
     thumbhash: string | null;
@@ -2042,6 +2059,10 @@ export type AssetOcrResponseDto = {
     y3: number;
     /** Normalized y coordinate of box corner 4 (0-1) */
     y4: number;
+};
+export type SetAssetPeopleDto = {
+    /** The album people to tag on the memory, replacing its current tags; an empty list clears them. Each must belong to an album the memory is in that the caller may edit. */
+    personIds: string[];
 };
 export type AssetVideoTrimResponseDto = {
     /** End of the kept part, in seconds from the start of the original video */
@@ -4557,6 +4578,7 @@ export type SharedSpaceLinkedAlbumDto = {
     order?: AssetOrder;
     /** User ID of the album owner (non-PII UUID, for group-by-owner) */
     ownerId: string;
+    people?: AlbumPersonResponseDto[];
     /** Is shared album */
     shared: boolean;
     sharedSpaceLinks?: AlbumSharedSpaceLinkResponseDto[];
@@ -6764,6 +6786,64 @@ export function createNote({ id, createNoteDto }: {
     })));
 }
 /**
+ * List the people of an album
+ */
+export function getAlbumPeople({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AlbumPersonResponseDto[];
+    }>(`/albums/${encodeURIComponent(id)}/people`, {
+        ...opts
+    }));
+}
+/**
+ * Add a person to an album
+ */
+export function createAlbumPerson({ id, createAlbumPersonDto }: {
+    id: string;
+    createAlbumPersonDto: CreateAlbumPersonDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 201;
+        data: AlbumPersonResponseDto;
+    }>(`/albums/${encodeURIComponent(id)}/people`, oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: createAlbumPersonDto
+    })));
+}
+/**
+ * Remove a person from an album
+ */
+export function removeAlbumPerson({ id, personId }: {
+    id: string;
+    personId: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchText(`/albums/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, {
+        ...opts,
+        method: "DELETE"
+    }));
+}
+/**
+ * Rename a person of an album
+ */
+export function updateAlbumPerson({ id, personId, updateAlbumPersonDto }: {
+    id: string;
+    personId: string;
+    updateAlbumPersonDto: UpdateAlbumPersonDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AlbumPersonResponseDto;
+    }>(`/albums/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, oazapfts.json({
+        ...opts,
+        method: "PATCH",
+        body: updateAlbumPersonDto
+    })));
+}
+/**
  * Retrieve a stack as an album holds it
  */
 export function getAlbumStack({ id, stackId }: {
@@ -7371,6 +7451,22 @@ export function downloadAsset({ download, edited, id, key, slug }: {
     }))}`, {
         ...opts
     }));
+}
+/**
+ * Set the album people tagged on a memory
+ */
+export function setAssetPeople({ id, setAssetPeopleDto }: {
+    id: string;
+    setAssetPeopleDto: SetAssetPeopleDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AlbumPersonResponseDto[];
+    }>(`/assets/${encodeURIComponent(id)}/people`, oazapfts.json({
+        ...opts,
+        method: "PUT",
+        body: setAssetPeopleDto
+    })));
 }
 /**
  * View asset thumbnail

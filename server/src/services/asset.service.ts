@@ -105,6 +105,7 @@ export class AssetService extends BaseService {
         faceIdentity: this.faceIdentityRepository,
         sharedSpace: this.sharedSpaceRepository,
         spatialScene: this.spatialSceneRepository,
+        albumPerson: this.albumPersonRepository,
         getConfig: () => this.getConfig({ withCache: true }),
       },
       { auth, id, spaceId, data, faces: asset.faces ?? [] },

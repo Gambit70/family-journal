@@ -116,7 +116,11 @@ export class AlbumService extends BaseService {
     const hasSharedLink = album.sharedLinks && album.sharedLinks.length > 0;
     const isShared = hasSharedUsers || hasSharedLink;
     const overlay = await getAlbumResponseOverlay(
-      { access: this.accessRepository, sharedSpace: this.sharedSpaceRepository },
+      {
+        access: this.accessRepository,
+        sharedSpace: this.sharedSpaceRepository,
+        albumPerson: this.albumPersonRepository,
+      },
       { auth, id },
     );
 

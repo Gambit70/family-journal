@@ -1,4 +1,5 @@
 import z from 'zod';
+import { AlbumPersonResponseSchema } from 'src/gallery/dtos/album-person.dto.js';
 import { SpatialSceneAssetResponseExtension } from 'src/gallery/dtos/spatial-scene.dto.js';
 
 // Fork asset response fields, merged into AssetResponseSchema in src/dtos/asset-response.dto.ts with one spread.
@@ -11,6 +12,12 @@ export const GalleryAssetResponseExtension = {
     .optional()
     .describe(
       'Whether the caller may edit this asset (owner, or Owner/Editor of a space whose member owns it). Present only on single-asset reads; absent from list responses, where resolving it per asset would be an N+1 access check.',
+    ),
+  taggedPeople: z
+    .array(AlbumPersonResponseSchema)
+    .optional()
+    .describe(
+      "The album people tagged on this memory (album-people-plan-2026-12-16). Present only on single-asset reads. Distinct from `people`, which is Immich's face-based persons.",
     ),
   ...SpatialSceneAssetResponseExtension,
 };

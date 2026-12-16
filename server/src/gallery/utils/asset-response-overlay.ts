@@ -4,6 +4,8 @@ import type { AssetFace } from 'src/database.js';
 import { AssetResponseDto } from 'src/dtos/asset-response.dto.js';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
 import type { SystemConfig } from 'src/dtos/config.dto.js';
+import { mapAlbumPerson } from 'src/gallery/dtos/album-person.dto.js';
+import type { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import type { SpatialSceneRepository } from 'src/gallery/repositories/spatial-scene.repository.js';
 import { checkAssetEditAccess } from 'src/gallery/utils/access-grants.js';
 import { isSpatialSceneEnabled, isSpatialSceneOffered } from 'src/gallery/utils/spatial-scene.js';
@@ -18,6 +20,7 @@ type AssetResponseOverlayDependencies = {
   faceIdentity: FaceIdentityRepository;
   sharedSpace: SharedSpaceRepository;
   spatialScene: SpatialSceneRepository;
+  albumPerson: AlbumPersonRepository;
   getConfig: () => Promise<SystemConfig>;
 };
 
@@ -45,6 +48,14 @@ export const applyAssetResponseOverlay = async (
 ): Promise<void> => {
   // Before the shared-link return: a link viewer may open the depth map like any other view of the photo.
   data.spatialScene = await resolveSpatialScene(deps, id, faces);
+
+  // Album people tags (album-people-plan-2026-12-16): a label on the memory — names only — so every
+  // viewer of the asset sees them, shared-link sessions included. Omitted when there are none, so the
+  // shape of an untagged response is unchanged.
+  const tagged = await deps.albumPerson.getByAssetId(id);
+  if (tagged.length > 0) {
+    data.taggedPeople = tagged.map(mapAlbumPerson);
+  }
 
   if (auth.sharedLink) {
     return;

@@ -1,4 +1,5 @@
 import { Mocked } from 'vitest';
+import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
 import { DataSaverVideoRepository } from 'src/gallery/repositories/data-saver-video.repository.js';
 import { FaceSearchRepository } from 'src/gallery/repositories/face-search.repository.js';
@@ -68,6 +69,7 @@ export type GalleryServiceOverrides = {
   spatialScene: SpatialSceneRepository;
   dataSaverVideo: DataSaverVideoRepository;
   videoFace: VideoFaceRepository;
+  albumPerson: AlbumPersonRepository;
 };
 
 export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
@@ -103,6 +105,7 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
     spatialScene: automock(SpatialSceneRepository, { strict: false }),
     dataSaverVideo: automock(DataSaverVideoRepository, { strict: false }),
     videoFace: automock(VideoFaceRepository, { strict: false }),
+    albumPerson: automock(AlbumPersonRepository, { strict: false }),
   };
 
   mocks.galleryAsset.getOwnedManifestAssets.mockResolvedValue([]);
@@ -113,6 +116,9 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
   mocks.videoFace.getPathsByPaths.mockResolvedValue([]);
   // Every pet purge reads the frame files it is about to orphan (specs/2026-11-16-video-pet-detection-design.md).
   mocks.petFace.getPetFramePaths.mockResolvedValue([]);
+  // Album and asset response overlays read the album's people / the memory's tags on every read.
+  mocks.albumPerson.getByAlbumId.mockResolvedValue([]);
+  mocks.albumPerson.getByAssetId.mockResolvedValue([]);
 
   return mocks;
 };
@@ -151,4 +157,5 @@ export const newGalleryRepositories = (
     overrides.spatialScene || (mocks.spatialScene as As<SpatialSceneRepository>),
     overrides.dataSaverVideo || (mocks.dataSaverVideo as As<DataSaverVideoRepository>),
     overrides.videoFace || (mocks.videoFace as As<VideoFaceRepository>),
+    overrides.albumPerson || (mocks.albumPerson as As<AlbumPersonRepository>),
   );

@@ -1,3 +1,4 @@
+import { AlbumPersonTable } from 'src/schema/tables/album-person.table.js';
 import { AlbumSpaceAssetAuditTable } from 'src/schema/tables/album-space-asset-audit.table.js';
 import { AlbumSpaceAssetTable } from 'src/schema/tables/album-space-asset.table.js';
 import { AssetDataSaverVideoTable } from 'src/schema/tables/asset-data-saver-video.table.js';
@@ -8,6 +9,7 @@ import { AssetFavoriteAuditTable } from 'src/schema/tables/asset-favorite-audit.
 import { AssetFavoriteTable } from 'src/schema/tables/asset-favorite.table.js';
 import { AssetImageAdjustTable } from 'src/schema/tables/asset-image-adjust.table.js';
 import { AssetJobStatusGalleryTable } from 'src/schema/tables/asset-job-status-gallery.table.js';
+import { AssetPersonTable } from 'src/schema/tables/asset-person.table.js';
 import { AssetQualityTable } from 'src/schema/tables/asset-quality.table.js';
 import { AssetSpatialSceneTable } from 'src/schema/tables/asset-spatial-scene.table.js';
 import { AssetVideoTrimTable } from 'src/schema/tables/asset-video-trim.table.js';
@@ -63,6 +65,7 @@ export const galleryTables = [
   AssetQualityTable,
   AlbumSpaceAssetTable,
   AlbumSpaceAssetAuditTable,
+  AlbumPersonTable,
   AssetDataSaverVideoTable,
   AssetDuplicateChecksumTable,
   AssetFaceCreatorTable,
@@ -72,6 +75,7 @@ export const galleryTables = [
   AssetSpatialSceneTable,
   AssetFaceVideoFrameTable,
   AssetJobStatusGalleryTable,
+  AssetPersonTable,
   AssetVideoTrimTable,
   FaceIdentityTable,
   FaceIdentityFaceTable,
@@ -123,6 +127,7 @@ export interface GalleryDB {
   asset_quality: AssetQualityTable;
   album_space_asset: AlbumSpaceAssetTable;
   album_space_asset_audit: AlbumSpaceAssetAuditTable;
+  album_person: AlbumPersonTable;
   asset_data_saver_video: AssetDataSaverVideoTable;
   asset_duplicate_checksum: AssetDuplicateChecksumTable;
   asset_face_creator: AssetFaceCreatorTable;
@@ -132,6 +137,7 @@ export interface GalleryDB {
   asset_spatial_scene: AssetSpatialSceneTable;
   asset_face_video_frame: AssetFaceVideoFrameTable;
   asset_job_status_gallery: AssetJobStatusGalleryTable;
+  asset_person: AssetPersonTable;
   asset_video_trim: AssetVideoTrimTable;
   face_identity: FaceIdentityTable;
   face_identity_face: FaceIdentityFaceTable;

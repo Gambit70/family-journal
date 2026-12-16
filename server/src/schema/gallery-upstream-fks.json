@@ -7,6 +7,7 @@
         "id"
       ],
       "forkForeignKeys": [
+        "album_person_albumId_fkey",
         "album_space_asset_albumId_fkey",
         "shared_space_album_albumId_fkey",
         "shared_space_album_user_albumId_fkey"
@@ -41,6 +42,7 @@
         "asset_favorite_assetId_fkey",
         "asset_image_adjust_assetId_fkey",
         "asset_job_status_gallery_assetId_fkey",
+        "asset_person_assetId_fkey",
         "asset_quality_assetId_fkey",
         "asset_spatial_scene_assetId_fkey",
         "asset_video_trim_assetId_fkey",

@@ -1,5 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import z from 'zod';
+import { AlbumPersonResponseSchema } from 'src/gallery/dtos/album-person.dto.js';
 import { isoDatetimeToDate } from 'src/validation.js';
 
 // Which albums would accept which of a selection, so the add-to-album picker offers only valid targets.
@@ -60,6 +61,9 @@ const AlbumSharedSpaceLinkResponseSchema = z
 export const GalleryAlbumResponseExtension = {
   // rbac-6: shared-space links for this album — populated ONLY when the caller owns the album.
   sharedSpaceLinks: z.array(AlbumSharedSpaceLinkResponseSchema).optional(),
+  // The album's people list (album-people-plan-2026-12-16): the names a memory in this album can be
+  // tagged with. Omitted where an album response is built without the lookup (e.g. right after create).
+  people: z.array(AlbumPersonResponseSchema).optional(),
 };
 
 export class AlbumSharedSpaceLinkResponseDto extends createZodDto(AlbumSharedSpaceLinkResponseSchema) {}

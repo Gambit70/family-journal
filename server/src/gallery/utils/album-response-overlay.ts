@@ -1,6 +1,8 @@
 import type { AlbumResponseDto } from 'src/dtos/album.dto.js';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
 import { AlbumUserRole } from 'src/enum.js';
+import { mapAlbumPerson } from 'src/gallery/dtos/album-person.dto.js';
+import type { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { hasDirectAlbumReadAccess } from 'src/gallery/utils/access-grants.js';
 import type { AccessRepository } from 'src/repositories/access.repository.js';
 import type { SharedSpaceRepository } from 'src/repositories/shared-space.repository.js';
@@ -8,6 +10,7 @@ import type { SharedSpaceRepository } from 'src/repositories/shared-space.reposi
 type AlbumResponseOverlayDependencies = {
   access: AccessRepository;
   sharedSpace: SharedSpaceRepository;
+  albumPerson: AlbumPersonRepository;
 };
 
 /**
@@ -61,7 +64,12 @@ export const getAlbumResponseOverlay = async (
       }
     }
 
-    return { ...response, sharedSpaceLinks };
+    // Album people (album-people-plan-2026-12-16): the names a memory in this album can be tagged
+    // with. Omitted when the album has none, so a plain album's response shape is unchanged.
+    const albumPeople = await deps.albumPerson.getByAlbumId(id);
+    const people = albumPeople.length > 0 ? albumPeople.map(mapAlbumPerson) : undefined;
+
+    return { ...response, sharedSpaceLinks, people };
   };
 
   return { hasDirectAccess, apply };

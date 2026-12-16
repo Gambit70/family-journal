@@ -1,4 +1,5 @@
 import { Kysely } from 'kysely';
+import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
 import { DataSaverVideoRepository } from 'src/gallery/repositories/data-saver-video.repository.js';
 import { FaceSearchRepository } from 'src/gallery/repositories/face-search.repository.js';
@@ -69,7 +70,8 @@ export const newGalleryRealRepository = <T extends ClassConstructor<any>>(key: T
     case GalleryPersonRepository:
     case SpatialSceneRepository:
     case DataSaverVideoRepository:
-    case VideoFaceRepository: {
+    case VideoFaceRepository:
+    case AlbumPersonRepository: {
       return new key(db) as InstanceType<T>;
     }
 
@@ -105,7 +107,8 @@ export const newGalleryMockRepository = <T>(key: ClassConstructor<T>) => {
     case CleanupRepository:
     case SpatialSceneRepository:
     case DataSaverVideoRepository:
-    case VideoFaceRepository: {
+    case VideoFaceRepository:
+    case AlbumPersonRepository: {
       return automock(key);
     }
 

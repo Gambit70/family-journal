@@ -7,7 +7,9 @@ import { SharedSpaceController } from 'src/controllers/shared-space.controller.j
 import { StorageMigrationController } from 'src/controllers/storage-migration.controller.js';
 import { UserGroupController } from 'src/controllers/user-group.controller.js';
 import { CleanupController } from 'src/gallery/controllers/cleanup.controller.js';
+import { GalleryAlbumPersonController } from 'src/gallery/controllers/gallery-album-person.controller.js';
 import { GalleryAlbumController } from 'src/gallery/controllers/gallery-album.controller.js';
+import { GalleryAssetPersonController } from 'src/gallery/controllers/gallery-asset-person.controller.js';
 import { GalleryAssetController } from 'src/gallery/controllers/gallery-asset.controller.js';
 import { GalleryClusterGroupController } from 'src/gallery/controllers/gallery-cluster-group.controller.js';
 import { GalleryFaceController } from 'src/gallery/controllers/gallery-face.controller.js';
@@ -16,6 +18,7 @@ import { GalleryPeopleController } from 'src/gallery/controllers/gallery-people.
 import { GallerySearchController } from 'src/gallery/controllers/gallery-search.controller.js';
 import { GalleryServerController } from 'src/gallery/controllers/gallery-server.controller.js';
 import { GalleryTimelineController } from 'src/gallery/controllers/gallery-timeline.controller.js';
+import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
 import { DataSaverVideoRepository } from 'src/gallery/repositories/data-saver-video.repository.js';
 import { FaceSearchRepository } from 'src/gallery/repositories/face-search.repository.js';
@@ -36,6 +39,7 @@ import { SpatialSceneRepository } from 'src/gallery/repositories/spatial-scene.r
 import { StorageUsageRepository } from 'src/gallery/repositories/storage-usage.repository.js';
 import { VideoFaceRepository } from 'src/gallery/repositories/video-face.repository.js';
 import { VideoTrimRepository } from 'src/gallery/repositories/video-trim.repository.js';
+import { AlbumPersonService } from 'src/gallery/services/album-person.service.js';
 import { AssetVisibilityTransitionService } from 'src/gallery/services/asset-visibility-transition.service.js';
 import { CleanupService } from 'src/gallery/services/cleanup.service.js';
 import { DataSaverVideoService } from 'src/gallery/services/data-saver-video.service.js';
@@ -101,6 +105,8 @@ export const galleryControllers = [
   GalleryServerController,
   GalleryTimelineController,
   GalleryNoteController,
+  GalleryAlbumPersonController,
+  GalleryAssetPersonController,
 ];
 
 export const galleryRepositories = [
@@ -135,6 +141,7 @@ export const galleryRepositories = [
   GalleryMachineLearningRepository,
   DataSaverVideoRepository,
   VideoFaceRepository,
+  AlbumPersonRepository,
 ];
 
 export const galleryServices = [
@@ -166,6 +173,7 @@ export const galleryServices = [
   VideoTrimService,
   VideoFaceService,
   NoteService,
+  AlbumPersonService,
 ];
 
 // Providers that are not plain classes, so they cannot sit in the lists above (telemetry, sync-sql, the queue and the

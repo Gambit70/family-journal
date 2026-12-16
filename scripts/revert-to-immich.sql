@@ -757,6 +757,10 @@ DROP TABLE IF EXISTS "asset_data_saver_video" CASCADE;
 -- Best frames of video faces. The faces stay in asset_face; the <assetId>_faces/
 -- folders stay in the thumbnails folder, where Immich never reads them.
 DROP TABLE IF EXISTS "asset_face_video_frame" CASCADE;
+-- Album people (1800200000000-AddAlbumPersonTables): per-album names and the tags memories carry
+-- from them. Immich has no equivalent (its person is face-based, its tags are per-user).
+DROP TABLE IF EXISTS "asset_person" CASCADE;
+DROP TABLE IF EXISTS "album_person" CASCADE;
 
 -- -----------------------------------------------------------------------------
 -- 3. Drop Gallery-only functions.
@@ -1241,6 +1245,7 @@ DELETE FROM "kysely_migrations"
   '1799900000000-AddAssetDataSaverVideoTable',
   '1800000000000-AddAssetFaceVideoFrameTable',
   '1800100000000-AddVideoPetsSampledAt',
+'1800200000000-AddAlbumPersonTables',
   -- Pre-rename name, recorded by builds from before the ledger split: this migration was
   -- renumbered off 1793000000000 when fork PR #1060 took that timestamp, but rolling RC instances
   -- had already recorded the pre-rename name. Drop that row too, or upstream's migrator aborts
@@ -1354,6 +1359,7 @@ BEGIN
        'asset_spatial_scene',
        'asset_data_saver_video',
        'asset_face_video_frame',
+       'album_person', 'asset_person',
        'person_identity',
        'person_pet',
        'person_group_split', 'person_group_split_share', 'person_group_split_person',
