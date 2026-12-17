@@ -3,7 +3,7 @@
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { isAlbumEditor } from '#lib/services/album.service.ts';
   import type { AlbumResponseDto, AssetResponseDto } from '@immich/sdk';
-  import { IconButton, Text, modalManager } from '@immich/ui';
+  import { Button, Text, modalManager } from '@immich/ui';
   import { mdiTagPlusOutline } from '@mdi/js';
   import { t } from 'svelte-i18n';
 
@@ -42,15 +42,16 @@
     <div class="flex h-10 w-full items-center justify-between text-sm">
       <Text color="muted">{$t('album_people_section')}</Text>
       {#if canTag}
-        <IconButton
-          icon={mdiTagPlusOutline}
-          aria-label={$t('album_people_tag')}
+        <!-- A labelled button: the info pane also carries Immich's face "Tag People" plus one section
+             above (the face editor, empty with ML off) — this text says which picker it opens. -->
+        <Button
+          leadingIcon={mdiTagPlusOutline}
           color="secondary"
           variant="ghost"
           size="small"
-          shape="round"
           onclick={open}
-        />
+          data-testid="album-people-tag-button">{$t('album_people_tag')}</Button
+        >
       {/if}
     </div>
     {#if tagged.length > 0}

@@ -7,7 +7,8 @@ describe(GalleryAssetPersonController.name, () => {
   let ctx: ControllerContext;
   const service = mockBaseService(AlbumPersonService);
   const assetId = '00000000-0000-4000-8000-000000000001';
-  const personId = '00000000-0000-4000-8000-000000000002';
+  // UUID v7, like the row ids immich_uuid_v7() generates (a v4-only validator rejects these).
+  const personId = '01a28595-44e9-740f-88cb-dc4e6561b413';
   const person = { id: personId, name: 'Alex' };
 
   beforeAll(async () => {

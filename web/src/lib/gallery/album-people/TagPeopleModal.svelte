@@ -61,7 +61,11 @@
   <ModalBody>
     <div class="flex flex-col gap-4">
       {#if people.length === 0}
-        <Text size="small" color="muted">{$t('album_people_none')}</Text>
+        {#if query.isPending && !album.people}
+          <Text size="small" color="muted" data-testid="album-people-loading">{$t('loading')}</Text>
+        {:else}
+          <Text size="small" color="muted">{$t('album_people_none')}</Text>
+        {/if}
       {:else}
         <Text size="small" color="muted">{$t('album_people_pick')}</Text>
         <div class="flex flex-col gap-1" role="group" aria-label={$t('album_people_pick')}>

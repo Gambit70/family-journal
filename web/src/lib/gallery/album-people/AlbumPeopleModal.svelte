@@ -1,10 +1,9 @@
 <script lang="ts">
   import { getAlbumPeopleQuery, invalidateAlbumPeople } from '#lib/gallery/album-people/album-people.ts';
   import { queryClient } from '#lib/queries/client.ts';
-  import { handleError } from '#lib/utils/handle-error.ts';
+  import { getServerErrorMessage, handleError } from '#lib/utils/handle-error.ts';
   import {
     createAlbumPerson,
-    isHttpError,
     removeAlbumPerson,
     updateAlbumPerson,
     type AlbumPersonResponseDto,
@@ -36,7 +35,11 @@
   let editName = $state('');
 
   const fail = (error: unknown) => {
-    if (isHttpError(error) && error.status === 400) {
+    // Only the server's duplicate message is restated as the duplicate hint; every other failure (a
+    // missing person, a permissions problem, a validation error) shows its own message instead of
+    // "already in this album" — which is what mislabelled the uuid-validation failure on delete.
+    const serverMessage = getServerErrorMessage(error) ?? '';
+    if (serverMessage.toLowerCase().includes('already in this album')) {
       failure = $t('album_people_duplicate');
       return;
     }
