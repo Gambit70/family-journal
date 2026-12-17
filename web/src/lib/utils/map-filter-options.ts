@@ -1,6 +1,7 @@
 import {
   applyTextFilters,
   buildFilterContext,
+  createFilterState,
   mediaTypeToAssetType,
   type FilterState,
 } from '#lib/components/filter-panel/filter-panel.ts';
@@ -209,12 +210,7 @@ export function buildMapTimelineOptions(
   selectedClusterIds: Set<string>,
   spaceId?: string,
 ): Record<string, unknown> {
-  const activeFilters: FilterState = filters ?? {
-    personIds: [],
-    tagIds: [],
-    mediaType: 'all',
-    sortOrder: 'desc',
-  };
+  const activeFilters: FilterState = filters ?? createFilterState();
 
   const base = applyCommonMapFilters(
     {

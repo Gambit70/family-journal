@@ -44,6 +44,25 @@ describe('withTimeBucketAssetFilters album filters', () => {
   });
 });
 
+describe('withTimeBucketAssetFilters album people filter (Phase C)', () => {
+  const albumPersonId = '01a28595-44e9-740f-88cb-dc4e6561b413';
+
+  it('narrows to assets tagged with an album person when albumPersonIds is set', () => {
+    const { sql, parameters } = compileTimeBucketFiltersFull({ albumPersonIds: [albumPersonId] });
+
+    expect(sql).toContain('exists');
+    expect(sql).toContain('from "asset_person"');
+    expect(sql).toContain('"asset_person"."assetId" = "asset"."id"');
+    expect(sql).toContain('"asset_person"."personId" = any(');
+    expect(parameters.join(',')).toContain(albumPersonId);
+  });
+
+  it('omits the predicate when albumPersonIds is absent or empty', () => {
+    expect(compileTimeBucketFilters({})).not.toContain('"asset_person"');
+    expect(compileTimeBucketFilters({ albumPersonIds: [] })).not.toContain('"asset_person"');
+  });
+});
+
 describe('withTimeBucketAssetFilters text filters', () => {
   it('filters by originalFileName with an accent-insensitive ilike and no asset_exif join', () => {
     const sql = compileTimeBucketFilters({ originalFileName: 'vacation' });

@@ -39,6 +39,12 @@ export const GalleryTimeBucketQueryExtension = {
     .preprocess((v) => (v === undefined ? undefined : Array.isArray(v) ? v : [v]), z.array(z.uuidv4()))
     .optional()
     .describe('Filter assets with any of these tags (multi-select)'),
+  // Album people (album-people-plan-2026-12-16, Phase C). z.uuid() and not z.uuidv4(): album_person.id is a
+  // UUID v7 row id (immich_uuid_v7()), which a v4-only validator rejects with a 400.
+  albumPersonIds: z
+    .preprocess((v) => (v === undefined ? undefined : Array.isArray(v) ? v : [v]), z.array(z.uuid()))
+    .optional()
+    .describe("Filter assets tagged with any of these album people (album_person ids; the album's own people list)"),
   city: z.string().optional().describe('Filter by city name'),
   country: z.string().optional().describe('Filter by country name'),
   make: z.string().optional().describe('Filter by camera make'),

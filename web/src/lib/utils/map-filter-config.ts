@@ -58,7 +58,10 @@ export function buildMapFilterConfig(spaceId?: string): FilterPanelConfig {
   };
 
   return {
-    sections: [...ALL_FILTER_SECTIONS],
+    // No `albumPeople` here: an album's people list exists only inside that album (album-people-plan-2026-12-16,
+    // Phase C). Photos, Spaces and the Map all use this config; the exclusion is recorded in
+    // filter-section-parity.spec.ts.
+    sections: ALL_FILTER_SECTIONS.filter((section) => section !== 'albumPeople'),
     suggestionsProvider,
     // #910: the baseline is the same call with the filter arguments dropped, keeping only scope.
     baselineProvider: async () =>

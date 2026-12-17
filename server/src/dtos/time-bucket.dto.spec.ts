@@ -97,6 +97,30 @@ describe('TimeBucketDto', () => {
     });
   });
 
+  describe('albumPersonIds query param handling (album people filter, Phase C)', () => {
+    // album_person ids are UUID v7 (immich_uuid_v7()), so the validator must accept v7 — a v4-only
+    // check would 400 every album-people filter request.
+    const albumPersonId = '01a28595-44e9-740f-88cb-dc4e6561b413';
+
+    it('should accept a single v7 UUID string and wrap it in an array', () => {
+      const result = TimeBucketDto.schema.safeParse({ albumPersonIds: albumPersonId });
+      expect(result.success).toBe(true);
+      expect(result.data?.albumPersonIds).toEqual([albumPersonId]);
+    });
+
+    it('should accept an array of v7 UUIDs', () => {
+      const other = '01a28595-5324-7897-b1a2-b54e2bf6a318';
+      const result = TimeBucketDto.schema.safeParse({ albumPersonIds: [albumPersonId, other] });
+      expect(result.success).toBe(true);
+      expect(result.data?.albumPersonIds).toEqual([albumPersonId, other]);
+    });
+
+    it('should reject a non-uuid value', () => {
+      const result = TimeBucketDto.schema.safeParse({ albumPersonIds: ['not-a-uuid'] });
+      expect(result.success).toBe(false);
+    });
+  });
+
   describe('isNotInAlbum query param handling', () => {
     it('should coerce true string to boolean', () => {
       const result = TimeBucketDto.schema.safeParse({ isNotInAlbum: 'true' });

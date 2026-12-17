@@ -62,6 +62,7 @@ describe('buildMapFilterConfig', () => {
   describe('suggestionsProvider', () => {
     const emptyFilters = {
       personIds: [],
+      albumPersonIds: [],
       country: undefined,
       city: undefined,
       make: undefined,

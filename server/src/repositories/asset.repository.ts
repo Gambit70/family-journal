@@ -149,6 +149,12 @@ export interface TimeBucketOptions extends AssetBuilderOptions, LibraryViewOptio
   /** Consumed by getTimeBucketCovers only; ignored by getTimeBuckets. */
   timeBuckets?: string[];
   /**
+  Fork (album-people-plan-2026-12-16, Phase C): only assets tagged with one of these album people
+  (`asset_person.personId` — `album_person.id` values). Set from the time-bucket query's
+  `albumPersonIds`; see `withAnyAlbumPerson`.
+  */
+  albumPersonIds?: string[];
+  /**
   #1041: the REQUESTING user's own id, distinct from `userIds` (which also carries partner ids
   — timeline.service.ts pushes `getMyPartnerIds` into it). Used to attach the `hiddenScope`
   subtraction ONLY to the caller's own-id arm — never to `userIds`, which would remove a

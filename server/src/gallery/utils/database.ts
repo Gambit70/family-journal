@@ -78,6 +78,23 @@ export function withAnyTagId<O>(qb: SelectQueryBuilder<DB, 'asset', O>, tagIds: 
   );
 }
 
+/**
+Album people filter (album-people-plan-2026-12-16, Phase C): assets tagged with any of the given
+album people (`album_person.id` values; a memory carries several `asset_person` rows). A memory with
+no album-people tags never matches. `anyUuid` because the id list is one parameterised array.
+*/
+export function withAnyAlbumPerson<O>(qb: SelectQueryBuilder<DB, 'asset', O>, personIds: string[]) {
+  return qb.where((eb) =>
+    eb.exists(
+      eb
+        .selectFrom('asset_person')
+        .select('asset_person.personId')
+        .whereRef('asset_person.assetId', '=', 'asset.id')
+        .where('asset_person.personId', '=', anyUuid(uniqueTruthyIds(personIds))),
+    ),
+  );
+}
+
 /** A pet face: has a pet embedding, or is assigned to a pet person. Pet faces share
 sourceType 'machine-learning' with human faces, so this predicate is the ONLY way
 human-pipeline queries can avoid destroying pet data (F1–F4). */

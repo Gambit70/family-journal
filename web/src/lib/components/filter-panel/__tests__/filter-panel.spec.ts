@@ -522,7 +522,14 @@ describe('Section Selector', () => {
   function renderPanel(sections: FilterSection[] = [...allSections], filters?: ReturnType<typeof createFilterState>) {
     return render(FilterPanel, {
       props: {
-        config: { sections: [...sections], providers: {} },
+        // `albumPeople` renders only when its provider returns the album's people list (album-people
+        // Phase C), so give it one whenever the section list includes it — as album detail does.
+        config: {
+          sections: [...sections],
+          providers: sections.includes('albumPeople')
+            ? { albumPeople: async () => [{ id: 'album-person-1', name: 'Alex' }] }
+            : {},
+        },
         timeBuckets: sections.includes('timeline')
           ? [
               { timeBucket: '2023-06-01', count: 100 },

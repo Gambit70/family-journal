@@ -120,6 +120,14 @@
       result.push({ type: 'person', id: personId, icon: mdiAccount, label: name });
     }
 
+    // Album-people chips (album-people-plan-2026-12-16, Phase C) — the album's own people list.
+    // Names arrive through the same personNames map: the filter panel seeds it from the album's
+    // people provider (album person ids are distinct from face-person ids, so they cannot collide).
+    for (const personId of filters.albumPersonIds) {
+      const name = personNames?.get(personId) ?? personId;
+      result.push({ type: 'albumPerson', id: personId, icon: mdiAccount, label: name });
+    }
+
     // Location chip (city + state + country fold into ONE chip — getActiveFilterCount already
     // counts all three as a single filter, so all three must render — and clear — together)
     const locationParts = [filters.city, filters.state, filters.country].filter(Boolean);

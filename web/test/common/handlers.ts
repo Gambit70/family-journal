@@ -119,6 +119,9 @@ export const createHandlers = (data: MockData): Handlers => {
       const album = data.getAlbum(params.id);
       return album ? { json: album } : notFound;
     },
+    // Fork (album people, Phases A/C): the album's people list, read by the album page's filter
+    // panel to decide whether to render the "People" filter section. Empty unless a test seeds it.
+    getAlbumPeople: ({ params }) => (data.getAlbum(params.id) ? { json: [] } : notFound),
     updateAlbumInfo: ({ params, body }) => {
       const album = data.updateAlbum(params.id, body);
       return album ? { json: album } : notFound;

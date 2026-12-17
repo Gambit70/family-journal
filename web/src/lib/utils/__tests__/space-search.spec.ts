@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 const baseFilters: FilterState = {
   personIds: [],
+  albumPersonIds: [],
   tagIds: [],
   mediaType: 'all',
   sortOrder: 'desc',
@@ -392,6 +393,7 @@ describe('QUERY_MODE_FILTER_HANDLING', () => {
   it('records the two SmartSearchDto gaps and the derived date fields', () => {
     expect(QUERY_MODE_FILTER_HANDLING.description).toBe('unsupported');
     expect(QUERY_MODE_FILTER_HANDLING.originalFileName).toBe('unsupported');
+    expect(QUERY_MODE_FILTER_HANDLING.albumPersonIds).toBe('unsupported');
     expect(QUERY_MODE_FILTER_HANDLING.dateAfter).toBe('derived');
     expect(QUERY_MODE_FILTER_HANDLING.dateBefore).toBe('derived');
     expect(QUERY_MODE_FILTER_HANDLING.selectedYear).toBe('derived');

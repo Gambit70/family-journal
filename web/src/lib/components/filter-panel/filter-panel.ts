@@ -34,7 +34,17 @@ export function saveFilterCollapsed(collapsed: boolean): void {
 }
 
 export type FilterSection =
-  'timeline' | 'people' | 'location' | 'camera' | 'tags' | 'rating' | 'media' | 'favorites' | 'albums' | 'text';
+  | 'timeline'
+  | 'people'
+  | 'albumPeople'
+  | 'location'
+  | 'camera'
+  | 'tags'
+  | 'rating'
+  | 'media'
+  | 'favorites'
+  | 'albums'
+  | 'text';
 
 /**
 The canonical filter sections, in render order — the single source of truth every surface
@@ -42,11 +52,14 @@ derives its section list from (#802: the Map view had silently drifted to 9 of 1
 
 A surface may only drop a section when the server physically cannot honour it there, and the
 omission must be justified in `filter-section-parity.spec.ts`. Adding a section here makes it
-appear on every surface at once, which is the point.
+appear on every surface at once, which is the point. `albumPeople` (album-people-plan-2026-12-16,
+Phase C) is the documented exception: an album's people list exists only inside that album, so
+only the album detail surface renders it.
 */
 export const ALL_FILTER_SECTIONS: readonly FilterSection[] = [
   'timeline',
   'people',
+  'albumPeople',
   'location',
   'camera',
   'tags',
@@ -131,6 +144,11 @@ export interface FilterPanelConfig {
   providers?: {
     people?: (context?: FilterContext) => Promise<PersonOption[]>;
     allPeople?: () => Promise<PersonOption[]>;
+    /**
+    The album's own people list (album-people-plan-2026-12-16, Phase C). Album detail only: the list is
+    per-album, independent of the suggestion facets, and drives the `albumPeople` section.
+    */
+    albumPeople?: () => Promise<PersonOption[]>;
     locations?: (context?: FilterContext) => Promise<LocationOption[]>;
     cities?: (country: string, context?: FilterContext) => Promise<string[]>;
     cameras?: (context?: FilterContext) => Promise<CameraOption[]>;
@@ -175,6 +193,8 @@ export const mediaTypeToAssetType = (mediaType: FilterMediaType): AssetTypeEnum 
 
 export interface FilterState {
   personIds: string[];
+  /** Album-people tags (Phase C): ids from the album's own people list (`album_person.id`). */
+  albumPersonIds: string[];
   city?: string;
   country?: string;
   make?: string;
@@ -202,6 +222,7 @@ export interface FilterState {
 export function createFilterState(): FilterState {
   return {
     personIds: [],
+    albumPersonIds: [],
     tagIds: [],
     mediaType: 'all',
     sortOrder: 'desc',
@@ -214,6 +235,7 @@ export function getActiveFilterCount(state: FilterState): number {
 
   return (
     (state.personIds.length > 0 ? 1 : 0) +
+    (state.albumPersonIds.length > 0 ? 1 : 0) +
     (state.city || state.country || state.state ? 1 : 0) + // location counts once (city/state/country)
     (state.make || state.model ? 1 : 0) + // camera counts once; a model-only value (no make) still applies ?model=
     (state.lensModel ? 1 : 0) +
@@ -429,6 +451,7 @@ export function clearFilters(state: FilterState): FilterState {
   return {
     ...state,
     personIds: [],
+    albumPersonIds: [],
     city: undefined,
     country: undefined,
     make: undefined,

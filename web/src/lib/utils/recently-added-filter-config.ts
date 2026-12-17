@@ -76,7 +76,9 @@ export function buildRecentlyAddedFilterConfig(
     // renders as `<TextFilter>`, editing the description / originalFileName / ocr metadata
     // filters — those already round-trip through the URL and through
     // `buildRecentlyAddedTimelineOptions`, independent of the query/smart-search path below.
-    sections: [...ALL_FILTER_SECTIONS],
+    // No `albumPeople` here: an album's people list exists only inside that album (album-people-plan-2026-12-16,
+    // Phase C). The exclusion is recorded in filter-section-parity.spec.ts.
+    sections: ALL_FILTER_SECTIONS.filter((section) => section !== 'albumPeople'),
     suggestionsProvider: async (filters) => {
       const context = activeSearch();
       if (!context) {

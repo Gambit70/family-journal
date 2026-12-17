@@ -5,6 +5,7 @@
   import { t } from 'svelte-i18n';
   import { SvelteSet } from 'svelte/reactivity';
   import { browser } from '$app/env';
+  import AlbumPeopleFilter from './album-people-filter.svelte';
   import AlbumsFilter from './albums-filter.svelte';
   import CameraFilter from './camera-filter.svelte';
   import FavoritesFilter from './favorites-filter.svelte';
@@ -79,6 +80,9 @@
 
   // Fetched data for filter sections
   let people = $state<PersonOption[]>([]);
+  // Album people (album-people-plan-2026-12-16, Phase C): the album's own people list, from the
+  // `providers.albumPeople` hook (album detail only).
+  let albumPeople = $state<PersonOption[]>([]);
   let hasUnnamedPeople = $state(false);
   let countries = $state<string[]>([]);
   let cameraMakes = $state<string[]>([]);
@@ -121,6 +125,7 @@
     // Track all filter fields — reading them registers as dependencies
     const current: FilterState = {
       personIds: filters.personIds,
+      albumPersonIds: filters.albumPersonIds,
       city: filters.city,
       country: filters.country,
       // Tracked so clearing a state re-fetches: the suggestion lists describe the filtered set, and
@@ -382,6 +387,7 @@
   let sectionTitles = $derived<Record<string, string>>({
     timeline: $t('timeline'),
     people: $t('people'),
+    albumPeople: $t('people'),
     location: $t('location'),
     camera: $t('camera'),
     tags: $t('tags'),
@@ -569,6 +575,30 @@
     }
   });
 
+  // Album people (album-people-plan-2026-12-16, Phase C): the album's own people list. It is
+  // independent of the suggestion facets (which know nothing about album people) and of the
+  // suggestionsProvider gate above — album detail has BOTH a suggestionsProvider and this provider.
+  // Seeding personNames gives the active-filter chip its label (album person ids are distinct from
+  // face-person ids, so the shared map cannot collide).
+  $effect(() => {
+    if (providers.albumPeople && config.sections.includes('albumPeople')) {
+      void providers
+        .albumPeople()
+        .then((result) => {
+          albumPeople = result;
+          if (personNames) {
+            for (const person of result) {
+              personNames.set(person.id, person.name);
+            }
+          }
+        })
+        .catch((error: unknown) => {
+          // A failed fetch leaves the section hidden (its list stays empty) rather than breaking the panel.
+          console.error('Failed to fetch album people:', error);
+        });
+    }
+  });
+
   $effect(() => {
     if (config.suggestionsProvider) {
       return;
@@ -609,6 +639,10 @@
 
   function handlePeopleChange(ids: string[]) {
     updateFilters({ ...filters, personIds: ids });
+  }
+
+  function handleAlbumPeopleChange(ids: string[]) {
+    updateFilters({ ...filters, albumPersonIds: ids });
   }
 
   // city / state / country are ONE filter and one chip, so a change to any of them REPLACES the
@@ -662,6 +696,9 @@
     switch (section) {
       case 'people': {
         return filters.personIds.length > 0;
+      }
+      case 'albumPeople': {
+        return filters.albumPersonIds.length > 0;
       }
       case 'location': {
         // `state` counts: it is part of the same one-filter group, and without it a state-only
@@ -723,7 +760,14 @@
     ),
   );
 
-  let renderableSections = $derived(config.sections.filter((section) => availability.get(section) !== 'unavailable'));
+  // Album people (album-people-plan-2026-12-16, Phase C) is the one section whose options come from a
+  // provider rather than the suggestion facets: it is renderable exactly when the album's people list
+  // loaded non-empty (an album with no people list has nothing to pick).
+  let renderableSections = $derived(
+    config.sections.filter((section) =>
+      section === 'albumPeople' ? albumPeople.length > 0 : availability.get(section) !== 'unavailable',
+    ),
+  );
 </script>
 
 {#if hidden}
@@ -849,6 +893,12 @@
                     selectedNames={personNames}
                     onSelectionChange={handlePeopleChange}
                     emptyText={hasUnnamedPeople ? $t('filter_name_people_hint') : undefined}
+                  />
+                {:else if section === 'albumPeople'}
+                  <AlbumPeopleFilter
+                    people={albumPeople}
+                    selectedIds={filters.albumPersonIds}
+                    onSelectionChange={handleAlbumPeopleChange}
                   />
                 {:else if section === 'location'}
                   <LocationFilter

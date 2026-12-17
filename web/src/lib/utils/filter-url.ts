@@ -29,6 +29,7 @@ function clampTextFilterParam(value: string | undefined): string | undefined {
 
 export const FILTER_URL_PARAMS = [
   'people',
+  'albumPeople',
   'tags',
   'city',
   'state',
@@ -55,6 +56,7 @@ export type DecodedFilterState = Partial<
   Pick<
     FilterState,
     | 'personIds'
+    | 'albumPersonIds'
     | 'tagIds'
     | 'city'
     | 'state'
@@ -95,6 +97,9 @@ export function encodeFilterParams(params: URLSearchParams, filters: FilterState
 
   if (filters.personIds.length > 0) {
     params.set('people', filters.personIds.join(','));
+  }
+  if (filters.albumPersonIds.length > 0) {
+    params.set('albumPeople', filters.albumPersonIds.join(','));
   }
   if (filters.tagIds.length > 0) {
     params.set('tags', filters.tagIds.join(','));
@@ -161,6 +166,10 @@ export function decodeFilterParams(url: URL): DecodedFilterState {
   const tags = splitListParam(url.searchParams.get('tags'));
   if (people.length > 0) {
     result.personIds = people;
+  }
+  const albumPeople = splitListParam(url.searchParams.get('albumPeople'));
+  if (albumPeople.length > 0) {
+    result.albumPersonIds = albumPeople;
   }
   if (tags.length > 0) {
     result.tagIds = tags;

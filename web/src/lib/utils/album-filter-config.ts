@@ -6,7 +6,7 @@ import {
   type FilterState,
 } from '#lib/components/filter-panel/filter-panel.ts';
 import { getPhotosPersonFilterId, getPhotosPersonFilterThumbnailUrl } from '#lib/utils/photos-filter-options.ts';
-import { SearchSuggestionType, getFilterSuggestions, getSearchSuggestions } from '@immich/sdk';
+import { SearchSuggestionType, getAlbumPeople, getFilterSuggestions, getSearchSuggestions } from '@immich/sdk';
 
 /**
 Album *detail* is scoped to a single album, and gallery/utils/time-bucket-filter.ts guards both `isInAlbum` and
@@ -20,8 +20,12 @@ const albumDetailSections = ALL_FILTER_SECTIONS.filter((section) => section !== 
 The asset *picker* is not album-scoped server-side — `timelineAlbumId` is stripped from the
 request before it leaves the timeline manager — so the album-membership filters do work here,
 and "not in any album" is the natural way to find un-filed photos to add.
+
+`albumPeople` is dropped here for the same class of reason: the picker browses the caller's
+library/space, not an album, so it has no album people list to offer (album-people-plan-2026-12-16,
+Phase C; the exclusion is recorded in filter-section-parity.spec.ts).
 */
-const albumPickerSections = ALL_FILTER_SECTIONS;
+const albumPickerSections = ALL_FILTER_SECTIONS.filter((section) => section !== 'albumPeople');
 
 function mapSuggestions(response: Awaited<ReturnType<typeof getFilterSuggestions>>) {
   return {
@@ -73,6 +77,10 @@ export function buildAlbumDetailFilterConfig(albumId: string): FilterPanelConfig
     // album scope.
     baselineProvider: async () => mapSuggestions(await getFilterSuggestions({ albumId })),
     providers: {
+      // The album's own people list (album-people-plan-2026-12-16, Phase C): the `albumPeople` section's
+      // options. Fetched from the album-people endpoint — the suggestion facets know nothing about them.
+      albumPeople: async () =>
+        (await getAlbumPeople({ id: albumId })).map((person) => ({ id: person.id, name: person.name })),
       cities: (country, context) =>
         getSearchSuggestions({ $type: SearchSuggestionType.City, albumId, country, ...context }),
       cameraModels: (make, context) =>

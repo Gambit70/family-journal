@@ -1,12 +1,13 @@
 import { createFilterState } from '#lib/components/filter-panel/filter-panel.ts';
 import { buildAlbumAssetPickerFilterConfig, buildAlbumDetailFilterConfig } from '#lib/utils/album-filter-config.ts';
-import { AssetTypeEnum, Type, getFilterSuggestions, getSearchSuggestions } from '@immich/sdk';
+import { AssetTypeEnum, Type, getAlbumPeople, getFilterSuggestions, getSearchSuggestions } from '@immich/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@immich/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@immich/sdk')>();
   return {
     ...actual,
+    getAlbumPeople: vi.fn().mockResolvedValue([{ id: 'ap-1', name: 'Alex' }]),
     getFilterSuggestions: vi.fn().mockResolvedValue({
       countries: ['Germany'],
       cameraMakes: ['Sony'],
@@ -35,6 +36,7 @@ describe('buildAlbumDetailFilterConfig', () => {
     expect(config.sections).toEqual([
       'timeline',
       'people',
+      'albumPeople',
       'location',
       'camera',
       'tags',
@@ -43,6 +45,13 @@ describe('buildAlbumDetailFilterConfig', () => {
       'favorites',
       'text',
     ]);
+  });
+
+  it('offers the album people as the album-people filter options', async () => {
+    const config = buildAlbumDetailFilterConfig('album-1');
+
+    await expect(config.providers!.albumPeople!()).resolves.toEqual([{ id: 'ap-1', name: 'Alex' }]);
+    expect(getAlbumPeople).toHaveBeenCalledWith({ id: 'album-1' });
   });
 
   it('passes albumId to filter suggestions, maps suggestions, and scopes dependent providers', async () => {

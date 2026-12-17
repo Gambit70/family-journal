@@ -26,6 +26,9 @@ export function handleRemoveFilter(filters: FilterState, type: string, id?: stri
     case 'person': {
       return { ...filters, personIds: filters.personIds.filter((p) => p !== id) };
     }
+    case 'albumPerson': {
+      return { ...filters, albumPersonIds: filters.albumPersonIds.filter((p) => p !== id) };
+    }
     case 'location': {
       return { ...filters, city: undefined, state: undefined, country: undefined };
     }

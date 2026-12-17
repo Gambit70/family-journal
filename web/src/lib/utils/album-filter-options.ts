@@ -10,6 +10,12 @@ function applyCommonFilterFields(base: Record<string, unknown>, filters: FilterS
   if (filters.personIds.length > 0) {
     base.personIds = filters.personIds;
   }
+  // Album people filter (album-people-plan-2026-12-16, Phase C): the album's own people list. Only the
+  // album detail surface renders the section, but the picker shares this builder — forwarding it is
+  // harmless there (the ids simply belong to no list the picker offers).
+  if (filters.albumPersonIds.length > 0) {
+    base.albumPersonIds = filters.albumPersonIds;
+  }
   if (filters.city) {
     base.city = filters.city;
   }

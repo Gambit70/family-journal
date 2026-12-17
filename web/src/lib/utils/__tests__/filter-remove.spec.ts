@@ -9,6 +9,12 @@ describe('handleRemoveFilter', () => {
     expect(result.lensModel).toBeUndefined();
   });
 
+  it('removes one album-person chip by id and keeps the rest', () => {
+    const filters = { ...createFilterState(), albumPersonIds: ['p1', 'p2'] };
+    const result = handleRemoveFilter(filters, 'albumPerson', 'p1');
+    expect(result.albumPersonIds).toEqual(['p2']);
+  });
+
   it('clears albumId for the album chip', () => {
     const filters = { ...createFilterState(), albumId: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa' };
     const result = handleRemoveFilter(filters, 'album');

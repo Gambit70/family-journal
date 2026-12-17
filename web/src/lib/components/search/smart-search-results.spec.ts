@@ -17,6 +17,7 @@ vi.mock('@immich/sdk', async (importOriginal) => {
 
 const baseFilters: FilterState = {
   personIds: [],
+  albumPersonIds: [],
   tagIds: [],
   mediaType: 'all',
   sortOrder: 'relevance',

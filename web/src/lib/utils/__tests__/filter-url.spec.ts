@@ -13,6 +13,7 @@ describe('filter-url codec', () => {
     const filters: FilterState = {
       ...createFilterState(),
       personIds: ['person:p1', 'space-person:p2'],
+      albumPersonIds: ['01a28595-44e9-740f-88cb-dc4e6561b413'],
       tagIds: ['t1', 't2'],
       city: 'Berlin',
       state: 'State of Berlin',
@@ -36,6 +37,7 @@ describe('filter-url codec', () => {
 
     expect(decoded).toMatchObject({
       personIds: ['person:p1', 'space-person:p2'],
+      albumPersonIds: ['01a28595-44e9-740f-88cb-dc4e6561b413'],
       tagIds: ['t1', 't2'],
       city: 'Berlin',
       state: 'State of Berlin',

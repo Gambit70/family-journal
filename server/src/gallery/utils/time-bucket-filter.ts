@@ -1,6 +1,7 @@
 import { Expression, ExpressionBuilder, SelectQueryBuilder, SqlBool, sql } from 'kysely';
 import { AssetStatus, TimeBucketSize } from 'src/enum.js';
 import { withAlbumStackCollapse } from 'src/gallery/utils/album-stack-collapse.js';
+import { withAnyAlbumPerson } from 'src/gallery/utils/database.js';
 import { withOwnArchiveOnly } from 'src/gallery/utils/favorites-scope.js';
 import { withLibraryView } from 'src/gallery/utils/library-view.js';
 import { getBoundingCircle, withBoundingBox, type TimeBucketOptions } from 'src/repositories/asset.repository.js';
@@ -197,6 +198,8 @@ export function withTimeBucketAssetFilters<O>(
         ),
       )
       .$if(!!options.personIds?.length, (qb) => hasPeople(qb, options.personIds!))
+      // Album people (album-people-plan-2026-12-16, Phase C): any-of the album's own people list.
+      .$if(!!options.albumPersonIds?.length, (qb) => withAnyAlbumPerson(qb, options.albumPersonIds!))
       .$if(!!options.spacePersonIds?.length, (qb) =>
         hasSpacePeople(qb, options.spacePersonIds!).where((eb) =>
           // The space-person face narrowing must ALSO carry the independent visibility gate:

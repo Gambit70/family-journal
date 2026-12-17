@@ -40,36 +40,59 @@ const DOCUMENTED_EXCLUSIONS: Record<string, { sections: FilterSection[]; reason:
     // tautology and isNotInAlbum an always-empty set — rendering them would be a dead control.
     reason: 'server drops isInAlbum/isNotInAlbum when scoped to one album',
   },
+  // album-people-plan-2026-12-16, Phase C: an album's people list belongs to that album. A surface
+  // with no album has no such list to offer — there is nothing to populate the section with.
+  map: {
+    sections: ['albumPeople'],
+    reason: 'album people are per-album; the map (and the Photos / Spaces surfaces that share its config) has no album people list',
+  },
+  'album asset picker': {
+    sections: ['albumPeople'],
+    reason: "the picker browses the caller's library/space, not an album, so it has no album people list",
+  },
+  'recently added': {
+    sections: ['albumPeople'],
+    reason: 'Recently Added is not album-scoped; it has no album people list',
+  },
+};
+
+/** The exact section list a surface is expected to offer: the canonical list minus its documented exclusions. */
+const expectedSections = (surface: string) => {
+  const excluded = new Set(DOCUMENTED_EXCLUSIONS[surface]?.sections ?? []);
+  return ALL_FILTER_SECTIONS.filter((section) => !excluded.has(section));
 };
 
 describe('filter section parity (#802)', () => {
   it('exposes every section on the map view', () => {
-    expect(buildMapFilterConfig().sections).toEqual([...ALL_FILTER_SECTIONS]);
+    expect(buildMapFilterConfig().sections).toEqual(expectedSections('map'));
   });
 
   it('exposes every section on the map view when scoped to a space', () => {
-    expect(buildMapFilterConfig('space-1').sections).toEqual([...ALL_FILTER_SECTIONS]);
+    expect(buildMapFilterConfig('space-1').sections).toEqual(expectedSections('map'));
   });
 
   it('exposes every section on the album asset picker', () => {
     // The picker is NOT album-scoped server-side: `timelineAlbumId` is stripped from the request
     // (lib/gallery/timeline/request-options.ts), so isInAlbum/isNotInAlbum work here and are
     // in fact the most useful way to find un-filed photos to add.
-    expect(buildAlbumAssetPickerFilterConfig().sections).toEqual([...ALL_FILTER_SECTIONS]);
+    expect(buildAlbumAssetPickerFilterConfig().sections).toEqual(expectedSections('album asset picker'));
   });
 
   it('exposes every section on the Recently Added view', () => {
     // Recently Added (#805) landed after this guard was written; it is own+partner scoped but
     // otherwise unrestricted, so it carries the full list like Photos does.
-    expect(buildRecentlyAddedFilterConfig().sections).toEqual([...ALL_FILTER_SECTIONS]);
+    expect(buildRecentlyAddedFilterConfig().sections).toEqual(expectedSections('recently added'));
   });
 
   it('exposes every section except the documented exclusion on album detail', () => {
-    const excluded = new Set(DOCUMENTED_EXCLUSIONS['album detail'].sections);
+    expect(buildAlbumDetailFilterConfig('album-1').sections).toEqual(expectedSections('album detail'));
+  });
 
-    expect(buildAlbumDetailFilterConfig('album-1').sections).toEqual(
-      ALL_FILTER_SECTIONS.filter((section) => !excluded.has(section)),
-    );
+  it('renders the album people section on album detail only', () => {
+    expect(buildAlbumDetailFilterConfig('album-1').sections).toContain('albumPeople');
+    expect(buildMapFilterConfig().sections).not.toContain('albumPeople');
+    expect(buildAlbumAssetPickerFilterConfig().sections).not.toContain('albumPeople');
+    expect(buildRecentlyAddedFilterConfig().sections).not.toContain('albumPeople');
   });
 
   it('includes the text section on every surface that is not documented as excluding it', () => {

@@ -66,6 +66,10 @@ export const QUERY_MODE_FILTER_HANDLING = {
   // plumbing. Until then a description / filename chip does not narrow query-mode results.
   description: 'unsupported',
   originalFileName: 'unsupported',
+  // album-people-plan-2026-12-16, Phase C: the album people filter is browse-only for now —
+  // SmartSearchDto has no album-people field, so a typed search ignores the chip. Recorded here so
+  // the compile-time guard stays honest; carrying it into query mode is a follow-up.
+  albumPersonIds: 'unsupported',
   dateAfter: 'derived',
   dateBefore: 'derived',
   selectedYear: 'derived',
