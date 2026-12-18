@@ -20,11 +20,11 @@ export const invalidateAlbumPeople = (albumId: string) =>
   Promise.all([queryClient.invalidateQueries({ queryKey: albumPeopleQueryKey(albumId) }), invalidateAlbum(albumId)]);
 
 /**
-Re-read an asset after its album-people tags changed and push it into the open viewer. `AssetUpdate` is
-how the asset viewer, the cached asset and the detail panel learn about a change (the same route
-`refreshAssetPeople` takes after a space face edit).
+Re-read an asset after it changed (its album-people tags, or its caption) and push it into the open
+viewer. `AssetUpdate` is how the asset viewer, the cached asset and the detail panel learn about a
+change (the same route `refreshAssetPeople` takes after a space face edit).
 */
-export const refreshMemoryPeople = async (assetId: string): Promise<void> => {
+export const refreshMemory = async (assetId: string): Promise<void> => {
   const refreshed = await getAssetInfo({ id: assetId });
   eventManager.emit('AssetUpdate', refreshed);
 };
@@ -32,6 +32,6 @@ export const refreshMemoryPeople = async (assetId: string): Promise<void> => {
 /** Replace a memory's tags and refresh the open viewer with the result. */
 export const saveMemoryPeople = async (assetId: string, personIds: string[]): Promise<AlbumPersonResponseDto[]> => {
   const people = await setAssetPeople({ id: assetId, setAssetPeopleDto: { personIds } });
-  await refreshMemoryPeople(assetId);
+  await refreshMemory(assetId);
   return people;
 };

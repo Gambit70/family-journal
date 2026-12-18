@@ -2,8 +2,8 @@
   import { shortcut } from '#lib/actions/shortcut.ts';
   import { applyContextualFilter } from '#lib/utils/filter-target.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
-  import { updateAsset, type AssetResponseDto } from '@immich/sdk';
-  import { IconButton, Textarea, toastManager } from '@immich/ui';
+  import { AssetTypeEnum, updateAsset, type AssetResponseDto } from '@immich/sdk';
+  import { IconButton, Text, Textarea, toastManager } from '@immich/ui';
   import { mdiFilterOutline } from '@mdi/js';
   import { t } from 'svelte-i18n';
   import { fromAction } from 'svelte/attachments';
@@ -32,6 +32,12 @@
   first, so an edit the user just typed is saved by the very same interaction that filters by it.
   */
   let filterableDescription = $derived(description.trim());
+
+  // Gallery fork (album-people-plan-2026-12-16, Phase E): the one text field is the memory's
+  // CAPTION. A note keeps its body in the same field, so it keeps the Note wording instead.
+  const isNote = $derived(asset.type === AssetTypeEnum.Note);
+  const captionLabel = $derived($t(isNote ? 'note_card_label' : 'caption'));
+  const captionPlaceholder = $derived($t(isNote ? 'album_note_placeholder' : 'add_a_caption'));
 
   const handleFocusOut = async () => {
     const currentDescription = asset.exifInfo?.description ?? '';
@@ -62,28 +68,34 @@
 {/snippet}
 
 {#if isOwner}
-  <section class="mt-10 flex items-end gap-1 px-4">
-    <div class="min-w-0 flex-1">
-      <Textarea
-        bind:value={description}
-        class="max-h-40 resize-none border-b border-gray-500 bg-transparent ps-0 ring-0 outline-none focus:border-b-2 focus:border-immich-primary focus:ring-0 dark:bg-transparent dark:focus:border-immich-dark-primary"
-        rows={1}
-        grow
-        shape="rectangle"
-        onfocusout={handleFocusOut}
-        placeholder={$t('add_a_description')}
-        data-testid="autogrow-textarea"
-        {@attach fromAction(shortcut, () => ({
-          shortcut: { key: 'Enter', ctrl: true },
-          onShortcut: (e) => e.currentTarget.blur(),
-        }))}
-      />
+  <section class="mt-10 px-4">
+    <Text size="small" color="muted" class="mb-1 block" data-testid="detail-caption-label">{captionLabel}</Text>
+    <div class="flex items-end gap-1">
+      <div class="min-w-0 flex-1">
+        <Textarea
+          bind:value={description}
+          class="max-h-40 resize-none border-b border-gray-500 bg-transparent ps-0 ring-0 outline-none focus:border-b-2 focus:border-immich-primary focus:ring-0 dark:bg-transparent dark:focus:border-immich-dark-primary"
+          rows={1}
+          grow
+          shape="rectangle"
+          onfocusout={handleFocusOut}
+          placeholder={captionPlaceholder}
+          data-testid="autogrow-textarea"
+          {@attach fromAction(shortcut, () => ({
+            shortcut: { key: 'Enter', ctrl: true },
+            onShortcut: (e) => e.currentTarget.blur(),
+          }))}
+        />
+      </div>
+      {@render filterButton()}
     </div>
-    {@render filterButton()}
   </section>
 {:else if description}
-  <section class="mt-6 flex items-start gap-1 px-4">
-    <p class="w-full text-base wrap-break-word whitespace-pre-line text-black dark:text-white">{description}</p>
-    {@render filterButton()}
+  <section class="mt-6 px-4">
+    <Text size="small" color="muted" class="mb-1 block" data-testid="detail-caption-label">{captionLabel}</Text>
+    <div class="flex items-start gap-1">
+      <p class="w-full text-base wrap-break-word whitespace-pre-line text-black dark:text-white">{description}</p>
+      {@render filterButton()}
+    </div>
   </section>
 {/if}

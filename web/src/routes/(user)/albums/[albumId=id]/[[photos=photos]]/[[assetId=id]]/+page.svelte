@@ -101,9 +101,10 @@
   const config = $derived(queries.config.data);
   const album = $derived(queries.album.data);
 
-  // A day opened from the calendar carries `calendar=YYYY-MM`: closing the viewer returns to that month
-  // instead of the day list.
-  const viewerCloseRoute = $derived.by(() => {
+  // A day opened from the calendar carries `calendar=YYYY-MM`: BOTH backs (the viewer's and this
+  // page's own) return to that month instead of the day list / the albums list, and the album
+  // header is hidden so the album's description cannot read as a caption on the day (Phase E).
+  const calendarReturnRoute = $derived.by(() => {
     const month = parseMonthParam(page.url.searchParams.get('calendar'));
     return month && album ? Route.albumCalendar({ id: album.id, month: monthKey(month) }) : undefined;
   });
@@ -396,12 +397,13 @@
         {onSelect}
         onEscape={handleEscape}
         withStacked={true}
-        closeViewerTo={viewerCloseRoute}
+        closeViewerTo={calendarReturnRoute}
         {...filtered.timelineProps}
       >
         {#if viewMode !== AlbumPageViewMode.SELECT_ASSETS}
-          {#if viewMode !== AlbumPageViewMode.SELECT_THUMBNAIL}
-            <!-- ALBUM TITLE -->
+          {#if viewMode !== AlbumPageViewMode.SELECT_THUMBNAIL && !calendarReturnRoute}
+            <!-- ALBUM TITLE (hidden on a calendar day — Phase E: the album description must not read
+                 as that day's caption) -->
             <section class="pt-8 md:pt-24">
               <AlbumTitle id={album.id} albumName={album.albumName} {isEditor} />
 
@@ -548,7 +550,7 @@
       </AssetSelectControlBar>
     {:else}
       {#if viewMode === AlbumPageViewMode.VIEW}
-        <ControlAppBar backIcon={mdiArrowLeft} onClose={() => goto(Route.albums())}>
+        <ControlAppBar backIcon={mdiArrowLeft} onClose={() => goto(calendarReturnRoute ?? Route.albums())}>
           {#snippet trailing()}
             <ActionButton action={Cast} />
 

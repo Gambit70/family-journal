@@ -940,4 +940,50 @@ describe('album detail filter panel route', () => {
       await expect.element(page.getByTestId('smart-search-results')).toHaveAttribute('data-total', '');
     });
   });
+
+  // Phase E (album-people-plan-2026-12-16): a day opened from the calendar carries `calendar=YYYY-MM`.
+  // Both backs return to that month, and the album header (title, description, Calendar link) is
+  // hidden so the album's own description cannot read as a caption on the day.
+  describe('calendar day (Phase E)', () => {
+    const dayUrl = 'https://gallery.test/albums/album-1?from=2026-12-11&to=2026-12-11&calendar=2026-12';
+
+    it('returns to the calendar from the album back arrow when the calendar marker is present', async () => {
+      mockPage.url = new URL(dayUrl);
+      await renderPage(factory.album({ id: 'album-1', assetCount: 2 }));
+      await expect.element(page.getByTestId('timeline-options')).toBeInTheDocument();
+
+      gotoMock.mockClear();
+      await userEvent.click(page.getByLabelText('Close'));
+
+      expect(gotoMock).toHaveBeenCalledWith('/albums/album-1/calendar?month=2026-12');
+    });
+
+    it('goes to the albums list from the album back arrow without the calendar marker', async () => {
+      await renderPage(factory.album({ id: 'album-1', assetCount: 2 }));
+      await expect.element(page.getByTestId('timeline-options')).toBeInTheDocument();
+
+      gotoMock.mockClear();
+      await userEvent.click(page.getByLabelText('Close'));
+
+      expect(gotoMock).toHaveBeenCalledWith('/albums');
+    });
+
+    it('hides the album header on a calendar day', async () => {
+      mockPage.url = new URL(dayUrl);
+      await renderPage(factory.album({ id: 'album-1', assetCount: 2, description: 'Gemma got a treat' }));
+      await expect.element(page.getByTestId('timeline-options')).toBeInTheDocument();
+
+      expect(page.getByRole('link', { name: 'album_calendar' }).elements()).toHaveLength(0);
+      expect(page.getByTestId('autogrow-textarea').elements()).toHaveLength(0);
+      expect(page.getByText('Gemma got a treat').elements()).toHaveLength(0);
+    });
+
+    it('shows the album header on the ordinary album timeline', async () => {
+      await renderPage(factory.album({ id: 'album-1', assetCount: 2, description: 'Gemma got a treat' }));
+      await expect.element(page.getByTestId('timeline-options')).toBeInTheDocument();
+
+      await expect.element(page.getByRole('link', { name: 'album_calendar' })).toBeInTheDocument();
+      expect(page.getByTestId('autogrow-textarea').elements()).toHaveLength(1);
+    });
+  });
 });

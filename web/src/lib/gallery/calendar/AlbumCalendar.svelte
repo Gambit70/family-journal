@@ -24,6 +24,7 @@
   import {
     AssetMediaSize,
     TimeBucketSize,
+    getTimeBucket,
     getTimeBucketCovers,
     getTimeBuckets,
     type TimeBucketCoverResponseDto,
@@ -119,17 +120,36 @@
     pickerOpen = false;
   };
 
-  const openDay = (key: string) => {
+  // A one-memory day needs no day list: it opens its memory's viewer directly. The cover normally
+  // carries that memory's id, but covers are a second request — Phase E: ask the day's own bucket
+  // for its single memory instead of waiting for the covers, so a tap right after an upload still
+  // opens the memory rather than the day list.
+  const singleMemoryOfDay = async (key: string): Promise<string | undefined> => {
+    try {
+      const bucket = await getTimeBucket({
+        ...authManager.params,
+        albumId,
+        bucketSize: TimeBucketSize.Day,
+        timeBucket: key,
+      });
+      return bucket.id.length === 1 ? bucket.id[0] : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const openDay = async (key: string) => {
     // The `month` half of the day key marks the day view as calendar-origin: closing a viewer returns
     // to that month rather than the day list.
     const month = key.slice(0, 7);
-    const assetId = coverByDay[key]?.representativeAssetId;
-    // A day holding one memory needs no day list: open its viewer over the same day filter.
-    if ((countByDay[key] ?? 0) === 1 && assetId) {
-      void goto(Route.albumDayAsset({ id: albumId, day: key, assetId, month }));
-      return;
+    if ((countByDay[key] ?? 0) === 1) {
+      const assetId = coverByDay[key]?.representativeAssetId ?? (await singleMemoryOfDay(key));
+      if (assetId) {
+        await goto(Route.albumDayAsset({ id: albumId, day: key, assetId, month }));
+        return;
+      }
     }
-    void goto(Route.albumDay({ id: albumId, day: key, month }));
+    await goto(Route.albumDay({ id: albumId, day: key, month }));
   };
 </script>
 
@@ -148,7 +168,7 @@
     data-has-memories={hasMemories ? 'true' : undefined}
     aria-label={$t('album_calendar_day_label', { values: { date: cell.key, count } })}
     disabled={!hasMemories}
-    onclick={() => openDay(cell.key)}
+    onclick={() => void openDay(cell.key)}
   >
     {#if cover?.representativeAssetId}
       {#if cover.representativeIsNote}

@@ -2,7 +2,7 @@ import {
   albumPeopleQueryKey,
   getAlbumPeopleQuery,
   invalidateAlbumPeople,
-  refreshMemoryPeople,
+  refreshMemory,
   saveMemoryPeople,
 } from '#lib/gallery/album-people/album-people.ts';
 import { eventManager } from '#lib/managers/event-manager.svelte.ts';
@@ -64,7 +64,7 @@ describe('album people helpers', () => {
   it('re-reads the asset when refreshing the tags', async () => {
     sdkMock.getAssetInfo.mockResolvedValueOnce({ id: assetId, taggedPeople: [] } as never);
 
-    await refreshMemoryPeople(assetId);
+    await refreshMemory(assetId);
 
     expect(eventManager.emit).toHaveBeenCalledWith('AssetUpdate', { id: assetId, taggedPeople: [] });
   });
