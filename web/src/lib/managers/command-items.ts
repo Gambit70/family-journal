@@ -27,7 +27,6 @@ import { handleDeleteAlbum, handleDownloadAlbum } from '#lib/services/album.serv
 import { asQueueItem } from '#lib/services/queue.service.ts';
 import { clearEntries } from '#lib/stores/cmdk-recent.ts';
 import { createAlbumAndRedirect } from '#lib/utils/album-utils.ts';
-import { openFileUploadDialog } from '#lib/utils/file-uploader.ts';
 import { handleError } from '#lib/utils/handle-error.ts';
 import {
   QueueCommand,
@@ -49,7 +48,6 @@ import {
   mdiArchiveArrowDownOutline,
   mdiBrain,
   mdiBroom,
-  mdiCloudUploadOutline,
   mdiDeleteOutline,
   mdiDownload,
   mdiExitRun,
@@ -138,13 +136,6 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
     descriptionKey: 'cmdk_cmd_theme_description',
     icon: mdiThemeLightDark,
     handler: () => themeManager.toggle(),
-  },
-  {
-    id: 'cmd:upload',
-    labelKey: 'upload',
-    descriptionKey: 'cmdk_cmd_upload_description',
-    icon: mdiCloudUploadOutline,
-    handler: () => openFileUploadDialog(),
   },
   {
     id: 'cmd:new_album',

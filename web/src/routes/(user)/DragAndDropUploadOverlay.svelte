@@ -11,12 +11,16 @@
 
   let albumId = $derived(isAlbumsRoute(page.route?.id) ? page.params.albumId : undefined);
   let isInLockedFolder = $derived(isLockedFolderRoute(page.route.id));
+  // Fork (album-people-plan-2026-12-16, Phase D): uploads always land in an album (or the locked
+  // folder, or a shared link's own upload) — a plain library drop from the browser is gone with the
+  // rest of the library-only upload. Dropping files elsewhere does nothing and shows no overlay.
+  const canUpload = $derived(authManager.isSharedLink || !!albumId || isInLockedFolder);
 
   let dragStartTarget: EventTarget | null = $state(null);
   let isInternalDrag = false;
 
   const onDragEnter = (e: DragEvent) => {
-    if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
+    if (canUpload && e.dataTransfer && e.dataTransfer.types.includes('Files')) {
       dragStartTarget = e.target;
     }
   };
@@ -127,7 +131,7 @@
     const filesArray: File[] = Array.from<File>(files);
     if (authManager.isSharedLink) {
       dragAndDropFilesStore.set({ isDragging: true, files: filesArray });
-    } else {
+    } else if (albumId || isInLockedFolder) {
       await fileUploadHandler({ files: filesArray, albumId, isLockedAssets: isInLockedFolder });
     }
   };

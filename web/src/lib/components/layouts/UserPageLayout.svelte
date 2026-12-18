@@ -5,12 +5,14 @@
 <script lang="ts">
   import NavigationBar from '#lib/components/shared-components/navigation-bar/NavigationBar.svelte';
   import UserSidebar from '#lib/components/shared-components/side-bar/UserSidebar.svelte';
+  import AlbumAddNavButton from '#lib/gallery/album-add/AlbumAddNavButton.svelte';
   import { sidebarModeStore } from '#lib/stores/sidebar-mode.svelte.ts';
   import type { HeaderButtonActionItem } from '#lib/types.ts';
-  import { openFileUploadDialog } from '#lib/utils/file-uploader.ts';
+  import { isAlbumsRoute } from '#lib/utils/navigation.ts';
   import { Button, ContextMenuButton, HStack, isMenuItemType, type MenuItemType } from '@immich/ui';
   import type { Snippet } from 'svelte';
   import { t } from 'svelte-i18n';
+  import { page } from '$app/state';
 
   interface Props {
     hideNavbar?: boolean;
@@ -49,6 +51,12 @@
   let hasHeaderRow = $derived(!!(title || buttons));
   let hasTitleClass = $derived(hasHeaderRow ? 'top-16 h-[calc(100%-(--spacing(16)))]' : 'top-0 h-full');
 
+  // Fork (album-people-plan-2026-12-16, Phase D): uploads always land in an album, so the nav's
+  // Upload button becomes the album "Add" menu on an album page (calendar) and is removed on every
+  // other page — the web has no library-only upload. The album timeline page has its own control bar
+  // (no nav bar) and carries the same menu there (AlbumAddMenu).
+  const albumId = $derived(isAlbumsRoute(page.route?.id) ? page.params.albumId : undefined);
+
   // /tags and /folders supply a tree explorer wrapping upstream Sidebar.svelte, which is
   // always 16rem above 850px. Collapsing their grid column to the rail width would clip it,
   // and a tag tree has no meaningful icon-only form, so those pages opt out of the rail.
@@ -66,7 +74,13 @@
 
 <header>
   {#if !hideNavbar}
-    <NavigationBar onUploadClick={() => openFileUploadDialog()} railAware={!sidebar} />
+    <NavigationBar railAware={!sidebar}>
+      {#snippet upload()}
+        {#if albumId}
+          <AlbumAddNavButton {albumId} />
+        {/if}
+      {/snippet}
+    </NavigationBar>
   {/if}
 </header>
 <!-- The two height sources are not interchangeable: with a navbar the grid sits *below* a real

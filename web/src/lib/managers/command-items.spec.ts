@@ -6,7 +6,6 @@ import * as selectionHandlers from '#lib/managers/selection-command-handlers.ts'
 import { Route } from '#lib/route.ts';
 import * as albumService from '#lib/services/album.service.ts';
 import * as albumUtils from '#lib/utils/album-utils.ts';
-import * as fileUploader from '#lib/utils/file-uploader.ts';
 import { handleError } from '#lib/utils/handle-error.ts';
 import type { AlbumResponseDto, SharedSpaceMemberResponseDto, SharedSpaceResponseDto } from '@immich/sdk';
 import * as sdk from '@immich/sdk';
@@ -107,8 +106,8 @@ describe('COMMAND_ITEMS', () => {
     expect(COMMAND_ITEMS.find((c) => c.id === 'cmd:theme')).toBeDefined();
   });
 
-  it('has 32 entries (7 v1.3.0 + 8 v1.3.1 + 5 v1.4 album + 6 v1.4 space + 6 v1.5A selection)', () => {
-    expect(COMMAND_ITEMS).toHaveLength(32);
+  it('has 31 entries (7 v1.3.0 + 8 v1.3.1 + 5 v1.4 album + 6 v1.4 space + 6 v1.5A selection − the upload command, removed in album-people Phase D)', () => {
+    expect(COMMAND_ITEMS).toHaveLength(31);
   });
 
   it('CommandItem type allows isAvailable and destructive', () => {
@@ -327,16 +326,6 @@ describe('selection-context commands', () => {
     expect(item.isAvailable!(makeCtx(makeSelection()))).toBe(true);
     expect(item.isAvailable!(makeCtx(makeSelection({ isAllUserOwned: false })))).toBe(false);
     expect(item.isAvailable!(makeCtx(makeSelection({ onDelete: undefined })))).toBe(false);
-  });
-});
-
-describe('cmd:upload', () => {
-  it('invokes openFileUploadDialog', async () => {
-    const spy = vi.mocked(fileUploader.openFileUploadDialog).mockResolvedValue(undefined as never);
-    const cmd = COMMAND_ITEMS.find((c) => c.id === 'cmd:upload')!;
-    await cmd.handler();
-    expect(spy).toHaveBeenCalledOnce();
-    spy.mockReset();
   });
 });
 

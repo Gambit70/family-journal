@@ -1,3 +1,4 @@
+import { uploadPhotosToAlbum } from '#lib/gallery/album-add/album-add.ts';
 import { authManager } from '#lib/managers/auth-manager.svelte.ts';
 import type { TimelineAsset } from '#lib/managers/timeline-manager/types.ts';
 import AddUsersModal from '#lib/modals/AddUsersModal.svelte';
@@ -16,7 +17,6 @@ import { executeMutation } from '#lib/queries/client.ts';
 import { Route } from '#lib/route.ts';
 import { createAlbumAndRedirect } from '#lib/utils/album-utils.ts';
 import { downloadArchive } from '#lib/utils/asset-utils.ts';
-import { openFileUploadDialog } from '#lib/utils/file-uploader.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { AlbumUserRole, type AlbumResponseDto, type UserResponseDto } from '@immich/sdk';
 import { modalManager, type ActionItem } from '@immich/ui';
@@ -153,7 +153,7 @@ export const getAlbumAssetsActions = ($t: MessageFormatter, album: AlbumResponse
     title: $t('select_from_computer'),
     description: $t('album_upload_assets'),
     icon: mdiUpload,
-    onAction: () => void openFileUploadDialog({ albumId: album.id }),
+    onAction: () => void uploadPhotosToAlbum(album),
   };
 
   return { AddAssets, Upload };

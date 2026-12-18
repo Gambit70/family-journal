@@ -28,6 +28,7 @@
   import { AlbumPageViewMode } from '#lib/constants.ts';
   import LinkAlbumToSpaceMenuOption from '#lib/gallery/LinkAlbumToSpaceMenuOption.svelte';
   import ArchiveAction from '#lib/gallery/actions/ArchiveAction.svelte';
+  import AlbumAddMenu from '#lib/gallery/album-add/AlbumAddMenu.svelte';
   import AlbumPeopleBulkOption from '#lib/gallery/album-people/AlbumPeopleBulkOption.svelte';
   import AlbumPeopleMenuOption from '#lib/gallery/album-people/AlbumPeopleMenuOption.svelte';
   import { monthKey, monthKeyOfDate, parseMonthParam } from '#lib/gallery/calendar/calendar-month.ts';
@@ -552,6 +553,9 @@
             <ActionButton action={Cast} />
 
             {#if isEditor}
+              <!-- Album people Phase D: the album "Add" menu — photos or videos from this device into
+                   the album, or Write a note (the nav Add menu on the calendar page offers the same). -->
+              <AlbumAddMenu {album} />
               <IconButton
                 variant="ghost"
                 shape="round"

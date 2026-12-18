@@ -2,7 +2,6 @@ import { keepThisDeleteOthersPrompt } from '#lib/gallery/stack/keep-this-delete-
 import { assetMultiSelectManager } from '#lib/managers/asset-multi-select-manager.svelte.ts';
 import { authManager } from '#lib/managers/auth-manager.svelte.ts';
 import { eventManager } from '#lib/managers/event-manager.svelte.ts';
-import { openFileUploadDialog } from '#lib/utils/file-uploader.ts';
 import { handleError } from '#lib/utils/handle-error.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { navigate } from '#lib/utils/navigation.ts';
@@ -24,7 +23,6 @@ import {
   mdiImageMultipleOutline,
   mdiImageOffOutline,
   mdiPinOutline,
-  mdiUploadMultiple,
 } from '@mdi/js';
 import { type MessageFormatter } from 'svelte-i18n';
 
@@ -56,13 +54,6 @@ export const getStackActions = (
   const isAssetOwner = !!(authUser && authUser.id === asset.ownerId);
   const validStack = !!stack && isAssetOwner;
 
-  const AddUploads: ActionItem = {
-    title: $t('add_upload_to_stack', { values: { isStack: !!stack } }),
-    icon: mdiUploadMultiple,
-    $if: () => isAssetOwner,
-    onAction: () => handleAddUploadToStack(stack, asset),
-  };
-
   const KeepThisDeleteOthers: ActionItem = {
     title: $t('keep_this_delete_others'),
     icon: mdiPinOutline,
@@ -91,28 +82,7 @@ export const getStackActions = (
     onAction: () => handleDeleteStack(stack!),
   };
 
-  return { AddUploads, KeepThisDeleteOthers, RemoveAsset, SetPrimaryAsset, Unstack };
-};
-
-const handleAddUploadToStack = async (stack: StackResponseDto | undefined, asset: AssetResponseDto) => {
-  const $t = await getFormatter();
-
-  const newAssetIds = await openFileUploadDialog({ multiple: true });
-  // Including the old stack's primary asset ID ensures that all assets of the
-  // old stack are automatically included in the new stack.
-  const primaryAssetId = stack?.primaryAssetId ?? asset.id;
-
-  // First asset in the list will become the new primary asset.
-  const assetIds = [primaryAssetId, ...newAssetIds];
-
-  try {
-    const stack = await createStack({ stackCreateDto: { assetIds } });
-
-    toastManager.primary($t('stack_created'));
-    eventManager.emit('StackCreate', stack);
-  } catch (error) {
-    handleError(error, $t('errors.failed_to_stack_assets'));
-  }
+  return { KeepThisDeleteOthers, RemoveAsset, SetPrimaryAsset, Unstack };
 };
 
 const handleKeepThisDeleteOthers = async (stack: StackResponseDto, asset: AssetResponseDto, inAlbum: boolean) => {

@@ -30,7 +30,6 @@
   import { getStackBulkActions } from '#lib/services/stack.service.ts';
   import { getAssetMediaUrl, memoryLaneTitle } from '#lib/utils.ts';
   import { type OnLink, type OnUnlink } from '#lib/utils/actions.ts';
-  import { openFileUploadDialog } from '#lib/utils/file-uploader.ts';
   import { getAltText } from '#lib/utils/thumbnail-util.ts';
   import { toTimelineAsset } from '#lib/utils/timeline-util.ts';
   import { ActionButton, CommandPaletteDefaultProvider, ImageCarousel } from '@immich/ui';
@@ -121,11 +120,13 @@
       </div>
     {/if}
     {#snippet empty()}
-      <!-- #763: an empty FILTERED timeline is not an empty library; only the unfiltered one invites an upload. -->
+      <!-- #763: an empty FILTERED timeline is not an empty library; only the unfiltered one shows the
+           empty-library message. Fork (album-people-plan-2026-12-16, Phase D): no upload action here —
+           uploads always land in an album, and this page has none. -->
       {#if filtered.isNarrowed}
         <EmptyPlaceholder text={$t('no_results')} class="mx-auto mt-10" />
       {:else}
-        <EmptyPlaceholder text={$t('no_assets_message')} onClick={() => openFileUploadDialog()} class="mx-auto mt-10" />
+        <EmptyPlaceholder text={$t('no_assets_message')} class="mx-auto mt-10" />
       {/if}
     {/snippet}
   </Timeline>

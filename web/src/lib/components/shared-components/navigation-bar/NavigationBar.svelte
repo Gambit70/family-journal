@@ -19,6 +19,7 @@
   import { ActionButton, Button, IconButton } from '@immich/ui';
   import { mdiBellBadge, mdiBellOutline, mdiMagnify, mdiMenu, mdiTrayArrowUp } from '@mdi/js';
   import { createQuery } from '@tanstack/svelte-query';
+  import type { Snippet } from 'svelte';
   import { t } from 'svelte-i18n';
   import { page } from '$app/state';
   import ThemeButton from '../ThemeButton.svelte';
@@ -27,6 +28,12 @@
 
   type Props = {
     onUploadClick?: () => void;
+    /**
+    Fork (album-people-plan-2026-12-16, Phase D): when provided, rendered in place of the built-in
+    Upload button(s). The album pages pass the album "Add" menu here; the layout passes the snippet
+    but renders nothing on non-album pages, which is how the web lost its library-only upload.
+    */
+    upload?: Snippet;
     // TODO: remove once this is only used in <AppShellHeader>
     noBorder?: boolean;
     /**
@@ -39,7 +46,7 @@
     railAware?: boolean;
   };
 
-  let { onUploadClick, noBorder = false, railAware = false }: Props = $props();
+  let { onUploadClick, upload, noBorder = false, railAware = false }: Props = $props();
 
   let shouldShowAccountInfoPanel = $state(false);
   let shouldShowNotificationPanel = $state(false);
@@ -175,7 +182,11 @@
           aria-label={$t('go_to_search')}
         />
 
-        {#if !page.url.pathname.includes('/admin') && onUploadClick}
+        <!-- Fork (album-people-plan-2026-12-16, Phase D): the album "Add" menu replaces the built-in
+             Upload button wherever the layout supplies one (and renders nothing off-album pages). -->
+        {#if !page.url.pathname.includes('/admin') && upload}
+          {@render upload()}
+        {:else if !page.url.pathname.includes('/admin') && onUploadClick}
           <Button
             leadingIcon={mdiTrayArrowUp}
             onclick={onUploadClick}

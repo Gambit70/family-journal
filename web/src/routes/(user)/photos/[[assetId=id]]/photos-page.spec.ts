@@ -1465,11 +1465,13 @@ describe('Photos page — empty state under active filters (#763)', () => {
       (await expect.element(page.getByTestId('empty-placeholder')).toBeInTheDocument(),
       page.getByTestId('empty-placeholder').element());
     expect(page.getByTestId('empty-placeholder-text').element()).toMatchTextContent('no_results');
-    // "Click to upload your first photo" is a call to action; a filter that matched nothing is not.
+    // Fork Phase D: the empty-text placeholder is a message, not a button (no library-only upload).
     expect(placeholder).toHaveAttribute('data-clickable', 'false');
   });
 
-  it('still invites the first upload when the timeline is empty with no filters', async () => {
+  it('shows the empty-library message with no upload affordance when the timeline is empty with no filters', async () => {
+    // Fork (album-people-plan-2026-12-16, Phase D): the web has no library-only upload — uploads go
+    // into an album through the album's Add menu — so the empty Photos page no longer invites one.
     mockPage.reset('https://gallery.test/photos', { routeId: '/(user)/photos/[[assetId=id]]' });
 
     await renderPage();
@@ -1478,6 +1480,6 @@ describe('Photos page — empty state under active filters (#763)', () => {
       (await expect.element(page.getByTestId('empty-placeholder')).toBeInTheDocument(),
       page.getByTestId('empty-placeholder').element());
     expect(page.getByTestId('empty-placeholder-text').element()).toMatchTextContent('no_assets_message');
-    expect(placeholder).toHaveAttribute('data-clickable', 'true');
+    expect(placeholder).toHaveAttribute('data-clickable', 'false');
   });
 });

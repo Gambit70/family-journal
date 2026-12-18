@@ -161,7 +161,8 @@
         <ActionMenuItem action={Actions.AddToAlbum} />
         <ActionMenuItem action={Actions.RemoveFromAlbum} />
 
-        <ActionMenuItem action={StackActions.AddUploads} />
+        <!-- Fork (album-people-plan-2026-12-16, Phase D): no "add upload to stack" — it uploaded to the
+             library with no album, and the web has no library-only upload. -->
         <ActionMenuItem action={StackActions.Unstack} />
         <ActionMenuItem action={StackActions.KeepThisDeleteOthers} />
         <ActionMenuItem action={StackActions.SetPrimaryAsset} />
