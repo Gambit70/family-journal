@@ -1625,6 +1625,11 @@
   "view_person": "Показать человека",
   "view_space": "Открыть Space",
   "view_tag": "Показать тег",
+  "viewer_comment_placeholder": "Добавить комментарий",
+  "viewer_comments": "Комментарии",
+  "viewer_comments_empty": "Комментариев пока нет",
+  "viewer_love_memory": "Любить это воспоминание",
+  "viewer_unlove_memory": "Убрать ваше сердечко",
   "workflow_close_summary": "Закрыть сводку",
   "workflow_space_album_choose_space_first": "Сначала выберите Space",
   "workflow_space_unavailable": "Space недоступен"

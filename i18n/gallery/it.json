@@ -1624,6 +1624,11 @@
   "view_person": "Visualizza persona",
   "view_space": "Vedi lo Space",
   "view_tag": "Visualizza tag",
+  "viewer_comment_placeholder": "Aggiungi un commento",
+  "viewer_comments": "Commenti",
+  "viewer_comments_empty": "Ancora nessun commento",
+  "viewer_love_memory": "Ama questo ricordo",
+  "viewer_unlove_memory": "Rimuovi il tuo cuore",
   "workflow_close_summary": "Chiudi il sommario",
   "workflow_space_album_choose_space_first": "Scegli prima uno Space",
   "workflow_space_unavailable": "Space non disponibile"

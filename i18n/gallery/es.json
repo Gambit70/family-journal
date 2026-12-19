@@ -1625,6 +1625,11 @@
   "view_person": "Ver persona",
   "view_space": "Ver Space",
   "view_tag": "Ver etiqueta",
+  "viewer_comment_placeholder": "Añadir un comentario",
+  "viewer_comments": "Comentarios",
+  "viewer_comments_empty": "Aún no hay comentarios",
+  "viewer_love_memory": "Me encanta este recuerdo",
+  "viewer_unlove_memory": "Quitar tu me gusta",
   "workflow_close_summary": "Cerrar el resumen",
   "workflow_space_album_choose_space_first": "Elige primero un Space",
   "workflow_space_unavailable": "Space no disponible"

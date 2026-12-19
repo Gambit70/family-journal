@@ -1636,6 +1636,11 @@
   "view_person": "View person",
   "view_space": "View Space",
   "view_tag": "View tag",
+  "viewer_comment_placeholder": "Add a comment",
+  "viewer_comments": "Comments",
+  "viewer_comments_empty": "No comments yet",
+  "viewer_love_memory": "Love this memory",
+  "viewer_unlove_memory": "Remove your love",
   "workflow_close_summary": "Close summary",
   "workflow_space_album_choose_space_first": "Choose a space first",
   "workflow_space_unavailable": "Space unavailable"

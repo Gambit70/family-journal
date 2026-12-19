@@ -8,6 +8,7 @@
   import PreviousAssetAction from '#lib/components/asset-viewer/actions/PreviousAssetAction.svelte';
   import type { Action, OnAction, PreAction } from '#lib/components/asset-viewer/actions/action.ts';
   import { AssetAction, ProjectionType } from '#lib/constants.ts';
+  import ViewerActivity from '#lib/gallery/asset-viewer/ViewerActivity.svelte';
   import ViewerCaption from '#lib/gallery/asset-viewer/ViewerCaption.svelte';
   import { useViewerZoom } from '#lib/gallery/motion/viewer-zoom.ts';
   import NoteViewer from '#lib/gallery/note/NoteViewer.svelte';
@@ -393,7 +394,10 @@
     }
   });
   $effect(() => {
-    if (album && isShared && asset.id) {
+    // Gallery fork: load the memory's activity for any album (the fork's under-photo bar needs the
+    // counts and comments even while the album has a single member); upstream only did this when
+    // `isShared`.
+    if (album && asset.id) {
       handlePromiseError(activityManager.init(album.id, asset.id));
     }
   });
@@ -472,9 +476,20 @@
     return 'PhotoViewer';
   });
 
+  // Gallery fork (2026-12-19): the love and comment buttons are visible under the photo whenever the
+  // viewer is on an album with its Activity switch on — NOT gated on the album having more than one
+  // member — and they replace Immich's hidden corner widget and right-hand comments panel below.
+  const showViewerActivity = $derived(
+    !!album &&
+      album.isActivityEnabled &&
+      $slideshowState === SlideshowState.None &&
+      !assetViewerManager.isShowEditor &&
+      !assetViewerManager.isFaceEditMode,
+  );
   const showActivityStatus = $derived(
     $slideshowState === SlideshowState.None &&
       isShared &&
+      !showViewerActivity &&
       ((album && album.isActivityEnabled) || activityManager.commentCount > 0) &&
       !activityManager.isLoading,
   );
@@ -668,6 +683,10 @@
     {#if showViewerCaption}
       <ViewerCaption {asset} />
     {/if}
+
+    {#if showViewerActivity && album}
+      <ViewerActivity {album} {asset} />
+    {/if}
   </div>
 
   {#if $slideshowState === SlideshowState.None && showNavigation && !assetViewerManager.isShowEditor && !assetViewerManager.isFaceEditMode && nextAsset}
@@ -728,7 +747,7 @@
     </div>
   {/if}
 
-  {#if isShared && album && assetViewerManager.isShowActivityPanel && authManager.authenticated}
+  {#if isShared && album && !showViewerActivity && assetViewerManager.isShowActivityPanel && authManager.authenticated}
     <div
       transition:fly={{ duration: 150 }}
       id="activity-panel"

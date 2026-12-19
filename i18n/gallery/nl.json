@@ -1624,6 +1624,11 @@
   "view_person": "Bekijk persoon",
   "view_space": "Space bekijken",
   "view_tag": "Bekijk tag",
+  "viewer_comment_placeholder": "Een opmerking toevoegen",
+  "viewer_comments": "Opmerkingen",
+  "viewer_comments_empty": "Nog geen opmerkingen",
+  "viewer_love_memory": "Houd van deze herinnering",
+  "viewer_unlove_memory": "Je hart weghalen",
   "workflow_close_summary": "Samenvatting sluiten",
   "workflow_space_album_choose_space_first": "Kies eerst een Space",
   "workflow_space_unavailable": "Space niet beschikbaar"

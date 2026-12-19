@@ -1638,6 +1638,11 @@
   "view_person": "檢視人物",
   "view_space": "查看 Space",
   "view_tag": "檢視標籤",
+  "viewer_comment_placeholder": "新增留言",
+  "viewer_comments": "留言",
+  "viewer_comments_empty": "還沒有留言",
+  "viewer_love_memory": "喜愛這段回憶",
+  "viewer_unlove_memory": "取消喜愛",
   "workflow_close_summary": "關閉摘要",
   "workflow_space_album_choose_space_first": "請先選擇 Space",
   "workflow_space_unavailable": "Space 無法使用"

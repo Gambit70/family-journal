@@ -1626,6 +1626,11 @@
   "view_person": "Voir la personne",
   "view_space": "Afficher l'espace",
   "view_tag": "Voir l'étiquette",
+  "viewer_comment_placeholder": "Ajouter un commentaire",
+  "viewer_comments": "Commentaires",
+  "viewer_comments_empty": "Pas encore de commentaire",
+  "viewer_love_memory": "Aimer ce souvenir",
+  "viewer_unlove_memory": "Retirer votre cœur",
   "workflow_close_summary": "Fermer le résumé",
   "workflow_space_album_choose_space_first": "Choisissez d'abord un espace",
   "workflow_space_unavailable": "Espace indisponible"

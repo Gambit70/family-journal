@@ -1628,6 +1628,11 @@
   "view_person": "Pokaż osobę",
   "view_space": "Zobacz Space",
   "view_tag": "Pokaż etykietę",
+  "viewer_comment_placeholder": "Dodaj komentarz",
+  "viewer_comments": "Komentarze",
+  "viewer_comments_empty": "Brak komentarzy",
+  "viewer_love_memory": "Pokochaj to wspomnienie",
+  "viewer_unlove_memory": "Usuń swoje serce",
   "workflow_close_summary": "Zamknij podsumowanie",
   "workflow_space_album_choose_space_first": "Najpierw wybierz Space",
   "workflow_space_unavailable": "Space niedostępny"

@@ -1642,6 +1642,11 @@
   "view_person": "查看人物",
   "view_space": "查看 Space",
   "view_tag": "查看标签",
+  "viewer_comment_placeholder": "添加评论",
+  "viewer_comments": "评论",
+  "viewer_comments_empty": "还没有评论",
+  "viewer_love_memory": "喜爱这段回忆",
+  "viewer_unlove_memory": "取消喜爱",
   "workflow_close_summary": "关闭摘要",
   "workflow_space_album_choose_space_first": "请先选择 Space",
   "workflow_space_unavailable": "Space 不可用"
