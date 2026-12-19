@@ -1,5 +1,6 @@
 <script lang="ts">
   import { shortcut } from '#lib/actions/shortcut.ts';
+  import { refreshMemory } from '#lib/gallery/album-people/album-people.ts';
   import { applyContextualFilter } from '#lib/utils/filter-target.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
   import { AssetTypeEnum, updateAsset, type AssetResponseDto } from '@immich/sdk';
@@ -47,6 +48,8 @@
     try {
       await updateAsset({ id: asset.id, updateAssetDto: { description } });
       toastManager.primary($t('asset_description_updated'));
+      // Re-read the asset so the caption under the photo (ViewerCaption) shows the new text at once.
+      await refreshMemory(asset.id);
     } catch (error) {
       handleError(error, $t('cannot_update_the_description'));
     }

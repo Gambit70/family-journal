@@ -8,6 +8,7 @@
   import PreviousAssetAction from '#lib/components/asset-viewer/actions/PreviousAssetAction.svelte';
   import type { Action, OnAction, PreAction } from '#lib/components/asset-viewer/actions/action.ts';
   import { AssetAction, ProjectionType } from '#lib/constants.ts';
+  import ViewerCaption from '#lib/gallery/asset-viewer/ViewerCaption.svelte';
   import { useViewerZoom } from '#lib/gallery/motion/viewer-zoom.ts';
   import NoteViewer from '#lib/gallery/note/NoteViewer.svelte';
   import SpatialSceneViewer from '#lib/gallery/spatial/SpatialSceneViewer.svelte';
@@ -490,6 +491,18 @@
       assetViewerManager.isShowDetailPanel &&
       !assetViewerManager.isShowEditor,
   );
+  // Gallery fork (owner feedback after Phase E, 2026-12-19): the memory's caption as plain text
+  // under the photo, so reading it does not need the info panel. Not for a note (its viewer already
+  // shows the body), not in the slideshow (its own overlay shows it), not while editing, and not
+  // over the stack strip, which owns the bottom edge.
+  const showViewerCaption = $derived(
+    asset.type !== AssetTypeEnum.Note &&
+      $slideshowState === SlideshowState.None &&
+      !assetViewerManager.isShowEditor &&
+      !assetViewerManager.isFaceEditMode &&
+      !(strip && withStacked) &&
+      !!asset.exifInfo?.description?.trim(),
+  );
 
   const onSwipe = (event: SwipeCustomEvent) => {
     if (assetViewerManager.zoom > 1) {
@@ -570,80 +583,90 @@
   {/if}
 
   <!-- Asset Viewer -->
-  <div data-testid="viewer-content" class="relative z-[-1] col-span-4 col-start-1 row-span-full row-start-1">
-    {#if viewerKind === 'StackVideoViewer'}
-      <VideoViewer
-        asset={previewStackedAsset!}
-        cacheKey={previewStackedAsset!.thumbhash}
-        projectionType={previewStackedAsset!.exifInfo?.projectionType}
-        loopVideo={true}
-        onPreviousAsset={() => navigateAsset('previous')}
-        onNextAsset={() => navigateAsset('next')}
-        onClose={closeViewer}
-        onVideoEnded={() => navigateAsset()}
-        onVideoStarted={handleVideoStarted}
-        playOriginalVideo={isPlayingOriginalVideo}
-      />
-    {:else if viewerKind === 'LiveVideoViewer'}
-      <VideoViewer
-        {asset}
-        assetId={asset.livePhotoVideoId!}
-        cacheKey={asset.thumbhash}
-        projectionType={asset.exifInfo?.projectionType}
-        loopVideo={$slideshowState !== SlideshowState.PlaySlideshow}
-        onPreviousAsset={() => navigateAsset('previous')}
-        onNextAsset={() => navigateAsset('next')}
-        onVideoEnded={() => (assetViewerManager.isPlayingMotionPhoto = false)}
-        playOriginalVideo={isPlayingOriginalVideo}
-      />
-    {:else if viewerKind === 'ImagePanaramaViewer'}
-      <ImagePanoramaViewer {asset} />
-    {:else if viewerKind === 'TrimArea'}
-      <TrimArea {asset} />
-    {:else if viewerKind === 'CropArea'}
-      <CropArea {asset} />
-    {:else if viewerKind === 'SpatialSceneViewer'}
-      <SpatialSceneViewer {asset} />
-    {:else if viewerKind === 'NoteViewer'}
-      <NoteViewer {asset} />
-    {:else if viewerKind === 'PhotoViewer'}
-      <PhotoViewer cursor={{ ...cursor, current: asset }} {sharedLink} {onSwipe} />
-    {:else if viewerKind === 'VideoViewer'}
-      <VideoViewer
-        {asset}
-        cacheKey={asset.thumbhash}
-        projectionType={asset.exifInfo?.projectionType}
-        loopVideo={$slideshowState !== SlideshowState.PlaySlideshow}
-        extendedControls
-        onPreviousAsset={() => navigateAsset('previous')}
-        onNextAsset={() => navigateAsset('next')}
-        onClose={closeViewer}
-        onVideoEnded={() => navigateAsset()}
-        onVideoStarted={handleVideoStarted}
-        playOriginalVideo={isPlayingOriginalVideo}
-      />
-    {/if}
-
-    {#if showActivityStatus}
-      <div class="absolute inset-e-0 bottom-0 me-8 mb-20">
-        <ActivityStatus
-          disabled={!album?.isActivityEnabled}
-          isLiked={activityManager.isLiked}
-          numberOfComments={activityManager.commentCount}
-          numberOfLikes={activityManager.likeCount}
-          onFavorite={handleFavorite}
+  <div
+    data-testid="viewer-content"
+    class="relative z-[-1] col-span-4 col-start-1 row-span-full row-start-1 flex flex-col"
+  >
+    <!-- Gallery fork: the photo area is everything above the caption band (ViewerCaption). -->
+    <div class="relative min-h-0 flex-1 overflow-hidden">
+      {#if viewerKind === 'StackVideoViewer'}
+        <VideoViewer
+          asset={previewStackedAsset!}
+          cacheKey={previewStackedAsset!.thumbhash}
+          projectionType={previewStackedAsset!.exifInfo?.projectionType}
+          loopVideo={true}
+          onPreviousAsset={() => navigateAsset('previous')}
+          onNextAsset={() => navigateAsset('next')}
+          onClose={closeViewer}
+          onVideoEnded={() => navigateAsset()}
+          onVideoStarted={handleVideoStarted}
+          playOriginalVideo={isPlayingOriginalVideo}
         />
-      </div>
-    {/if}
+      {:else if viewerKind === 'LiveVideoViewer'}
+        <VideoViewer
+          {asset}
+          assetId={asset.livePhotoVideoId!}
+          cacheKey={asset.thumbhash}
+          projectionType={asset.exifInfo?.projectionType}
+          loopVideo={$slideshowState !== SlideshowState.PlaySlideshow}
+          onPreviousAsset={() => navigateAsset('previous')}
+          onNextAsset={() => navigateAsset('next')}
+          onVideoEnded={() => (assetViewerManager.isPlayingMotionPhoto = false)}
+          playOriginalVideo={isPlayingOriginalVideo}
+        />
+      {:else if viewerKind === 'ImagePanaramaViewer'}
+        <ImagePanoramaViewer {asset} />
+      {:else if viewerKind === 'TrimArea'}
+        <TrimArea {asset} />
+      {:else if viewerKind === 'CropArea'}
+        <CropArea {asset} />
+      {:else if viewerKind === 'SpatialSceneViewer'}
+        <SpatialSceneViewer {asset} />
+      {:else if viewerKind === 'NoteViewer'}
+        <NoteViewer {asset} />
+      {:else if viewerKind === 'PhotoViewer'}
+        <PhotoViewer cursor={{ ...cursor, current: asset }} {sharedLink} {onSwipe} />
+      {:else if viewerKind === 'VideoViewer'}
+        <VideoViewer
+          {asset}
+          cacheKey={asset.thumbhash}
+          projectionType={asset.exifInfo?.projectionType}
+          loopVideo={$slideshowState !== SlideshowState.PlaySlideshow}
+          extendedControls
+          onPreviousAsset={() => navigateAsset('previous')}
+          onNextAsset={() => navigateAsset('next')}
+          onClose={closeViewer}
+          onVideoEnded={() => navigateAsset()}
+          onVideoStarted={handleVideoStarted}
+          playOriginalVideo={isPlayingOriginalVideo}
+        />
+      {/if}
 
-    {#if showOcrButton}
-      <div class="absolute inset-e-0 bottom-0 me-6 mb-6 drop-shadow-[0_0_1px_rgba(0,0,0,0.4)]">
-        <OcrButton />
-      </div>
-    {/if}
+      {#if showActivityStatus}
+        <div class="absolute inset-e-0 bottom-0 me-8 mb-20">
+          <ActivityStatus
+            disabled={!album?.isActivityEnabled}
+            isLiked={activityManager.isLiked}
+            numberOfComments={activityManager.commentCount}
+            numberOfLikes={activityManager.likeCount}
+            onFavorite={handleFavorite}
+          />
+        </div>
+      {/if}
 
-    {#if $slideshowState !== SlideshowState.None}
-      <SlideshowMetadataOverlay {asset} />
+      {#if showOcrButton}
+        <div class="absolute inset-e-0 bottom-0 me-6 mb-6 drop-shadow-[0_0_1px_rgba(0,0,0,0.4)]">
+          <OcrButton />
+        </div>
+      {/if}
+
+      {#if $slideshowState !== SlideshowState.None}
+        <SlideshowMetadataOverlay {asset} />
+      {/if}
+    </div>
+
+    {#if showViewerCaption}
+      <ViewerCaption {asset} />
     {/if}
   </div>
 
