@@ -84,7 +84,7 @@
     { from: 0.95, className: 'bg-danger' },
   ];
 
-  const { ResetPassword, ResetPinCode, Update, Delete, Restore } = $derived(getUserAdminActions($t, user));
+  const { ResetPassword, ResetPinCode, Update, Deactivate, Restore } = $derived(getUserAdminActions($t, user));
 
   const onUserAdminDeleted = async ({ id }: { id: string }) => {
     if (id === user.id) {
@@ -95,11 +95,11 @@
 
 <OnEvents {onUserAdminDeleted} />
 
-<CommandPaletteDefaultProvider name={$t('user')} actions={[ResetPassword, ResetPinCode, Update, Delete, Restore]} />
+<CommandPaletteDefaultProvider name={$t('user')} actions={[ResetPassword, ResetPinCode, Update, Deactivate, Restore]} />
 
 <AdminPageLayout
   breadcrumbs={[{ title: $t('admin.user_management'), href: Route.users() }, { title: user.name }]}
-  actions={[ResetPassword, ResetPinCode, Update, Restore, MenuItemType.Divider, Delete]}
+  actions={[ResetPassword, ResetPinCode, Update, Restore, MenuItemType.Divider, Deactivate]}
 >
   <div>
     <Container size="large" center>

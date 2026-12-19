@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { describe } from 'vitest';
 import { UserAdminCreateDto, mapUserAdmin } from 'src/dtos/user.dto.js';
-import { JobName, UserMetadataKey, UserStatus } from 'src/enum.js';
+import { UserMetadataKey, UserStatus } from 'src/enum.js';
 import { UserAdminService } from 'src/services/user-admin.service.js';
 import { AuthFactory } from 'test/factories/auth.factory.js';
 import { UserFactory } from 'test/factories/user.factory.js';
@@ -337,33 +337,6 @@ describe(UserAdminService.name, () => {
       });
     });
 
-    it('should force delete user', async () => {
-      mocks.user.get.mockResolvedValue(userStub.user1);
-      mocks.user.update.mockResolvedValue(userStub.user1);
-
-      await expect(sut.delete(authStub.admin, userStub.user1.id, { force: true })).resolves.toEqual(
-        mapUserAdmin(userStub.user1),
-      );
-
-      expect(mocks.user.update).toHaveBeenCalledWith(userStub.user1.id, {
-        status: UserStatus.Removing,
-        deletedAt: expect.any(Date),
-      });
-      expect(mocks.job.queue).toHaveBeenCalledWith({
-        name: JobName.UserDelete,
-        data: { id: userStub.user1.id, force: true },
-      });
-    });
-
-    it('should soft delete all albums when deleting user', async () => {
-      mocks.user.get.mockResolvedValue(userStub.user1);
-      mocks.user.update.mockResolvedValue(userStub.user1);
-
-      await sut.delete(authStub.admin, userStub.user1.id, {});
-
-      expect(mocks.album.softDeleteAll).toHaveBeenCalledWith(userStub.user1.id);
-    });
-
     it('should emit UserTrash event', async () => {
       mocks.user.get.mockResolvedValue(userStub.user1);
       mocks.user.update.mockResolvedValue(userStub.user1);
@@ -373,7 +346,9 @@ describe(UserAdminService.name, () => {
       expect(mocks.event.emit).toHaveBeenCalledWith('UserTrash', userStub.user1);
     });
 
-    it('should not queue UserDelete job when not force deleting', async () => {
+    // Gallery fork: the delete itself deactivates and never hard-deletes — the guard and the ignored
+    // force flag are covered in user-admin.service.gallery.spec.ts.
+    it('should not queue a UserDelete job', async () => {
       mocks.user.get.mockResolvedValue(userStub.user1);
       mocks.user.update.mockResolvedValue(userStub.user1);
 

@@ -37,6 +37,7 @@ import { SmartFacetRepository } from 'src/gallery/repositories/smart-facet.repos
 import { SpaceAlbumRepository } from 'src/gallery/repositories/space-album.repository.js';
 import { SpatialSceneRepository } from 'src/gallery/repositories/spatial-scene.repository.js';
 import { StorageUsageRepository } from 'src/gallery/repositories/storage-usage.repository.js';
+import { UserDeactivationRepository } from 'src/gallery/repositories/user-deactivation.repository.js';
 import { VideoFaceRepository } from 'src/gallery/repositories/video-face.repository.js';
 import { VideoTrimRepository } from 'src/gallery/repositories/video-trim.repository.js';
 import { AlbumPersonService } from 'src/gallery/services/album-person.service.js';
@@ -142,6 +143,7 @@ export const galleryRepositories = [
   DataSaverVideoRepository,
   VideoFaceRepository,
   AlbumPersonRepository,
+  UserDeactivationRepository,
 ];
 
 export const galleryServices = [

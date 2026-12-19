@@ -18,6 +18,7 @@ import { SmartFacetRepository } from 'src/gallery/repositories/smart-facet.repos
 import { SpaceAlbumRepository } from 'src/gallery/repositories/space-album.repository.js';
 import { SpatialSceneRepository } from 'src/gallery/repositories/spatial-scene.repository.js';
 import { StorageUsageRepository } from 'src/gallery/repositories/storage-usage.repository.js';
+import { UserDeactivationRepository } from 'src/gallery/repositories/user-deactivation.repository.js';
 import { VideoFaceRepository } from 'src/gallery/repositories/video-face.repository.js';
 import { VideoTrimRepository } from 'src/gallery/repositories/video-trim.repository.js';
 import { AssetFavoriteRepository } from 'src/repositories/asset-favorite.repository.js';
@@ -70,6 +71,7 @@ export type GalleryServiceOverrides = {
   dataSaverVideo: DataSaverVideoRepository;
   videoFace: VideoFaceRepository;
   albumPerson: AlbumPersonRepository;
+  userDeactivation: UserDeactivationRepository;
 };
 
 export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
@@ -106,6 +108,7 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
     dataSaverVideo: automock(DataSaverVideoRepository, { strict: false }),
     videoFace: automock(VideoFaceRepository, { strict: false }),
     albumPerson: automock(AlbumPersonRepository, { strict: false }),
+    userDeactivation: automock(UserDeactivationRepository, { strict: false }),
   };
 
   mocks.galleryAsset.getOwnedManifestAssets.mockResolvedValue([]);
@@ -119,6 +122,8 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
   // Album and asset response overlays read the album's people / the memory's tags on every read.
   mocks.albumPerson.getByAlbumId.mockResolvedValue([]);
   mocks.albumPerson.getByAssetId.mockResolvedValue([]);
+  // Deactivating a user checks the sole-owned albums first; the default is "owns no album".
+  mocks.userDeactivation.getSoleOwnedAlbums.mockResolvedValue([]);
 
   return mocks;
 };
@@ -158,4 +163,5 @@ export const newGalleryRepositories = (
     overrides.dataSaverVideo || (mocks.dataSaverVideo as As<DataSaverVideoRepository>),
     overrides.videoFace || (mocks.videoFace as As<VideoFaceRepository>),
     overrides.albumPerson || (mocks.albumPerson as As<AlbumPersonRepository>),
+    overrides.userDeactivation || (mocks.userDeactivation as As<UserDeactivationRepository>),
   );

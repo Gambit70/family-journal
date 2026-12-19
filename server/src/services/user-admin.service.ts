@@ -97,36 +97,37 @@ export class UserAdminService extends BaseService {
   }
 
   async delete(auth: AuthDto, id: string, dto: UserAdminDeleteDto): Promise<UserAdminResponseDto> {
-    const { force } = dto;
     await this.findOrFail(id, {});
     if (auth.user.id === id) {
       throw new ForbiddenException('Cannot delete your own account');
     }
 
-    // Enumerate owned album ids BEFORE soft-deleting them: getAllIds filters out
-    // soft-deleted albums, so capturing them after softDeleteAll would return nothing.
-    const ownedAlbumIds = await this.albumRepository.getAllIds(id, { isOwned: true });
-
-    await this.albumRepository.softDeleteAll(id);
-
-    // Eagerly clean the space-face projection for each soft-deleted owned album so
-    // album-sourced space people disappear immediately (and getSpacePersonThumbnail stops
-    // serving trashed crops). Reuses onAlbumDelete — the only AlbumDelete handler — which
-    // reads album_asset directly and so still works after the album row is soft-deleted.
-    // Runs for both force and non-force, since softDeleteAll always runs; on force the later
-    // UserDelete hard-delete is a harmless no-op because the faces are already cleaned.
-    for (const albumId of ownedAlbumIds) {
-      await this.eventRepository.emit('AlbumDelete', { albumId });
+    // Gallery fork (2026-12-19): `DELETE /admin/users/:id` DEACTIVATES the account instead of deleting
+    // it. Their memories stay in their albums and keep their author credit (`asset.ownerId` is
+    // ON DELETE CASCADE, so a hard delete would empty every album they posted to), and their albums
+    // stay where they are — an album belongs to the album, not to the account that made it.
+    // `restore` reactivates. Nothing hard-deletes a user: no force path, and `UserDeleteCheck` no
+    // longer queues the purge (user.service.ts).
+    //
+    // An album must always have an owner (briefing §3 invariant 4), so an account that is the only
+    // owner of an album cannot be deactivated until another owner is assigned or the album is deleted.
+    const soleOwnedAlbums = await this.userDeactivationRepository.getSoleOwnedAlbums(id);
+    if (soleOwnedAlbums.length > 0) {
+      const albums = soleOwnedAlbums.map(({ albumName }) => `"${albumName}"`).join(', ');
+      throw new BadRequestException(
+        `Cannot deactivate this user: they are the only owner of ${albums}. Assign another owner, or delete the album, first.`,
+      );
     }
 
-    const status = force ? UserStatus.Removing : UserStatus.Deleted;
-    const user = await this.userRepository.update(id, { status, deletedAt: new Date() });
+    if (dto.force) {
+      this.logger.warn(`Ignoring a force delete of user ${id}: accounts are deactivated, never deleted`);
+    }
+
+    // Deactivated = Immich's soft-delete state: `getByEmail` and `getByToken` skip deleted users, so
+    // they can no longer sign in and their open sessions stop authenticating at once. `restore` returns them.
+    const user = await this.userRepository.update(id, { status: UserStatus.Deleted, deletedAt: new Date() });
 
     await this.eventRepository.emit('UserTrash', user);
-
-    if (force) {
-      await this.jobRepository.queue({ name: JobName.UserDelete, data: { id: user.id, force } });
-    }
 
     return mapUserAdmin(user);
   }

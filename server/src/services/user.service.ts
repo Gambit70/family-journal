@@ -260,9 +260,10 @@ export class UserService extends BaseService {
 
   @OnJob({ name: JobName.UserDeleteCheck, queue: QueueName.BackgroundTask })
   async handleUserDeleteCheck(): Promise<JobStatus> {
-    const config = await this.getConfig({ withCache: false });
-    const users = await this.userRepository.getDeletedAfter(DateTime.now().minus({ days: config.user.deleteDelay }));
-    await this.jobRepository.queueAll(users.map((user) => ({ name: JobName.UserDelete, data: { id: user.id } })));
+    // Gallery fork (2026-12-19): an account is deactivated, never hard-deleted. `deletedAt` means
+    // "deactivated" here (see UserAdminService.delete), so there is nothing to purge and nothing queues
+    // the hard delete — the account's memories must keep their author credit and their album
+    // membership (`asset.ownerId` is ON DELETE CASCADE).
     return JobStatus.Success;
   }
 

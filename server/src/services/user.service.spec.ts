@@ -693,48 +693,8 @@ describe(UserService.name, () => {
     });
   });
 
-  describe('handleQueueUserDelete', () => {
-    it('should skip users not ready for deletion', async () => {
-      mocks.user.getDeletedAfter.mockResolvedValue([]);
-
-      await sut.handleUserDeleteCheck();
-
-      expect(mocks.user.getDeletedAfter).toHaveBeenCalled();
-      expect(mocks.job.queue).not.toHaveBeenCalled();
-      expect(mocks.job.queueAll).toHaveBeenCalledWith([]);
-    });
-
-    it('should queue user ready for deletion', async () => {
-      const user = UserFactory.create();
-      mocks.user.getDeletedAfter.mockResolvedValue([{ id: user.id }]);
-
-      await sut.handleUserDeleteCheck();
-
-      expect(mocks.user.getDeletedAfter).toHaveBeenCalled();
-      expect(mocks.job.queueAll).toHaveBeenCalledWith([{ name: JobName.UserDelete, data: { id: user.id } }]);
-    });
-
-    it('should queue multiple users for deletion', async () => {
-      const user1 = factory.user();
-      const user2 = factory.user();
-      mocks.user.getDeletedAfter.mockResolvedValue([{ id: user1.id }, { id: user2.id }]);
-
-      await sut.handleUserDeleteCheck();
-
-      expect(mocks.job.queueAll).toHaveBeenCalledWith([
-        { name: JobName.UserDelete, data: { id: user1.id } },
-        { name: JobName.UserDelete, data: { id: user2.id } },
-      ]);
-    });
-
-    it('should return JobStatus.Success', async () => {
-      mocks.user.getDeletedAfter.mockResolvedValue([]);
-
-      const result = await sut.handleUserDeleteCheck();
-
-      expect(result).toBe(JobStatus.Success);
-    });
-  });
+  // Gallery fork: `handleUserDeleteCheck` no longer queues anything (accounts are deactivated, never
+  // hard-deleted) — covered by user.service.gallery.spec.ts.
 
   describe('handleUserDelete', () => {
     it('should skip users not ready for deletion', async () => {
