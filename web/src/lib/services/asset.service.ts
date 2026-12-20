@@ -26,6 +26,7 @@ import type { OnFavorite } from '#lib/utils/actions.ts';
 import { handleError } from '#lib/utils/handle-error.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import {
+  AlbumUserRole,
   AssetJobName,
   AssetMediaSize,
   AssetTypeEnum,
@@ -82,7 +83,10 @@ export const getAssetBulkActions = (
 ) => {
   const assetIds = assetMultiSelectManager.assets.map((asset) => asset.id);
   const ownedAssets = assetMultiSelectManager.ownedAssets;
-  const isAlbumOwner = album?.albumUsers[0].user.id === authManager.user.id;
+  // Gallery fork (2026-12-20): several owners per album — any owner row counts, not just the first.
+  const isAlbumOwner =
+    album?.albumUsers.some(({ user, role }) => user.id === authManager.user.id && role === AlbumUserRole.Owner) ??
+    false;
 
   const onAction = async (name: AssetJobName) => {
     await handleRunAssetJob({ name, assetIds: ownedAssets.map(({ id }) => id) });
@@ -195,7 +199,10 @@ export const getAssetActions = (
   const sharedLink = getSharedLink();
   const authUser = authManager.authenticated ? authManager.user : undefined;
   const isOwner = !!(authUser && authUser.id === asset.ownerId);
-  const isAlbumOwner = !!(authUser && authUser.id === album?.albumUsers.at(0)?.user.id);
+  // Gallery fork (2026-12-20): several owners per album — any owner row counts, not just the first.
+  const isAlbumOwner = !!(
+    authUser && album?.albumUsers.some(({ user, role }) => user.id === authUser.id && role === AlbumUserRole.Owner)
+  );
   const smartSearchEnabled = !!authUser && readPreloadedQuery(getUserConfigQuery()).machineLearning.clip.enabled;
 
   const Share: ActionItem = {

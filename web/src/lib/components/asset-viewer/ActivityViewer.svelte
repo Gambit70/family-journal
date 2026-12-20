@@ -9,7 +9,13 @@
   import { getAssetMediaUrl } from '#lib/utils.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
   import { isTenMinutesApart } from '#lib/utils/timesince.ts';
-  import { AssetTypeEnum, ReactionType, type ActivityResponseDto, type AlbumUserResponseDto } from '@immich/sdk';
+  import {
+    AlbumUserRole,
+    AssetTypeEnum,
+    ReactionType,
+    type ActivityResponseDto,
+    type AlbumUserResponseDto,
+  } from '@immich/sdk';
   import { ContextMenuButton, Icon, IconButton, LoadingSpinner, Textarea, toastManager } from '@immich/ui';
   import { mdiClose, mdiSend, mdiThumbUp, mdiTrashCanOutline } from '@mdi/js';
   import * as luxon from 'luxon';
@@ -55,7 +61,10 @@
   let isSendingMessage = $state(false);
   let scrollContainer: HTMLElement | undefined = $state();
   let hasScrolledToBottom = false;
-  const isAlbumOwner = $derived(albumUsers[0].user.id === authManager.user.id);
+  // Gallery fork (2026-12-20): several owners per album — any owner row counts, not just the first.
+  const isAlbumOwner = $derived(
+    albumUsers.some(({ user, role }) => user.id === authManager.user.id && role === AlbumUserRole.Owner),
+  );
 
   const timeOptions: Intl.DateTimeFormatOptions = {
     year: 'numeric',

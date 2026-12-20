@@ -37,7 +37,9 @@ import { type MessageFormatter } from 'svelte-i18n';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 
-export const isAlbumOwner = (album: AlbumResponseDto) => album.albumUsers[0].user.id === authManager.user.id;
+// Gallery fork (2026-12-20): several owners per album — any owner row counts, not just the first.
+export const isAlbumOwner = (album: AlbumResponseDto) =>
+  album.albumUsers.some(({ user, role }) => user.id === authManager.user.id && role === AlbumUserRole.Owner);
 export const isAlbumEditor = (album: AlbumResponseDto) =>
   isAlbumOwner(album) ||
   album.albumUsers.find(({ user: { id } }) => id === authManager.user.id)?.role === AlbumUserRole.Editor;

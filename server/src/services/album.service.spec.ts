@@ -775,6 +775,29 @@ describe(AlbumService.name, () => {
         senderName: owner.name,
       });
     });
+
+    // Gallery fork (2026-12-20): several owners per album — adding someone as Owner is allowed.
+    it('should add another owner (several owners per album)', async () => {
+      const album = AlbumFactory.create();
+      const { user: owner } = album.albumUsers.find(({ role }) => role === AlbumUserRole.Owner)!;
+      const user = UserFactory.create();
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set([album.id]));
+      mocks.album.getById.mockResolvedValue(getForAlbum(album));
+      mocks.user.get.mockResolvedValue(user);
+      mocks.albumUser.create.mockResolvedValue(
+        AlbumUserFactory.from({ role: AlbumUserRole.Owner }).album(album).user(user).build(),
+      );
+
+      await sut.addUsers(AuthFactory.create(owner), album.id, {
+        albumUsers: [{ userId: user.id, role: AlbumUserRole.Owner }],
+      });
+
+      expect(mocks.albumUser.create).toHaveBeenCalledWith({
+        userId: user.id,
+        albumId: album.id,
+        role: AlbumUserRole.Owner,
+      });
+    });
   });
 
   describe('removeUser', () => {
@@ -852,6 +875,20 @@ describe(AlbumService.name, () => {
       expect(mocks.album.update).not.toHaveBeenCalled();
     });
 
+    // Gallery fork (2026-12-20): several owners per album — an owner can be removed while another remains.
+    it('should allow removing an owner when another owner remains', async () => {
+      const album = AlbumFactory.from().albumUser({ role: AlbumUserRole.Owner }).build();
+      const [first, second] = album.albumUsers;
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set([album.id]));
+      mocks.album.getById.mockResolvedValue(getForAlbum(album));
+      mocks.albumUser.delete.mockResolvedValue();
+
+      await expect(sut.removeUser(AuthFactory.create(first.user), album.id, second.user.id)).resolves.toBeUndefined();
+
+      expect(mocks.albumUser.delete).toHaveBeenCalledTimes(1);
+      expect(mocks.albumUser.delete).toHaveBeenCalledWith({ albumId: album.id, userId: second.user.id });
+    });
+
     it('should throw an error for a user not in the album', async () => {
       const album = AlbumFactory.from().albumUser().build();
       const { user: owner } = album.albumUsers.find(({ role }) => role === AlbumUserRole.Owner)!;
@@ -878,6 +915,34 @@ describe(AlbumService.name, () => {
 
       expect(mocks.albumUser.update).toHaveBeenCalledWith(
         { albumId: album.id, userId: user.id },
+        { role: AlbumUserRole.Viewer },
+      );
+    });
+
+    // Gallery fork (2026-12-20): several owners per album — only the LAST owner is protected.
+    it('should refuse to demote the last owner', async () => {
+      const album = AlbumFactory.from().albumUser({ role: AlbumUserRole.Editor }).build();
+      const { user: owner } = album.albumUsers.find(({ role }) => role === AlbumUserRole.Owner)!;
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set([album.id]));
+      mocks.album.getById.mockResolvedValue(getForAlbum(album));
+
+      await expect(
+        sut.updateUser(AuthFactory.create(owner), album.id, owner.id, { role: AlbumUserRole.Editor }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mocks.albumUser.update).not.toHaveBeenCalled();
+    });
+
+    it('should allow demoting an owner when another owner remains', async () => {
+      const album = AlbumFactory.from().albumUser({ role: AlbumUserRole.Owner }).build();
+      const [first, second] = album.albumUsers;
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set([album.id]));
+      mocks.album.getById.mockResolvedValue(getForAlbum(album));
+      mocks.albumUser.update.mockResolvedValue();
+
+      await sut.updateUser(AuthFactory.create(first.user), album.id, second.user.id, { role: AlbumUserRole.Viewer });
+
+      expect(mocks.albumUser.update).toHaveBeenCalledWith(
+        { albumId: album.id, userId: second.user.id },
         { role: AlbumUserRole.Viewer },
       );
     });

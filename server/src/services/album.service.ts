@@ -393,10 +393,9 @@ export class AlbumService extends BaseService {
     const album = await this.findOrFail(id, auth.user.id);
 
     for (const { userId, role } of albumUsers) {
-      if (role === AlbumUserRole.Owner) {
-        throw new BadRequestException('Cannot add another owner');
-      }
-
+      // Gallery fork (2026-12-20): an album may carry several owners (migration
+      // 1800300000000-DropAlbumUserUniqueOwnerIndex dropped the one-owner index), so role Owner is
+      // accepted like every other role.
       const exists = album.albumUsers.some(({ user: { id } }) => id === userId);
       if (exists) {
         continue;
@@ -446,10 +445,14 @@ export class AlbumService extends BaseService {
     await this.requireAccess({ auth, permission: Permission.AlbumShare, ids: [id] });
 
     const album = await this.findOrFail(id, userId);
-    const owner = album.albumUsers[0];
 
-    if (owner.user.id === userId) {
-      throw new BadRequestException('User is owner');
+    // Gallery fork (2026-12-20): an album may carry several owners. Any member's role can be
+    // changed — owners included — except that the album's last owner cannot be demoted (upstream
+    // refused every change to the single owner with 'User is owner'). Every album keeps one owner.
+    const target = album.albumUsers.find(({ user }) => user.id === userId);
+    const ownerCount = album.albumUsers.filter(({ role }) => role === AlbumUserRole.Owner).length;
+    if (target?.role === AlbumUserRole.Owner && dto.role !== AlbumUserRole.Owner && ownerCount === 1) {
+      throw new BadRequestException('Cannot remove the last album owner');
     }
 
     await this.albumUserRepository.update({ albumId: id, userId }, { role: dto.role });

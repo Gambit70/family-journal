@@ -471,6 +471,12 @@
     "transcoding_data_saver_video_codec": "Kodek wideo",
     "transcoding_data_saver_video_codec_description": "HEVC potrzebuje około połowy szybkości transmisji H.264 dla tego samego obrazu, a każdy nowy telefon go odtwarza."
   },
+  "admin_create_user_albums": "Dostęp do albumów",
+  "admin_create_user_albums_hint": "Nowi członkowie otrzymują uprawnienia edytora: mogą dodawać wspomnienia, komentować i polubić.",
+  "admin_user_albums_all_added": "Ten użytkownik ma już dostęp do wszystkich albumów",
+  "admin_user_albums_empty": "Brak dostępu do albumów",
+  "admin_user_albums_failed": "Nie udało się zaktualizować dostępu do albumu",
+  "admin_user_albums_pick": "Wybierz albumy do dodania",
   "album_add_photos_or_videos": "Zdjęcia lub filmy",
   "album_add_write_note": "Napisz notatkę",
   "album_linked_to_space": "Połączono z \"{space}\"",

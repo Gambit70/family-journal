@@ -475,6 +475,12 @@
     "transcoding_data_saver_video_codec": "视频编码格式",
     "transcoding_data_saver_video_codec_description": "同样的画质下，HEVC 所需码率约为 H.264 的一半，且近年的手机都能播放。"
   },
+  "admin_create_user_albums": "相册访问权限",
+  "admin_create_user_albums_hint": "新成员获得编辑者权限：可以添加回忆、评论和点赞。",
+  "admin_user_albums_all_added": "该用户已有所有相册的访问权限",
+  "admin_user_albums_empty": "尚未有相册访问权限",
+  "admin_user_albums_failed": "无法更新相册访问权限",
+  "admin_user_albums_pick": "选择要添加的相册",
   "album_add_photos_or_videos": "照片或视频",
   "album_add_write_note": "写笔记",
   "album_linked_to_space": "已关联到“{space}”",

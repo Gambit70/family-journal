@@ -1334,6 +1334,24 @@ export type ContributorCountResponseDto = {
     /** User ID */
     userId: string;
 };
+// Gallery fork (2026-12-20): admin album access — the admin user record's album list.
+export type AdminUserAlbumResponseDto = {
+    /** Album ID */
+    albumId: string;
+    /** Album name */
+    albumName: string;
+    /** The user's role in the album, or null when the user has no access */
+    role: AlbumUserRole | null;
+};
+export type AdminAlbumOptionDto = {
+    /** Album ID */
+    albumId: string;
+    /** Album name */
+    albumName: string;
+};
+export type SetAdminUserAlbumDto = {
+    role?: AlbumUserRole;
+};
 export type AlbumPersonResponseDto = {
     /** Album person ID */
     id: string;
@@ -6581,6 +6599,60 @@ export function getUserStatisticsAdmin({ id, isFavorite, isTrashed, visibility }
         isTrashed,
         visibility
     }))}`, {
+        ...opts
+    }));
+}
+// Gallery fork (2026-12-20): admin album access — the admin user record's album list.
+/**
+ * List the albums of a user
+ */
+export function getAdminUserAlbums({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AdminUserAlbumResponseDto[];
+    }>(`/admin/users/${encodeURIComponent(id)}/albums`, {
+        ...opts
+    }));
+}
+/**
+ * Give a user access to an album
+ */
+export function setAdminUserAlbum({ id, albumId, setAdminUserAlbumDto }: {
+    id: string;
+    albumId: string;
+    setAdminUserAlbumDto: SetAdminUserAlbumDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AdminUserAlbumResponseDto;
+    }>(`/admin/users/${encodeURIComponent(id)}/albums/${encodeURIComponent(albumId)}`, oazapfts.json({
+        ...opts,
+        method: "PUT",
+        body: setAdminUserAlbumDto
+    })));
+}
+/**
+ * Remove a user from an album
+ */
+export function removeAdminUserAlbum({ id, albumId }: {
+    id: string;
+    albumId: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchText(`/admin/users/${encodeURIComponent(id)}/albums/${encodeURIComponent(albumId)}`, {
+        ...opts,
+        method: "DELETE"
+    }));
+}
+/**
+ * List albums for the admin album picker
+ */
+export function getAdminAlbums(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AdminAlbumOptionDto[];
+    }>(`/admin/albums`, {
         ...opts
     }));
 }

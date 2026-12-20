@@ -1,4 +1,5 @@
 import { Mocked } from 'vitest';
+import { AdminAlbumAccessRepository } from 'src/gallery/repositories/admin-album-access.repository.js';
 import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
 import { DataSaverVideoRepository } from 'src/gallery/repositories/data-saver-video.repository.js';
@@ -72,6 +73,7 @@ export type GalleryServiceOverrides = {
   videoFace: VideoFaceRepository;
   albumPerson: AlbumPersonRepository;
   userDeactivation: UserDeactivationRepository;
+  adminAlbumAccess: AdminAlbumAccessRepository;
 };
 
 export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
@@ -109,6 +111,7 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
     videoFace: automock(VideoFaceRepository, { strict: false }),
     albumPerson: automock(AlbumPersonRepository, { strict: false }),
     userDeactivation: automock(UserDeactivationRepository, { strict: false }),
+    adminAlbumAccess: automock(AdminAlbumAccessRepository, { strict: false }),
   };
 
   mocks.galleryAsset.getOwnedManifestAssets.mockResolvedValue([]);
@@ -164,4 +167,5 @@ export const newGalleryRepositories = (
     overrides.videoFace || (mocks.videoFace as As<VideoFaceRepository>),
     overrides.albumPerson || (mocks.albumPerson as As<AlbumPersonRepository>),
     overrides.userDeactivation || (mocks.userDeactivation as As<UserDeactivationRepository>),
+    overrides.adminAlbumAccess || (mocks.adminAlbumAccess as As<AdminAlbumAccessRepository>),
   );

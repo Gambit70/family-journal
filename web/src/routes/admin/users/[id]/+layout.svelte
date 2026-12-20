@@ -7,6 +7,7 @@
   import UserAvatar from '#lib/components/shared-components/UserAvatar.svelte';
   import DeviceCard from '#lib/components/user-settings-page/DeviceCard.svelte';
   import Skeleton from '#lib/elements/Skeleton.svelte';
+  import UserAlbumsCard from '#lib/gallery/user-admin/UserAlbumsCard.svelte';
   import { createPreloadedQuery } from '#lib/queries/client.ts';
   import {
     getUserAdminQuery,
@@ -201,6 +202,10 @@
             {/each}
           </Stack>
         </AdminCard>
+
+        <!-- Gallery fork (2026-12-20): admin album access — which albums this user can open, and
+             their role in each (the album Options dialog edits the same album_user rows). -->
+        <UserAlbumsCard userId={user.id} />
 
         <div class="col-span-full px-4 py-2">
           <div class="flex gap-2 text-primary">

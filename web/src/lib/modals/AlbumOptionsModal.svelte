@@ -99,13 +99,16 @@
                 </div>
                 <Text size="small">{user.name}</Text>
               </div>
-              <Field class="w-32" disabled={readOnly || role === AlbumUserRole.Owner}>
+              <!-- Gallery fork (2026-12-20): an album may carry several owners (the one-owner index is
+                   gone), so Owner can be given to anyone and an owner's role can be changed — the
+                   server refuses only demoting/removing the album's LAST owner. -->
+              <Field class="w-32" disabled={readOnly}>
                 <Select
                   value={role}
                   options={[
                     { label: $t('role_editor'), value: AlbumUserRole.Editor },
                     { label: $t('role_viewer'), value: AlbumUserRole.Viewer },
-                    { label: $t('owner'), value: AlbumUserRole.Owner, disabled: true },
+                    { label: $t('owner'), value: AlbumUserRole.Owner },
                     { label: $t('remove_user'), value: 'none' },
                   ] as SelectOption<AlbumUserRole | 'none'>[]}
                   onChange={(value) => handleRoleSelect(user, value)}

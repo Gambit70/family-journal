@@ -17,8 +17,8 @@ export class UserDeactivationRepository {
 
   /**
   The live albums the user owns where no other owner exists — deactivating them would strand those
-  albums. With one owner per album today (`album_user_unique_owner`) this is every album the user
-  owns; once an album may carry several owners, a co-owned album stops blocking.
+  albums. An album may carry several owners since 2026-12-20 (the one-owner index is gone), so a
+  co-owned album does not block: another owner stays.
   */
   @GenerateSql({ params: [DummyValue.UUID] })
   getSoleOwnedAlbums(userId: string) {

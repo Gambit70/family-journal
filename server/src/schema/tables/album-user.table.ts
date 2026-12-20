@@ -4,7 +4,6 @@ import {
   Column,
   CreateDateColumn,
   ForeignKeyColumn,
-  Index,
   Table,
   Timestamp,
   UpdateDateColumn,
@@ -18,12 +17,10 @@ import { AlbumTable } from 'src/schema/tables/album.table.js';
 import { UserTable } from 'src/schema/tables/user.table.js';
 
 @Table({ name: 'album_user' })
-@Index({
-  name: 'album_user_unique_owner',
-  columns: ['albumId'],
-  unique: true,
-  where: `role = 'owner'`,
-})
+// Gallery fork (2026-12-20): the single-owner index `album_user_unique_owner` is gone — an album may
+// carry several owners (migration 1800300000000-DropAlbumUserUniqueOwnerIndex). "At least one owner"
+// is kept by AlbumService (the last owner cannot be demoted or removed) and by the album_user_delete
+// trigger (an album whose last owner row is deleted is deleted with it).
 // Pre-existing indices from original album <--> user ManyToMany mapping
 @UpdatedAtTrigger('album_user_updatedAt')
 @AfterInsertTrigger({

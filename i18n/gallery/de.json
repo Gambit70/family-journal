@@ -473,6 +473,12 @@
     "transcoding_data_saver_video_codec": "Video-Codec",
     "transcoding_data_saver_video_codec_description": "HEVC braucht für dasselbe Bild etwa die halbe Bitrate von H.264, und jedes aktuelle Smartphone kann es abspielen."
   },
+  "admin_create_user_albums": "Album-Zugriff",
+  "admin_create_user_albums_hint": "Neue Mitglieder erhalten Editor-Zugriff: Sie können Erinnerungen hinzufügen, kommentieren und liken.",
+  "admin_user_albums_all_added": "Dieser Benutzer hat bereits Zugriff auf alle Alben",
+  "admin_user_albums_empty": "Noch kein Album-Zugriff",
+  "admin_user_albums_failed": "Album-Zugriff konnte nicht aktualisiert werden",
+  "admin_user_albums_pick": "Alben zum Hinzufügen auswählen",
   "album_add_photos_or_videos": "Fotos oder Videos",
   "album_add_write_note": "Notiz schreiben",
   "album_linked_to_space": "Mit \"{space}\" verknüpft",

@@ -1052,6 +1052,15 @@ DELETE FROM "migration_overrides" WHERE "name" = 'index_idx_asset_exif_descripti
 -- asset."localDateTime" for the filter panel's taken range.
 DROP INDEX IF EXISTS "asset_localDateTime_range_idx";
 
+-- 1800300000000-DropAlbumUserUniqueOwnerIndex dropped upstream's one-owner partial unique index
+-- on album_user (an album may carry several owners since 2026-12-20) and deleted its
+-- migration_overrides row. Stock Immich expects the index — upstream
+-- 1776848612954-MigrateAlbumOwnerIdToAlbumUser creates it and registers that override — so put
+-- both back. The CREATE fails while any album still has more than one owner: demote the extra
+-- owners first.
+CREATE UNIQUE INDEX IF NOT EXISTS "album_user_unique_owner" ON "album_user" ("albumId") WHERE (role = 'owner');
+INSERT INTO "migration_overrides" ("name", "value") VALUES ('index_album_user_unique_owner', '{"type":"index","name":"album_user_unique_owner","sql":"CREATE UNIQUE INDEX \"album_user_unique_owner\" ON \"album_user\" (\"albumId\") WHERE (role = ''owner'');"}'::jsonb) ON CONFLICT ("name") DO UPDATE SET "value" = EXCLUDED."value";
+
 -- jit=off: restore the PostgreSQL default so the reverted database carries no
 -- Gallery-specific planner tuning. 1799800000000-ScopeJitOffToDatabase keeps the
 -- setting on this database (RC builds recorded it as 1799400000000). Before it,
@@ -1246,6 +1255,7 @@ DELETE FROM "kysely_migrations"
   '1800000000000-AddAssetFaceVideoFrameTable',
   '1800100000000-AddVideoPetsSampledAt',
 '1800200000000-AddAlbumPersonTables',
+  '1800300000000-DropAlbumUserUniqueOwnerIndex',
   -- Pre-rename name, recorded by builds from before the ledger split: this migration was
   -- renumbered off 1793000000000 when fork PR #1060 took that timestamp, but rolling RC instances
   -- had already recorded the pre-rename name. Drop that row too, or upstream's migrator aborts
@@ -1321,7 +1331,8 @@ BEGIN
       OR "name" LIKE '%AddFaceRepairLock%'
       OR "name" LIKE '%AddFaceRepairScanFlaggedFace%'
       OR "name" LIKE '%AddFaceRepairScanInFlightIndex%'
-      OR "name" LIKE '%AssetFavoriteTables%';
+      OR "name" LIKE '%AssetFavoriteTables%'
+      OR "name" LIKE '%DropAlbumUserUniqueOwnerIndex%';
   IF fork_rows_left > 0 THEN
     RAISE EXCEPTION 'revert-to-immich: % Gallery row(s) still present in kysely_migrations after cleanup — aborting.', fork_rows_left;
   END IF;

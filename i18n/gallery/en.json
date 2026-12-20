@@ -470,6 +470,12 @@
     "transcoding_data_saver_video_codec": "Video codec",
     "transcoding_data_saver_video_codec_description": "HEVC needs about half the bitrate of H.264 for the same picture, and every recent phone plays it."
   },
+  "admin_create_user_albums": "Album access",
+  "admin_create_user_albums_hint": "New members get Editor access: they can add memories, comment and love.",
+  "admin_user_albums_all_added": "This user already has access to every album",
+  "admin_user_albums_empty": "No album access yet",
+  "admin_user_albums_failed": "Could not update album access",
+  "admin_user_albums_pick": "Choose albums to add",
   "album_add_photos_or_videos": "Photos or videos",
   "album_add_write_note": "Write a note",
   "album_calendar": "Calendar",

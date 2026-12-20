@@ -471,6 +471,12 @@
     "transcoding_data_saver_video_codec": "Codec vidéo",
     "transcoding_data_saver_video_codec_description": "Le HEVC demande environ la moitié du débit du H.264 pour la même image, et tous les téléphones récents le lisent."
   },
+  "admin_create_user_albums": "Accès aux albums",
+  "admin_create_user_albums_hint": "Les nouveaux membres reçoivent l'accès Éditeur : ils peuvent ajouter des souvenirs, commenter et aimer.",
+  "admin_user_albums_all_added": "Cet utilisateur a déjà accès à tous les albums",
+  "admin_user_albums_empty": "Aucun accès à un album pour l'instant",
+  "admin_user_albums_failed": "Impossible de mettre à jour l'accès à l'album",
+  "admin_user_albums_pick": "Choisissez les albums à ajouter",
   "album_add_photos_or_videos": "Photos ou vidéos",
   "album_add_write_note": "Écrire une note",
   "album_linked_to_space": "Lié à \"{space}\"",

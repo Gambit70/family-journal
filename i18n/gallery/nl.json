@@ -471,6 +471,12 @@
     "transcoding_data_saver_video_codec": "Videocodec",
     "transcoding_data_saver_video_codec_description": "HEVC heeft voor hetzelfde beeld ongeveer de helft van de bitrate van H.264 nodig, en elke recente telefoon speelt het af."
   },
+  "admin_create_user_albums": "Albumtoegang",
+  "admin_create_user_albums_hint": "Nieuwe leden krijgen Editor-toegang: ze kunnen herinneringen toevoegen, reageren en liken.",
+  "admin_user_albums_all_added": "Deze gebruiker heeft al toegang tot elk album",
+  "admin_user_albums_empty": "Nog geen toegang tot een album",
+  "admin_user_albums_failed": "Kan albumtoegang niet bijwerken",
+  "admin_user_albums_pick": "Kies albums om toe te voegen",
   "album_add_photos_or_videos": "Foto's of video's",
   "album_add_write_note": "Notitie schrijven",
   "album_linked_to_space": "Gekoppeld aan \"{space}\"",

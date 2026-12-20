@@ -75,6 +75,7 @@ export abstract class GalleryBaseService {
   declare protected videoFaceRepository: GalleryRepositories['videoFaceRepository'];
   declare protected albumPersonRepository: GalleryRepositories['albumPersonRepository'];
   declare protected userDeactivationRepository: GalleryRepositories['userDeactivationRepository'];
+  declare protected adminAlbumAccessRepository: GalleryRepositories['adminAlbumAccessRepository'];
 
   declare protected identityMergePropagationService: IdentityMergePropagationService;
   declare protected faceAssignmentService: FaceAssignmentService;

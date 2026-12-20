@@ -7,6 +7,10 @@ import { SharedSpaceController } from 'src/controllers/shared-space.controller.j
 import { StorageMigrationController } from 'src/controllers/storage-migration.controller.js';
 import { UserGroupController } from 'src/controllers/user-group.controller.js';
 import { CleanupController } from 'src/gallery/controllers/cleanup.controller.js';
+import {
+  GalleryAdminAlbumAccessController,
+  GalleryAdminAlbumListController,
+} from 'src/gallery/controllers/gallery-admin-album-access.controller.js';
 import { GalleryAlbumPersonController } from 'src/gallery/controllers/gallery-album-person.controller.js';
 import { GalleryAlbumController } from 'src/gallery/controllers/gallery-album.controller.js';
 import { GalleryAssetPersonController } from 'src/gallery/controllers/gallery-asset-person.controller.js';
@@ -18,6 +22,7 @@ import { GalleryPeopleController } from 'src/gallery/controllers/gallery-people.
 import { GallerySearchController } from 'src/gallery/controllers/gallery-search.controller.js';
 import { GalleryServerController } from 'src/gallery/controllers/gallery-server.controller.js';
 import { GalleryTimelineController } from 'src/gallery/controllers/gallery-timeline.controller.js';
+import { AdminAlbumAccessRepository } from 'src/gallery/repositories/admin-album-access.repository.js';
 import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
 import { DataSaverVideoRepository } from 'src/gallery/repositories/data-saver-video.repository.js';
@@ -40,6 +45,7 @@ import { StorageUsageRepository } from 'src/gallery/repositories/storage-usage.r
 import { UserDeactivationRepository } from 'src/gallery/repositories/user-deactivation.repository.js';
 import { VideoFaceRepository } from 'src/gallery/repositories/video-face.repository.js';
 import { VideoTrimRepository } from 'src/gallery/repositories/video-trim.repository.js';
+import { AdminAlbumAccessService } from 'src/gallery/services/admin-album-access.service.js';
 import { AlbumPersonService } from 'src/gallery/services/album-person.service.js';
 import { AssetVisibilityTransitionService } from 'src/gallery/services/asset-visibility-transition.service.js';
 import { CleanupService } from 'src/gallery/services/cleanup.service.js';
@@ -108,6 +114,9 @@ export const galleryControllers = [
   GalleryNoteController,
   GalleryAlbumPersonController,
   GalleryAssetPersonController,
+  // Admin album access (2026-12-20) — the admin user record's album list (admin/users, admin/albums)
+  GalleryAdminAlbumAccessController,
+  GalleryAdminAlbumListController,
 ];
 
 export const galleryRepositories = [
@@ -144,6 +153,7 @@ export const galleryRepositories = [
   VideoFaceRepository,
   AlbumPersonRepository,
   UserDeactivationRepository,
+  AdminAlbumAccessRepository,
 ];
 
 export const galleryServices = [
@@ -176,6 +186,7 @@ export const galleryServices = [
   VideoFaceService,
   NoteService,
   AlbumPersonService,
+  AdminAlbumAccessService,
 ];
 
 // Providers that are not plain classes, so they cannot sit in the lists above (telemetry, sync-sql, the queue and the

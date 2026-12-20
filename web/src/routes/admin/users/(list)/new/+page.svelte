@@ -1,22 +1,38 @@
 <script lang="ts">
+  import { getAdminAlbumsQuery, setAdminUserAlbumRole } from '#lib/gallery/user-admin/user-albums.ts';
   import { createPreloadedQuery, executeMutation } from '#lib/queries/client.ts';
   import { getUserConfigQuery } from '#lib/queries/config-user.query.ts';
   import { getStorageQuery } from '#lib/queries/server-info.query.ts';
   import { createUserAdminMutation } from '#lib/queries/user-admin.query.ts';
   import { Route } from '#lib/route.ts';
   import { ByteUnit, convertToBytes } from '#lib/utils/byte-units.ts';
-  import { Field, FormModal, HelperText, Input, PasswordInput, Stack, Switch } from '@immich/ui';
+  import { handleError } from '#lib/utils/handle-error.ts';
+  import { AlbumUserRole } from '@immich/sdk';
+  import { Field, FormModal, HelperText, Input, ListButton, PasswordInput, Stack, Switch } from '@immich/ui';
   import { createQuery } from '@tanstack/svelte-query';
   import { t } from 'svelte-i18n';
+  import { SvelteSet } from 'svelte/reactivity';
   import { goto } from '$app/navigation';
 
   const queries = {
     config: createPreloadedQuery(getUserConfigQuery),
     storage: createQuery(getStorageQuery),
+    // Gallery fork (2026-12-20): admin album access — the "Album access" picker on this form.
+    albums: createQuery(() => getAdminAlbumsQuery()),
   };
 
   const config = $derived(queries.config.data);
   const serverInfo = $derived(queries.storage.data);
+  const albums = $derived(queries.albums.data ?? []);
+  const selectedAlbumIds = new SvelteSet<string>();
+
+  const toggleAlbum = (albumId: string) => {
+    if (selectedAlbumIds.has(albumId)) {
+      selectedAlbumIds.delete(albumId);
+    } else {
+      selectedAlbumIds.add(albumId);
+    }
+  };
 
   let success = $state(false);
 
@@ -54,7 +70,21 @@
     await executeMutation(
       createUserAdminMutation,
       [{ userAdminCreateDto: { email, password, shouldChangePassword, name, quotaSizeInBytes, notify, isAdmin } }],
-      { onSuccess: (user) => void goto(Route.viewUser(user), { replaceState: true }) },
+      {
+        onSuccess: async (user) => {
+          // Gallery fork (2026-12-20): admin album access — the albums picked on this form are
+          // granted with Editor in the same step (decision: default role Editor). A failure here
+          // does not undo the account: the user record's Albums card shows what was added.
+          for (const album of albums.filter((item) => selectedAlbumIds.has(item.albumId))) {
+            try {
+              await setAdminUserAlbumRole(user.id, album.albumId, AlbumUserRole.Editor);
+            } catch (error) {
+              handleError(error, $t('admin_user_albums_failed'));
+            }
+          }
+          void goto(Route.viewUser(user), { replaceState: true });
+        },
+      },
     );
 
     isCreatingUser = false;
@@ -93,6 +123,20 @@
     <Field label={$t('name')} required>
       <Input bind:value={name} />
     </Field>
+
+    {#if albums.length > 0}
+      <!-- Gallery fork (2026-12-20): admin album access — give the new account its albums here,
+           as Editor (they can add memories, comment and love). -->
+      <Field label={$t('admin_create_user_albums')} description={$t('admin_create_user_albums_hint')}>
+        <div class="flex flex-col gap-1" data-testid="create-user-albums">
+          {#each albums as album (album.albumId)}
+            <ListButton selected={selectedAlbumIds.has(album.albumId)} onclick={() => toggleAlbum(album.albumId)}>
+              <span class="text-sm">{album.albumName}</span>
+            </ListButton>
+          {/each}
+        </div>
+      </Field>
+    {/if}
 
     <Field label={$t('admin.quota_size_gib')}>
       <Input bind:value={quotaSize} type="number" placeholder={$t('unlimited')} min="0" step="1" />

@@ -471,6 +471,12 @@
     "transcoding_data_saver_video_codec": "Видеокодек",
     "transcoding_data_saver_video_codec_description": "HEVC требуется примерно вдвое меньший битрейт, чем H.264, для той же картинки, и его воспроизводит любой современный телефон."
   },
+  "admin_create_user_albums": "Доступ к альбомам",
+  "admin_create_user_albums_hint": "Новые участники получают права редактора: они могут добавлять воспоминания, комментировать и ставить сердечки.",
+  "admin_user_albums_all_added": "У этого пользователя уже есть доступ ко всем альбомам",
+  "admin_user_albums_empty": "Пока нет доступа ни к одному альбому",
+  "admin_user_albums_failed": "Не удалось обновить доступ к альбому",
+  "admin_user_albums_pick": "Выберите альбомы для добавления",
   "album_add_photos_or_videos": "Фото или видео",
   "album_add_write_note": "Написать заметку",
   "album_linked_to_space": "Привязан к «{space}»",

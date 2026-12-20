@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AdminAlbumAccessRepository } from 'src/gallery/repositories/admin-album-access.repository.js';
 import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
 import { DataSaverVideoRepository } from 'src/gallery/repositories/data-saver-video.repository.js';
@@ -66,6 +67,7 @@ export const GALLERY_REPOSITORY_DEPENDENCIES = [
   VideoFaceRepository,
   AlbumPersonRepository,
   UserDeactivationRepository,
+  AdminAlbumAccessRepository,
 ] as const;
 
 // Every fork repository a service needs, injected into upstream's BaseService as one constructor parameter.
@@ -104,5 +106,6 @@ export class GalleryRepositories {
     public videoFaceRepository: VideoFaceRepository,
     public albumPersonRepository: AlbumPersonRepository,
     public userDeactivationRepository: UserDeactivationRepository,
+    public adminAlbumAccessRepository: AdminAlbumAccessRepository,
   ) {}
 }

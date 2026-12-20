@@ -484,6 +484,12 @@
     "transcoding_realtime_resolutions_description": "實時轉碼所提供的解析度。如果伺服器無法以足夠快的速度進行轉碼，使用更高的解析度可能會導致播放問題。",
     "transcoding_realtime_video_codecs_description": "用於實時轉碼的影片編碼器選項。用戶端會在播放的時候選擇支持的最佳方案。 AV1 的效率高於 HEVC，而 HEVC 的效率又高於 H.264。使用硬體加速時，請只選擇加速器支持編碼的編碼器。使用軟體轉碼時，H.264 的速度快於 AV1，而 AV1 的速度快於 HEVC。"
   },
+  "admin_create_user_albums": "相簿存取權限",
+  "admin_create_user_albums_hint": "新成員獲得編輯者權限：可以新增回憶、留言和按讚。",
+  "admin_user_albums_all_added": "此使用者已有所有相簿的存取權限",
+  "admin_user_albums_empty": "尚未有相簿存取權限",
+  "admin_user_albums_failed": "無法更新相簿存取權限",
+  "admin_user_albums_pick": "選擇要新增的相簿",
   "album_add_photos_or_videos": "相片或影片",
   "album_add_write_note": "撰寫筆記",
   "album_linked_to_space": "已連結至「{space}」",
