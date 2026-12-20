@@ -94,8 +94,8 @@ function isOptionalParam(name: string): boolean {
 }
 
 describe('NAVIGATION_ITEMS schema', () => {
-  it('has exactly 38 items', () => {
-    expect(NAVIGATION_ITEMS).toHaveLength(38);
+  it('has exactly 32 items', () => {
+    expect(NAVIGATION_ITEMS).toHaveLength(32);
   });
 
   it('every item has non-empty required fields', () => {
@@ -164,10 +164,15 @@ describe('NAVIGATION_ITEMS schema', () => {
 
   it('user-pages items are not admin-only', () => {
     const items = NAVIGATION_ITEMS.filter((i) => i.category === 'userPages');
-    expect(items).toHaveLength(11);
+    expect(items).toHaveLength(5);
     for (const item of items) {
       expect(item.adminOnly).toBe(false);
     }
+  });
+
+  it('user-pages are the album-scoped set (photos, people, tags, sharing, spaces, archive pruned 2026-12-21)', () => {
+    const userPages = NAVIGATION_ITEMS.filter((i) => i.category === 'userPages').map((i) => i.route);
+    expect(userPages).toEqual(['/albums', '/map', '/trash', '/favorites', '/memories']);
   });
 
   it("no source file references the migrated 'nav:theme' literal", async () => {

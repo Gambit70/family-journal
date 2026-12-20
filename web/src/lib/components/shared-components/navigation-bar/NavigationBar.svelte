@@ -136,7 +136,7 @@
           data-hidden={menuButtonHidden ? '' : undefined}
         />
       </div>
-      <a data-sveltekit-preload-data="hover" href={Route.photos()}>
+      <a data-sveltekit-preload-data="hover" href={Route.albums()}>
         <span data-testid="navbar-logo" data-variant={logoVariant}>
           <!-- One step down the Logo scale (3rem -> 2.5rem). At `medium` the mark matched the
                search field's own 48px, which read as oversized for the corner it sits in now that

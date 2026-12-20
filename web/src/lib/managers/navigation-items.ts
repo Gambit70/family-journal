@@ -3,10 +3,8 @@ import type { ServerFeaturesDto } from '@immich/sdk';
 import {
   mdiAccountMultipleOutline,
   mdiAccountOutline,
-  mdiArchive,
   mdiBackupRestore,
   mdiBellOutline,
-  mdiBookOpenOutline,
   mdiBookshelf,
   mdiChartPie,
   mdiClockOutline,
@@ -17,7 +15,6 @@ import {
   mdiFolderOutline,
   mdiHeart,
   mdiHistory,
-  mdiImageMultiple,
   mdiImageOutline,
   mdiLockOutline,
   mdiMagnifyScan,
@@ -27,9 +24,7 @@ import {
   mdiRobotOutline,
   mdiServer,
   mdiServerOutline,
-  mdiShareVariantOutline,
   mdiSync,
-  mdiTagMultipleOutline,
   mdiTrashCanOutline,
   mdiUpdate,
   mdiVideoOutline,
@@ -145,16 +140,9 @@ const ADMIN_PAGES: readonly NavigationItem[] = [
   },
 ];
 
+// Album-scoped navigation (2026-12-21): Photos, People, Tags, Sharing, Spaces and Archive are
+// dropped from the UI (their routes redirect to /albums), so their palette entries are gone too.
 const USER_PAGES: readonly NavigationItem[] = [
-  {
-    id: 'nav:userPages:photos',
-    category: 'userPages',
-    labelKey: 'photos',
-    descriptionKey: 'cmdk_nav_photos_description',
-    icon: mdiImageMultiple,
-    route: '/photos',
-    adminOnly: false,
-  },
   {
     id: 'nav:userPages:albums',
     category: 'userPages',
@@ -162,24 +150,6 @@ const USER_PAGES: readonly NavigationItem[] = [
     descriptionKey: 'cmdk_nav_albums_description',
     icon: mdiViewAgenda,
     route: '/albums',
-    adminOnly: false,
-  },
-  {
-    id: 'nav:userPages:people',
-    category: 'userPages',
-    labelKey: 'people',
-    descriptionKey: 'cmdk_nav_people_description',
-    icon: mdiAccountMultipleOutline,
-    route: '/people',
-    adminOnly: false,
-  },
-  {
-    id: 'nav:userPages:tags',
-    category: 'userPages',
-    labelKey: 'tags',
-    descriptionKey: 'cmdk_nav_tags_description',
-    icon: mdiTagMultipleOutline,
-    route: '/tags',
     adminOnly: false,
   },
   {
@@ -191,24 +161,6 @@ const USER_PAGES: readonly NavigationItem[] = [
     route: '/map',
     adminOnly: false,
     featureFlag: 'map',
-  },
-  {
-    id: 'nav:userPages:sharing',
-    category: 'userPages',
-    labelKey: 'sharing',
-    descriptionKey: 'sharing_page_description',
-    icon: mdiShareVariantOutline,
-    route: '/sharing',
-    adminOnly: false,
-  },
-  {
-    id: 'nav:userPages:spaces',
-    category: 'userPages',
-    labelKey: 'spaces',
-    descriptionKey: 'cmdk_nav_spaces_description',
-    icon: mdiBookOpenOutline,
-    route: '/spaces',
-    adminOnly: false,
   },
   {
     id: 'nav:userPages:trash',
@@ -227,15 +179,6 @@ const USER_PAGES: readonly NavigationItem[] = [
     descriptionKey: 'cmdk_nav_favorites_description',
     icon: mdiHeart,
     route: '/favorites',
-    adminOnly: false,
-  },
-  {
-    id: 'nav:userPages:archive',
-    category: 'userPages',
-    labelKey: 'archive',
-    descriptionKey: 'cmdk_nav_archive_description',
-    icon: mdiArchive,
-    route: '/archive',
     adminOnly: false,
   },
   {

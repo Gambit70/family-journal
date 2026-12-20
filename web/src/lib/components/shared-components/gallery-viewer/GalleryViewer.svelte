@@ -351,7 +351,7 @@
           1,
         );
         if (assets.length === 0) {
-          return await goto(Route.photos());
+          return await goto(Route.albums());
         }
         if (nextAsset) {
           await navigateToAsset(nextAsset);

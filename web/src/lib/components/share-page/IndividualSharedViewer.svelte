@@ -70,7 +70,7 @@
       case AssetAction.ARCHIVE:
       case AssetAction.DELETE:
       case AssetAction.TRASH: {
-        await goto(Route.photos());
+        await goto(Route.albums());
         break;
       }
       // no default

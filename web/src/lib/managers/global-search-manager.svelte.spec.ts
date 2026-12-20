@@ -2871,13 +2871,15 @@ describe('topNavigationMatch', () => {
     expect(m.topNavigationMatch).toBeNull();
   });
 
-  it('promotes People when the user types "people"', () => {
+  it('promotes Albums when the user types "albums"', () => {
     const m = new GlobalSearchManager();
     m.open();
-    m.setQuery('people');
+    m.setQuery('albums');
     // Navigation runs synchronously inside setQuery so sections.navigation is
-    // already populated; no timers or awaits needed.
-    expect(m.topNavigationMatch?.id).toBe('nav:userPages:people');
+    // already populated; no timers or awaits needed. (This slot used to test the
+    // People page; that entry was pruned with the rest of the library-level pages
+    // on 2026-12-21. "memories" now promotes the Memories settings accordion first.)
+    expect(m.topNavigationMatch?.id).toBe('nav:userPages:albums');
   });
 
   it('does not promote navigation when the matching word is typed-filter syntax', () => {
@@ -4549,19 +4551,20 @@ describe('activateRecent stale admin purge', () => {
     mockUser.current = { id: 'test-user', isAdmin: false };
     const m = new GlobalSearchManager();
     m.open();
+    // Albums is a surviving user page (Photos' entry was pruned on 2026-12-21).
     const userPageEntry = {
       kind: 'navigate' as const,
-      id: 'nav:userPages:photos',
-      route: '/photos',
-      labelKey: 'photos',
+      id: 'nav:userPages:albums',
+      route: '/albums',
+      labelKey: 'albums',
       icon: 'x',
       adminOnly: false,
       lastUsed: 1,
     };
     addEntry(userPageEntry);
     m.activateRecent(userPageEntry);
-    expect(goto).toHaveBeenCalledWith('/photos');
-    expect(getEntries().some((e) => e.id === 'nav:userPages:photos')).toBe(true);
+    expect(goto).toHaveBeenCalledWith('/albums');
+    expect(getEntries().some((e) => e.id === 'nav:userPages:albums')).toBe(true);
   });
 });
 
@@ -5376,7 +5379,8 @@ describe('activateAlbum', () => {
     await sut.activateAlbum('a1');
 
     expect(getAlbumInfo).toHaveBeenCalledWith({ id: 'a1' }, expect.objectContaining({ signal: sut.closeSignal }));
-    expect(goto).toHaveBeenCalledWith('/albums/a1');
+    // Every album-selection link opens the calendar (2026-12-15) — the palette album result included.
+    expect(goto).toHaveBeenCalledWith('/albums/a1/calendar');
 
     const entries = getEntries();
     expect(entries).toHaveLength(1);
@@ -5542,7 +5546,8 @@ describe('activateAlbum', () => {
     resolveInfo(albumResponse);
     await activation;
 
-    expect(goto).toHaveBeenCalledWith('/albums/a1');
+    // Every album-selection link opens the calendar (2026-12-15) — the palette album result included.
+    expect(goto).toHaveBeenCalledWith('/albums/a1/calendar');
   });
 
   it('pending-row affordance: pendingActivation set at 200ms', async () => {

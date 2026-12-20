@@ -46,11 +46,6 @@ vi.mock('#lib/components/shared-components/side-bar/RecentAlbums.svelte', async 
   return { default: module.default };
 });
 
-vi.mock('#lib/components/shared-components/side-bar/recent-spaces.svelte', async () => {
-  const module = await import('#lib/gallery/__mocks__/noop-component.svelte');
-  return { default: module.default };
-});
-
 vi.mock('#lib/managers/auth-manager.svelte.js', () => ({
   authManager: mocks.authManager,
 }));
@@ -89,35 +84,31 @@ describe('UserSidebar', () => {
     sidebarMocks.sidebarModeStore.railExpanded = false;
   });
 
-  // The Spaces row expands into the individual spaces (and their albums), which highlight
-  // themselves. SidebarNavItem's default `pathname.startsWith('/spaces')` would keep the
-  // Spaces heading lit at the same time, showing two selected rows at once.
-  describe('Spaces selected state', () => {
-    const spacesLink = () => page.getByRole('link', { name: /^spaces$/i });
+  // Album-scoped navigation (owner decision, 2026-12-21): the sidebar keeps Albums, Memories,
+  // Map, Favorites, Recently added and Trash; the library-level pages are dropped (their routes
+  // redirect to /albums), so none of their links may render here.
+  it('drops the library-level pages from the sidebar', async () => {
+    await render(UserSidebar);
 
-    it('marks Spaces selected on the spaces list page', async () => {
-      mockPage.url = new URL('https://gallery.test/spaces');
+    for (const name of [
+      'photos',
+      'explore',
+      'people',
+      'tags',
+      'folders',
+      'archive',
+      'locked_folder',
+      'sharing',
+      'shared_links',
+      'spaces',
+      'utilities',
+      'import',
+    ]) {
+      await expect.element(page.getByRole('link', { name: new RegExp(`^${name}$`, 'i') })).not.toBeInTheDocument();
+    }
 
-      await render(UserSidebar);
-
-      await expect.element(spacesLink()).toHaveAttribute('data-active', 'true');
-    });
-
-    it('does not mark Spaces selected once a space is open', async () => {
-      mockPage.url = new URL('https://gallery.test/spaces/space-1');
-
-      await render(UserSidebar);
-
-      await expect.element(spacesLink()).toHaveAttribute('data-active', 'false');
-    });
-
-    it('does not mark Spaces selected once a space album is open', async () => {
-      mockPage.url = new URL('https://gallery.test/spaces/space-1/albums/album-1');
-
-      await render(UserSidebar);
-
-      await expect.element(spacesLink()).toHaveAttribute('data-active', 'false');
-    });
+    await expect.element(page.getByRole('link', { name: /^albums$/i })).toHaveAttribute('href', '/albums');
+    await expect.element(page.getByRole('link', { name: /^favorites$/i })).toHaveAttribute('href', '/favorites');
   });
 
   it('shows a memories link under Library when memories are enabled and the sidebar is on', async () => {
@@ -150,11 +141,10 @@ describe('UserSidebar', () => {
   // Rail mode collapses to icons only, so BottomInfo's full storage bar is swapped for the
   // compact RailStorage indicator; hovering/focusing floats the rail back open first.
   //
-  // RecentAlbums and RecentSpaces are mocked to the same generic noop-component stub as
-  // BottomInfo (they're always rendered by sidebar-nav-item.stub.svelte's unconditional
-  // `{#if items}`), so their two instances are a fixed baseline in every case below;
-  // BottomInfo's presence is read off the count on top of that baseline, not off `getBy`,
-  // which would throw on the pre-existing multiple matches.
+  // RecentAlbums is mocked to the same generic noop-component stub as BottomInfo (it's always
+  // rendered by sidebar-nav-item.stub.svelte's unconditional `{#if items}`), so its one instance
+  // is a fixed baseline in every case below; BottomInfo's presence is read off the count on top
+  // of that baseline, not off `getBy`, which would throw on the pre-existing multiple matches.
   describe('bottom storage indicator', () => {
     it('renders the compact rail storage indicator when collapsed to a rail', async () => {
       sidebarMocks.sidebarModeStore.layout = 'rail';
@@ -164,7 +154,7 @@ describe('UserSidebar', () => {
       await render(UserSidebar);
 
       await expect.element(page.getByTestId('rail-storage-stub')).toBeInTheDocument();
-      expect(page.getByTestId('noop-component').elements()).toHaveLength(2);
+      expect(page.getByTestId('noop-component').elements()).toHaveLength(1);
     });
 
     it('renders BottomInfo when the rail is hover-expanded', async () => {
@@ -175,7 +165,7 @@ describe('UserSidebar', () => {
       await render(UserSidebar);
 
       await expect.element(page.getByTestId('rail-storage-stub')).not.toBeInTheDocument();
-      expect(page.getByTestId('noop-component').elements()).toHaveLength(3);
+      expect(page.getByTestId('noop-component').elements()).toHaveLength(2);
     });
 
     it('renders BottomInfo in the expanded layout', async () => {
@@ -184,7 +174,7 @@ describe('UserSidebar', () => {
       await render(UserSidebar);
 
       await expect.element(page.getByTestId('rail-storage-stub')).not.toBeInTheDocument();
-      expect(page.getByTestId('noop-component').elements()).toHaveLength(3);
+      expect(page.getByTestId('noop-component').elements()).toHaveLength(2);
     });
   });
 });

@@ -23,7 +23,7 @@
 <div class="flex h-dvh w-dvw flex-col">
   <section>
     <div class="flex place-items-center border-b px-6 py-4 dark:border-b-immich-dark-gray">
-      <Link href="/photos">
+      <Link href="/albums">
         <Logo variant="inline" />
       </Link>
     </div>

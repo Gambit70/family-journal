@@ -72,7 +72,7 @@
     })(),
   );
   let previousId: string | undefined = $state();
-  let previousRoute = $derived(currentAlbum?.id ? Route.viewAlbum(currentAlbum) : Route.photos());
+  let previousRoute = $derived(currentAlbum?.id ? Route.viewAlbum(currentAlbum) : Route.albums());
 
   const albumsQuery = createQuery(
     () => ({ ...getAlbumsByAssetQuery(asset.id), enabled: !authManager.isSharedLink }),

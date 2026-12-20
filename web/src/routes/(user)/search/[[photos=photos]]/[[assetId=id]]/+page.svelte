@@ -62,7 +62,7 @@
   // The GalleryViewer pushes it's own history state, which causes weird
   // behavior for history.back(). To prevent that we store the previous page
   // manually and navigate back to that.
-  let previousRoute = $state<string>(Route.explore());
+  let previousRoute = $state<string>(Route.albums());
 
   let nextPage = $state(1);
   let searchResultAlbums: AlbumResponseDto[] = $state([]);
@@ -99,11 +99,11 @@
     const route = from?.route?.id;
 
     if (isPeopleRoute(route)) {
-      previousRoute = Route.photos();
+      previousRoute = Route.albums();
     }
 
     if (isAlbumsRoute(route)) {
-      previousRoute = Route.explore();
+      previousRoute = Route.albums();
     }
 
     tick()
