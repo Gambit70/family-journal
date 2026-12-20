@@ -8,7 +8,7 @@
   import { ByteUnit, convertToBytes } from '#lib/utils/byte-units.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
   import { AlbumUserRole } from '@immich/sdk';
-  import { Field, FormModal, HelperText, Input, ListButton, PasswordInput, Stack, Switch } from '@immich/ui';
+  import { Field, FormModal, Heading, HelperText, Input, ListButton, PasswordInput, Stack, Switch } from '@immich/ui';
   import { createQuery } from '@tanstack/svelte-query';
   import { t } from 'svelte-i18n';
   import { SvelteSet } from 'svelte/reactivity';
@@ -126,8 +126,12 @@
 
     {#if albums.length > 0}
       <!-- Gallery fork (2026-12-20): admin album access — give the new account its albums here,
-           as Editor (they can add memories, comment and love). -->
-      <Field label={$t('admin_create_user_albums')} description={$t('admin_create_user_albums_hint')}>
+           as Editor (they can add memories, comment and love). The heading is rendered here, not
+           via Field: @immich/ui inputs draw a Field's label themselves, so a bare list inside a
+           Field showed no label at all. -->
+      <div class="flex flex-col gap-1">
+        <Heading tag="h4" size="tiny">{$t('admin_create_user_albums')}</Heading>
+        <HelperText>{$t('admin_create_user_albums_hint')}</HelperText>
         <div class="flex flex-col gap-1" data-testid="create-user-albums">
           {#each albums as album (album.albumId)}
             <ListButton selected={selectedAlbumIds.has(album.albumId)} onclick={() => toggleAlbum(album.albumId)}>
@@ -135,7 +139,7 @@
             </ListButton>
           {/each}
         </div>
-      </Field>
+      </div>
     {/if}
 
     <Field label={$t('admin.quota_size_gib')}>
