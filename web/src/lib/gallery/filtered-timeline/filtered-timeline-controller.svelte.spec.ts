@@ -8,7 +8,7 @@ import type { TimelineManager } from '#lib/managers/timeline-manager/timeline-ma
 import type { TimelineManagerOptions } from '#lib/managers/timeline-manager/types.ts';
 import { storeTypedSearchNames } from '#lib/utils/typed-search/typed-search-name-cache.ts';
 import { factory } from '#test/unit/factories.ts';
-import { LibraryView, type SmartSearchFacetsResponseDto } from '@immich/sdk';
+import { AssetOrder, LibraryView, type SmartSearchFacetsResponseDto } from '@immich/sdk';
 import type { ActionItem } from '@immich/ui';
 import { flushSync } from 'svelte';
 import { createAlbumTimeline } from './album-timeline';
@@ -615,6 +615,36 @@ describe('FilteredTimelineController', () => {
       albumStackPreferences.countInAlbum = true;
       flushSync();
       expect(sut.options).toMatchObject({ albumId: 'a1', withStacked: true, stackCountInAlbum: true });
+    });
+  });
+
+  describe('album day view order (owner, 2026-12-20)', () => {
+    const albumTimeline = (order = AssetOrder.Desc) =>
+      create(() =>
+        createAlbumTimeline({
+          name: 'album',
+          getAlbum: () => ({ id: 'a1', albumUsers: [], order }) as never,
+          getTimelineManager: () => undefined,
+          isBrowse: () => true,
+        }),
+      );
+
+    it('reads a single day oldest first, whatever the album display order says', () => {
+      navigate('/albums/a1?from=2026-12-19&to=2026-12-19&calendar=2026-12');
+      expect(albumTimeline(AssetOrder.Desc).options).toMatchObject({ albumId: 'a1', order: AssetOrder.Asc });
+    });
+
+    it('keeps the album display order for the Photos list and for a wider date range', () => {
+      navigate('/albums/a1');
+      expect(albumTimeline(AssetOrder.Desc).options).toMatchObject({ order: AssetOrder.Desc });
+
+      navigate('/albums/a1?from=2026-12-01&to=2026-12-19');
+      expect(albumTimeline(AssetOrder.Desc).options).toMatchObject({ order: AssetOrder.Desc });
+    });
+
+    it('lets an explicit sort override the day order', () => {
+      navigate('/albums/a1?from=2026-12-19&to=2026-12-19&calendar=2026-12&sort=desc');
+      expect(albumTimeline(AssetOrder.Desc).options).toMatchObject({ order: AssetOrder.Desc });
     });
   });
 });

@@ -25,11 +25,25 @@ export const hydrateAlbumFilters = (url: URL): FilterState => ({
 });
 
 /**
+A single pinned day — the calendar-day view (`?from=<day>&to=<day>`, Route.albumDay) narrows the
+album timeline to one date by giving `from` and `to` the same day.
+*/
+const isSingleDay = (filters: FilterState) => !!filters.dateAfter && filters.dateAfter === filters.dateBefore;
+
+/**
 Browse order. An album carries its own `order`, but the navbar sort dropdown renders on every
 searchable page, so an EXPLICIT `?sort=` has to win or the control would do nothing here.
+
+A single day reads chronologically whatever the album's display order says (owner, 2026-12-20):
+first memory of the day at the top, working down through the day — a day is a story, not a feed.
+The album's own Photos list keeps its Display order setting (the day groups follow it); an explicit
+`?sort=` still overrides both.
 */
 const albumOrder = (album: AlbumResponseDto, filters: FilterState) => {
   if (!getSearchablePageState(new URL(page.url.href)).hasExplicitSort) {
+    if (isSingleDay(filters)) {
+      return AssetOrder.Asc;
+    }
     return album.order ?? authManager.preferences.albums.defaultAssetOrder;
   }
   return filters.sortOrder === 'asc' ? AssetOrder.Asc : AssetOrder.Desc;

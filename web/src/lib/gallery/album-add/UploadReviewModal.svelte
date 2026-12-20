@@ -1,10 +1,10 @@
 <script lang="ts">
+  import UploadReviewThumbnail from '#lib/gallery/album-add/UploadReviewThumbnail.svelte';
   import { getAlbumPeopleQuery, refreshMemory } from '#lib/gallery/album-people/album-people.ts';
   import { queryClient } from '#lib/queries/client.ts';
   import { locale } from '#lib/stores/preferences.store.ts';
-  import { getAssetMediaUrl } from '#lib/utils.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
-  import { AssetMediaSize, getAssetInfo, setAssetPeople, updateAsset, type AlbumResponseDto } from '@immich/sdk';
+  import { getAssetInfo, setAssetPeople, updateAsset, type AlbumResponseDto } from '@immich/sdk';
   import { Button, Icon, Modal, ModalBody, ModalFooter, Text, Textarea, toastManager } from '@immich/ui';
   import { mdiCheckboxBlankOutline, mdiCheckboxMarkedOutline } from '@mdi/js';
   import { createQuery } from '@tanstack/svelte-query';
@@ -139,13 +139,7 @@
             class="flex gap-3 rounded-lg border border-gray-200 p-2 dark:border-gray-700"
             data-testid="upload-review-item"
           >
-            <img
-              src={getAssetMediaUrl({ id: item.id, size: AssetMediaSize.Thumbnail })}
-              alt=""
-              draggable="false"
-              class="size-20 shrink-0 rounded-md object-cover"
-              data-testid="upload-review-thumbnail"
-            />
+            <UploadReviewThumbnail assetId={item.id} />
             <div class="flex min-w-0 flex-1 flex-col gap-1">
               {#if label}
                 <Text size="small" color="muted" data-testid="upload-review-date">{label}</Text>
