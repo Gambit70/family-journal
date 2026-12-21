@@ -66,10 +66,10 @@ export const QUERY_MODE_FILTER_HANDLING = {
   // plumbing. Until then a description / filename chip does not narrow query-mode results.
   description: 'unsupported',
   originalFileName: 'unsupported',
-  // album-people-plan-2026-12-16, Phase C: the album people filter is browse-only for now —
-  // SmartSearchDto has no album-people field, so a typed search ignores the chip. Recorded here so
-  // the compile-time guard stays honest; carrying it into query mode is a follow-up.
-  albumPersonIds: 'unsupported',
+  // album-people-plan-2026-12-16, Phase C follow-up: `SmartSearchDto.albumPersonIds` exists (the
+  // same `asset_person` any-of predicate the time buckets use), so a typed `people:` filter resolved
+  // to the album's own people narrows query mode as well as browse mode.
+  albumPersonIds: 'sent',
   dateAfter: 'derived',
   dateBefore: 'derived',
   selectedYear: 'derived',
@@ -132,6 +132,12 @@ export function buildSmartSearchParams(args: SmartSearchParamsArgs): SmartSearch
   }
   if (filters.tagIds.length > 0) {
     params.tagIds = filters.tagIds;
+  }
+  // Album people (album-people-plan-2026-12-16): `asset_person` any-of, the same filter the album
+  // timeline's buckets apply. Only an album page has album people, so the route's album scope
+  // bounds them; a hand-edited URL with ids from another album matches nothing.
+  if (filters.albumPersonIds.length > 0) {
+    params.albumPersonIds = filters.albumPersonIds;
   }
   if (filters.rating !== undefined) {
     params.rating = filters.rating;

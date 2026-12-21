@@ -16604,6 +16604,20 @@
             }
           },
           {
+            "name": "albumPersonIds",
+            "required": false,
+            "in": "query",
+            "description": "Filter by album-people IDs (any of them)",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          {
             "name": "city",
             "required": false,
             "in": "query",
@@ -26381,6 +26395,15 @@
             }
           },
           {
+            "name": "inAccessibleAlbums",
+            "required": false,
+            "in": "query",
+            "description": "Only assets in an album the caller can access (the Favorites screen; requires isFavorite=true)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "isFavorite",
             "required": false,
             "in": "query",
@@ -26839,6 +26862,15 @@
             "description": "Filter by asset description (substring, case/accent-insensitive)",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "inAccessibleAlbums",
+            "required": false,
+            "in": "query",
+            "description": "Only assets in an album the caller can access (the Favorites screen; requires isFavorite=true)",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -27305,6 +27337,15 @@
             "description": "Filter by asset description (substring, case/accent-insensitive)",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "inAccessibleAlbums",
+            "required": false,
+            "in": "query",
+            "description": "Only assets in an album the caller can access (the Favorites screen; requires isFavorite=true)",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -38224,6 +38265,15 @@
             ],
             "x-immich-state": "Deprecated"
           },
+          "albumPersonIds": {
+            "description": "Filter by album-people IDs (any of them)",
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "checksum": {
             "deprecated": true,
             "description": "Filter by file checksum",
@@ -41652,6 +41702,15 @@
               }
             ],
             "x-immich-state": "Deprecated"
+          },
+          "albumPersonIds": {
+            "description": "Filter by album-people IDs (any of them)",
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
           },
           "city": {
             "deprecated": true,
@@ -45627,6 +45686,15 @@
             ],
             "x-immich-state": "Deprecated"
           },
+          "albumPersonIds": {
+            "description": "Filter by album-people IDs (any of them)",
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "city": {
             "deprecated": true,
             "description": "Filter by city name",
@@ -46344,6 +46412,15 @@
             ],
             "x-immich-state": "Deprecated"
           },
+          "albumPersonIds": {
+            "description": "Filter by album-people IDs (any of them)",
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "city": {
             "deprecated": true,
             "description": "Filter by city name",
@@ -47012,6 +47089,15 @@
               }
             ],
             "x-immich-state": "Deprecated"
+          },
+          "albumPersonIds": {
+            "description": "Filter by album-people IDs (any of them)",
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
           },
           "city": {
             "deprecated": true,

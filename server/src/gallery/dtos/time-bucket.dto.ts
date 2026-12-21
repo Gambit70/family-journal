@@ -19,6 +19,11 @@ export const GalleryTimeBucketQueryExtension = {
     .describe('Timeline bucket granularity. Defaults to month for backwards compatibility'),
   isNotInAlbum: stringToBool.optional().describe('Filter assets not in any album'),
   isInAlbum: stringToBool.optional().describe('Filter assets in at least one album'),
+  // Favorites alignment (owner, 2026-12-21): the Favorites screen's album-membership confinement —
+  // only assets in an album the caller can access. Requires isFavorite=true; see galleryTimeBucketChecks.
+  inAccessibleAlbums: stringToBool
+    .optional()
+    .describe('Only assets in an album the caller can access (the Favorites screen; requires isFavorite=true)'),
   withSharedSpaces: stringToBool
     .optional()
     .describe('Include assets from shared spaces where the user has timeline enabled'),

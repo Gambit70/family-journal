@@ -1,4 +1,11 @@
-import { SearchSuggestionType, getFilterSuggestions, getSearchSuggestions, searchPerson } from '@immich/sdk';
+import {
+  SearchSuggestionType,
+  getAlbumPeople,
+  getFilterSuggestions,
+  getSearchSuggestions,
+  searchPerson,
+  type AlbumPersonResponseDto,
+} from '@immich/sdk';
 import type { TypedSearchParseResult, TypedSearchTokenSpan } from './typed-search-parser';
 
 export type LiveTypedSearchKey = 'person' | 'tag' | 'country' | 'city';
@@ -31,6 +38,11 @@ export type LiveTypedSearchChoice = {
   entityId?: string;
   secondaryLabel?: string;
   preview?: LiveTypedSearchPreview;
+  /**
+   * The id is an album person (`album_person.id`), not an Immich face person: the resolver files it
+   * under `albumPersonIds` (the album timeline's `albumPeople` filter).
+   */
+  albumPerson?: boolean;
 };
 
 export type LiveTypedSearchStatus =
@@ -45,6 +57,12 @@ export type LiveTypedSearchContext = {
   parsed: TypedSearchParseResult;
   activeToken?: TypedSearchTokenSpan;
   spaceId?: string;
+  /**
+   * The album the search will land on, when it is an album page: `people:` then suggests that
+   * album's own people (`album_person`), not Immich face people. Wins over `spaceId` (a space
+   * album is still an album).
+   */
+  albumId?: string;
   signal?: AbortSignal;
 };
 
@@ -89,6 +107,25 @@ function personChoice(
     tokenEnd: token.end,
     entityId,
     preview: { kind: 'person', data: { ...person, filterId: entityId } },
+  };
+}
+
+/**
+The album's own people (album-people-plan-2026-12-16) instead of Immich face people: `entityId` is
+an `album_person.id`, which is what the album timeline's `albumPeople` filter takes. No preview —
+album people carry a name and nothing else (no face thumbnail to show).
+*/
+function albumPersonChoice(token: TypedSearchTokenSpan, person: AlbumPersonResponseDto): LiveTypedSearchChoice {
+  const label = getPersonLabel(person);
+  return {
+    id: makeChoiceId(token, person.id, 'person'),
+    key: 'person',
+    label,
+    value: label,
+    tokenStart: token.start,
+    tokenEnd: token.end,
+    entityId: person.id,
+    albumPerson: true,
   };
 }
 
@@ -184,6 +221,21 @@ async function resolvePersonLiveSuggestions(
   token: TypedSearchTokenSpan,
 ): Promise<LiveTypedSearchStatus> {
   try {
+    if (context.albumId) {
+      const albumId = context.albumId;
+      const albumPeople = await getAlbumPeople({ id: albumId }, { signal: context.signal });
+      const albumValue = token.value.trim().toLowerCase();
+      const albumMatches = albumPeople
+        .filter((person) => getPersonLabel(person))
+        .filter((person) => !albumValue || getPersonLabel(person).toLowerCase().includes(albumValue))
+        .slice(0, LIVE_RESULT_LIMIT)
+        .map((person) => albumPersonChoice(token, person));
+
+      return albumMatches.length === 0
+        ? { status: 'empty', key: 'person' }
+        : { status: 'ok', key: 'person', items: albumMatches, total: albumMatches.length };
+    }
+
     const value = token.value.trim();
     const people = await (async () => {
       if (context.spaceId) {

@@ -86,6 +86,29 @@ describe('search DTO albumless filters', () => {
     expect(result.success).toBe(false);
   });
 
+  // Album-people filter (album-people-plan-2026-12-16 follow-up): typed search resolves a `people:`
+  // token to the album's own people and carries those ids through smart search, its facets and the
+  // metadata collector. album_person ids are UUID v7 — the schema must not insist on v4.
+  it('should accept albumPersonIds on smart search, facet and metadata requests', () => {
+    const albumPersonId = '0193f2a0-7c1e-7c4b-9f3e-2b1a4c5d6e7f';
+    const smart = SmartSearchDto.schema.safeParse({ query: 'beach', albumPersonIds: [albumPersonId] });
+    const facets = SmartSearchFacetsDto.schema.safeParse({ query: 'beach', albumPersonIds: [albumPersonId] });
+    const metadata = MetadataSearchDto.schema.safeParse({ albumPersonIds: [albumPersonId] });
+
+    expect(smart.success).toBe(true);
+    expect(smart.data?.albumPersonIds).toEqual([albumPersonId]);
+    expect(facets.success).toBe(true);
+    expect(facets.data?.albumPersonIds).toEqual([albumPersonId]);
+    expect(metadata.success).toBe(true);
+    expect(metadata.data?.albumPersonIds).toEqual([albumPersonId]);
+  });
+
+  it('should reject a non-uuid albumPersonIds entry', () => {
+    const result = SmartSearchDto.schema.safeParse({ query: 'beach', albumPersonIds: ['not-a-uuid'] });
+
+    expect(result.success).toBe(false);
+  });
+
   // ownerId is a narrowing contributor filter, distinct from the owner-scoping userIds resolved by
   // the service. Without a schema field for it, the ZodValidationPipe would silently strip ownerId
   // from incoming requests before the service ever sees it — the metadata-search DTO must declare it.

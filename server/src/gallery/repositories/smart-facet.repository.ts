@@ -11,6 +11,7 @@ import {
   getFilteredIdentityPeople,
   getFilteredIdentityPeopleWithCounts,
 } from 'src/gallery/repositories/filter-suggestion.repository.js';
+import { withAnyAlbumPerson } from 'src/gallery/utils/database.js';
 import { personIdentityId, personIsPet } from 'src/gallery/utils/person-sidecar.js';
 import { SEARCH_OPTIONS_PROBE, isSearchOptionsProbeTimeout } from 'src/gallery/utils/search-options-probe.js';
 import { isActiveDistanceThreshold } from 'src/gallery/utils/smart-search.js';
@@ -942,6 +943,8 @@ export class SmartFacetRepository {
         'identityIds',
         'forceEmptyResult',
         'spacePersonIds',
+        // Applied per-facet in buildSmartFacetFilteredAssetIds, like the people filters above.
+        'albumPersonIds',
         'tagIds',
         'tagMatchAny',
       ),
@@ -979,55 +982,62 @@ export class SmartFacetRepository {
     // both alongside any client-supplied `isFavorite`.
     const facetCallerId = options.authUserId ?? options.callerId;
 
-    return kysely
-      .selectFrom('asset')
-      .select('asset.id')
-      .where(
-        'asset.id',
-        'in',
-        kysely.selectFrom(sql<{ id: string }>`smart_search_facet_candidates`.as('candidates')).select('candidates.id'),
-      )
-      .$call((qb) => withAssetFilter(qb, options, exclude && smartFacetFilterExcludes[exclude]))
-      .$if(exclude !== 'media' && !!options.type, (qb) => qb.where('asset.type', '=', options.type!))
-      .$if(exclude !== 'favorites' && options.isFavorite !== undefined, (qb) =>
-        qb.where((eb) =>
-          options.isFavorite ? favoriteExistsFor(eb, facetCallerId!) : eb.not(favoriteExistsFor(eb, facetCallerId!)),
-        ),
-      )
-      .$if(exclude !== 'albums' && !!options.isNotInAlbum && !options.albumIds?.length, (qb) =>
-        qb.where((eb) =>
-          eb.not(eb.exists(eb.selectFrom('album_asset').whereRef('album_asset.assetId', '=', 'asset.id'))),
-        ),
-      )
-      .$if(exclude !== 'albums' && !!options.isInAlbum && !options.albumIds?.length, (qb) =>
-        qb.where((eb) => eb.exists(eb.selectFrom('album_asset').whereRef('album_asset.assetId', '=', 'asset.id'))),
-      )
-      .$if(exclude !== 'people' && !!options.personIds?.length, (qb) => hasPeople(qb, options.personIds!))
-      .$if(exclude !== 'people' && !!options.identityIds?.length, (qb) =>
-        qb.where((eb) =>
-          eb.and(
-            options.identityIds!.map((identityId) =>
-              eb.exists(
-                eb
-                  .selectFrom('asset_face')
-                  .innerJoin('face_identity_face', 'face_identity_face.assetFaceId', 'asset_face.id')
-                  .whereRef('asset_face.assetId', '=', 'asset.id')
-                  .where('asset_face.deletedAt', 'is', null)
-                  .where('asset_face.isVisible', 'is', true)
-                  .where('face_identity_face.identityId', '=', asUuid(identityId)),
+    return (
+      kysely
+        .selectFrom('asset')
+        .select('asset.id')
+        .where(
+          'asset.id',
+          'in',
+          kysely
+            .selectFrom(sql<{ id: string }>`smart_search_facet_candidates`.as('candidates'))
+            .select('candidates.id'),
+        )
+        .$call((qb) => withAssetFilter(qb, options, exclude && smartFacetFilterExcludes[exclude]))
+        .$if(exclude !== 'media' && !!options.type, (qb) => qb.where('asset.type', '=', options.type!))
+        .$if(exclude !== 'favorites' && options.isFavorite !== undefined, (qb) =>
+          qb.where((eb) =>
+            options.isFavorite ? favoriteExistsFor(eb, facetCallerId!) : eb.not(favoriteExistsFor(eb, facetCallerId!)),
+          ),
+        )
+        .$if(exclude !== 'albums' && !!options.isNotInAlbum && !options.albumIds?.length, (qb) =>
+          qb.where((eb) =>
+            eb.not(eb.exists(eb.selectFrom('album_asset').whereRef('album_asset.assetId', '=', 'asset.id'))),
+          ),
+        )
+        .$if(exclude !== 'albums' && !!options.isInAlbum && !options.albumIds?.length, (qb) =>
+          qb.where((eb) => eb.exists(eb.selectFrom('album_asset').whereRef('album_asset.assetId', '=', 'asset.id'))),
+        )
+        .$if(exclude !== 'people' && !!options.personIds?.length, (qb) => hasPeople(qb, options.personIds!))
+        .$if(exclude !== 'people' && !!options.identityIds?.length, (qb) =>
+          qb.where((eb) =>
+            eb.and(
+              options.identityIds!.map((identityId) =>
+                eb.exists(
+                  eb
+                    .selectFrom('asset_face')
+                    .innerJoin('face_identity_face', 'face_identity_face.assetFaceId', 'asset_face.id')
+                    .whereRef('asset_face.assetId', '=', 'asset.id')
+                    .where('asset_face.deletedAt', 'is', null)
+                    .where('asset_face.isVisible', 'is', true)
+                    .where('face_identity_face.identityId', '=', asUuid(identityId)),
+                ),
               ),
             ),
           ),
-        ),
-      )
-      .$if(exclude !== 'people' && !!options.spacePersonIds?.length, (qb) =>
-        hasSpacePeople(qb, options.spacePersonIds!),
-      )
-      .$if(exclude !== 'tags' && !!options.tagIds?.length, (qb) => hasTags(qb, options.tagIds!))
-      .$if(exclude !== 'tags' && options.tagIds === null, (qb) =>
-        qb.where((eb) => eb.not(eb.exists((eb) => eb.selectFrom('tag_asset').whereRef('assetId', '=', 'asset.id')))),
-      )
-      .$if(!!options.forceEmptyResult, (qb) => qb.where(sql<SqlBool>`false`));
+        )
+        .$if(exclude !== 'people' && !!options.spacePersonIds?.length, (qb) =>
+          hasSpacePeople(qb, options.spacePersonIds!),
+        )
+        // Album people (album-people-plan-2026-12-16): not a facet list of their own, so no exclude —
+        // every facet counts the set the album-people chip actually narrows to.
+        .$if(!!options.albumPersonIds?.length, (qb) => withAnyAlbumPerson(qb, options.albumPersonIds!))
+        .$if(exclude !== 'tags' && !!options.tagIds?.length, (qb) => hasTags(qb, options.tagIds!))
+        .$if(exclude !== 'tags' && options.tagIds === null, (qb) =>
+          qb.where((eb) => eb.not(eb.exists((eb) => eb.selectFrom('tag_asset').whereRef('assetId', '=', 'asset.id')))),
+        )
+        .$if(!!options.forceEmptyResult, (qb) => qb.where(sql<SqlBool>`false`))
+    );
   }
 
   private async getSmartFacetTotal(trx: Kysely<DB>, options: SmartSearchFacetsOptions): Promise<number> {

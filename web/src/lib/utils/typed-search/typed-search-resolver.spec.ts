@@ -1,6 +1,7 @@
 import {
   AssetTypeEnum,
   SearchSuggestionType,
+  getAlbumPeople,
   getFilterSuggestions,
   getSearchSuggestions,
   searchPerson,
@@ -12,6 +13,7 @@ import { resolveTypedSearchFilters } from './typed-search-resolver';
 vi.mock('@immich/sdk', async () => ({
   ...(await vi.importActual<typeof import('@immich/sdk')>('@immich/sdk')),
   searchPerson: vi.fn(),
+  getAlbumPeople: vi.fn(),
   getFilterSuggestions: vi.fn(),
   getSearchSuggestions: vi.fn(),
 }));
@@ -370,6 +372,87 @@ describe('resolveTypedSearchFilters', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.issues[0]).toMatchObject({ code: 'resolver-error', message: 'network down' });
+    }
+  });
+});
+
+// album-people-plan-2026-12-16: on an album page a `people:` token resolves against the album's own
+// people and lands in `albumPersonIds` (the album timeline's `albumPeople` filter), not personIds.
+describe('resolveTypedSearchFilters with an album in scope', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(getAlbumPeople).mockResolvedValue([
+      { id: 'ap-1', name: 'Grandma' },
+      { id: 'ap-2', name: 'Grandad' },
+    ] as never);
+  });
+
+  it('resolves a person token to the album person and never asks Immich for face people', async () => {
+    const result = await resolveTypedSearchFilters(parseTypedSearch('people:grandma'), { albumId: 'album-1' });
+
+    expect(getAlbumPeople).toHaveBeenCalledWith({ id: 'album-1' }, expect.anything());
+    expect(searchPerson).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.queryText).toBe('');
+      expect(result.filters.albumPersonIds).toEqual(['ap-1']);
+      expect(result.filters.personIds).toEqual([]);
+      expect(result.personNames.get('ap-1')).toBe('Grandma');
+    }
+  });
+
+  it('wins over the space scope on a space album', async () => {
+    vi.mocked(getFilterSuggestions).mockResolvedValue({ people: [] } as never);
+
+    const result = await resolveTypedSearchFilters(parseTypedSearch('people:grandma'), {
+      spaceId: 'space-1',
+      albumId: 'album-1',
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.filters.albumPersonIds).toEqual(['ap-1']);
+      expect(result.filters.personIds).toEqual([]);
+    }
+  });
+
+  it('offers the album people as choices when the token is ambiguous', async () => {
+    const result = await resolveTypedSearchFilters(parseTypedSearch('people:grand'), { albumId: 'album-1' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.issues[0]).toMatchObject({ code: 'ambiguous', key: 'person' });
+      expect(result.choices).toEqual([
+        expect.objectContaining({ key: 'person', id: 'ap-1', label: 'Grandma', albumPerson: true }),
+        expect.objectContaining({ key: 'person', id: 'ap-2', label: 'Grandad', albumPerson: true }),
+      ]);
+    }
+  });
+
+  it('files a picked album-person choice under albumPersonIds', async () => {
+    const parsed = parseTypedSearch('people:grand');
+    const token = parsed.resolutionTokens[0];
+    const selectedChoices = new Map([
+      [
+        token.identity,
+        {
+          tokenRaw: token.raw,
+          key: 'person' as const,
+          id: 'ap-2',
+          label: 'Grandad',
+          value: 'grand',
+          albumPerson: true,
+        },
+      ],
+    ]);
+
+    const result = await resolveTypedSearchFilters(parsed, { albumId: 'album-1', selectedChoices });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.filters.albumPersonIds).toEqual(['ap-2']);
+      expect(result.filters.personIds).toEqual([]);
+      expect(result.personNames.get('ap-2')).toBe('Grandad');
     }
   });
 });

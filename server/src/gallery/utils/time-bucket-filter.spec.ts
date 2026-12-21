@@ -156,3 +156,56 @@ describe('withTimeBucketAssetFilters favorite scoping (#763 E10)', () => {
     expect(sql).toContain('"shared_space_asset"');
   });
 });
+
+// Favorites alignment (owner, 2026-12-21): the Favorites screen confines its hearts to memories in
+// the albums the caller can access — album_user membership, or a space-linked album of a space the
+// caller belongs to. Compile-only: the predicate mirrors AlbumRepository.getByAssetId.
+describe('withTimeBucketAssetFilters accessible-album confinement (Favorites alignment)', () => {
+  const CALLER = '00000000-0000-0000-4000-800000000000';
+
+  it('confines the favourites timeline to albums the caller can access', () => {
+    const sql = compileTimeBucketFilters({
+      isFavorite: true,
+      inAccessibleAlbums: true,
+      userIds: [CALLER],
+      authUserId: CALLER,
+    });
+
+    // a direct album share (album_user), on a live album, by album membership row...
+    expect(sql).toContain('"album_user"');
+    expect(sql).toContain('"album_asset"."assetId" = "asset"."id"');
+    expect(sql).toContain('"album"."deletedAt" is null');
+    // ...or an album linked into a space the caller belongs to (space membership + visibility gate)
+    expect(sql).toContain('"shared_space_album"');
+    expect(sql).toContain('"shared_space_member"');
+    expect(sql).toMatch(/"asset"\."visibility" in \(\$\d+,\s*\$\d+\)/);
+    // the heart itself is still the caller's own overlay row
+    expect(sql).toContain('"asset_favorite"');
+  });
+
+  it('admits album-accessible assets through the scope arm too, not only confines', () => {
+    const sql = compileTimeBucketFilters({
+      isFavorite: true,
+      inAccessibleAlbums: true,
+      userIds: [CALLER],
+      authUserId: CALLER,
+    });
+
+    // Two album_user predicates: the scope arm that lets another member's shared-album asset in,
+    // and the confinement that drops everything outside accessible albums.
+    expect((sql.match(/"album_user"/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('fails closed when there is no viewer to resolve the album membership for', () => {
+    const sql = compileTimeBucketFilters({ isFavorite: true, inAccessibleAlbums: true });
+
+    expect(sql).toContain('false');
+    expect(sql).not.toContain('"album_user"');
+  });
+
+  it('omits the confinement when the flag is absent', () => {
+    const sql = compileTimeBucketFilters({ isFavorite: true, userIds: [CALLER], authUserId: CALLER });
+
+    expect(sql).not.toContain('"album_user"');
+  });
+});

@@ -427,6 +427,9 @@ const SmartSearchFacetsSchema = BaseSearchSchema.pick({
   make: true,
   model: true,
   personIds: true,
+  // Album-people filter (album-people-plan-2026-12-16): picked like personIds, or zod strips it and
+  // the facets would count a wider set than the result grid they sit beside (query mode).
+  albumPersonIds: true,
   tagIds: true,
   rating: true,
   // An album detail page runs its page-aware search scoped to its own album, so the facets that

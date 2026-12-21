@@ -179,6 +179,19 @@ describe('Favorites page timeline grouping', () => {
     await expect.element(options()).toMatchTextContent('"visibility":"timeline"');
   });
 
+  // Favorites alignment (owner, 2026-12-21): Favorites is the hearts you placed on memories in the
+  // albums you can access — the album-membership confinement rides on the timeline options, and
+  // survives a regroup like the other scope flags do.
+  it('confines favorites to the albums the caller can access', async () => {
+    await renderPage();
+
+    await expect.element(options()).toMatchTextContent('"inAccessibleAlbums":true');
+
+    await byTestId('activate-year-bucket').click();
+
+    await expect.element(options()).toMatchTextContent('"inAccessibleAlbums":true');
+  });
+
   // Guards the composition rather than the constant: `options` is $derived by spreading
   // baseTimelineOptions, so a refactor that rebuilds it per grouping could drop the flags on every
   // surface except the initial render. Activating a year bucket regroups to month.

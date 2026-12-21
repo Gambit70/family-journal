@@ -2,7 +2,7 @@ import { Expression, ExpressionBuilder, SelectQueryBuilder, SqlBool, sql } from 
 import { AssetStatus, TimeBucketSize } from 'src/enum.js';
 import { withAlbumStackCollapse } from 'src/gallery/utils/album-stack-collapse.js';
 import { withAnyAlbumPerson } from 'src/gallery/utils/database.js';
-import { withOwnArchiveOnly } from 'src/gallery/utils/favorites-scope.js';
+import { inAccessibleAlbum, withOwnArchiveOnly } from 'src/gallery/utils/favorites-scope.js';
 import { withLibraryView } from 'src/gallery/utils/library-view.js';
 import { getBoundingCircle, withBoundingBox, type TimeBucketOptions } from 'src/repositories/asset.repository.js';
 import { DB } from 'src/schema/index.js';
@@ -101,6 +101,9 @@ export function withTimeBucketAssetFilters<O>(
   // plain owner check.
   viewerId?: string,
 ): SelectQueryBuilder<DB, 'asset', O> {
+  // The caller the Favorites album-membership scope resolves for (`inAccessibleAlbums`): the
+  // authenticated user, threaded separately from the timeline target (`userIds`).
+  const albumViewerId = options.authUserId ?? viewerId;
   return (
     qb
       .$if(!!options.forceEmptyResult, (qb) => qb.where(sql<SqlBool>`false`))
@@ -244,9 +247,17 @@ export function withTimeBucketAssetFilters<O>(
               ? { kind: 'sibling-arm' }
               : { kind: 'inline', visibleSpaceIds: options.visibleSpaceIds ?? [], viewerId: viewer },
           );
+          // The terms beyond the owner arm: the person-scoped shared-album widening (immich-30739)
+          // and the Favorites screen's album-membership scope (owner, 2026-12-21). The latter is
+          // what lets a heart on ANOTHER member's asset in an album the caller can access (shared
+          // directly or through a space) through this predicate at all — it is confined below.
+          const ownerTermTerms = [
+            ...(options.personIds?.length && viewerId ? [inSharedAlbum(viewerId, 'asset.id')] : []),
+            ...(options.inAccessibleAlbums === true && albumViewerId ? [inAccessibleAlbum(eb, albumViewerId)] : []),
+          ];
           return ownedOrSharedWithViewer(
             eb,
-            options.personIds?.length && viewerId ? eb.or([ownerArm, inSharedAlbum(viewerId, 'asset.id')]) : ownerArm,
+            ownerTermTerms.length > 0 ? eb.or([ownerArm, ...ownerTermTerms]) : ownerArm,
             options.timelineSpaceIds && {
               scope: { spaceIds: options.timelineSpaceIds },
               albumTimelineGate: 'personal',
@@ -262,6 +273,12 @@ export function withTimeBucketAssetFilters<O>(
             ? favoriteExistsFor(eb, options.authUserId!)
             : eb.not(favoriteExistsFor(eb, options.authUserId!)),
         ),
+      )
+      // Favorites alignment (owner, 2026-12-21): the Favorites screen shows the caller's hearts on
+      // memories in albums they can access and nothing else. The scope arm above admits those
+      // albums; this confines the result to them. No viewer to resolve for → fail closed, never widen.
+      .$if(options.inAccessibleAlbums === true, (qb) =>
+        qb.where((eb) => (albumViewerId ? inAccessibleAlbum(eb, albumViewerId) : sql<SqlBool>`false`)),
       )
       .$if(!!options.assetType, (qb) => qb.where('asset.type', '=', options.assetType!))
       .$if(options.isDuplicate !== undefined, (qb) =>

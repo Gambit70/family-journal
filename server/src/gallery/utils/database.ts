@@ -83,7 +83,7 @@ Album people filter (album-people-plan-2026-12-16, Phase C): assets tagged with 
 album people (`album_person.id` values; a memory carries several `asset_person` rows). A memory with
 no album-people tags never matches. `anyUuid` because the id list is one parameterised array.
 */
-export function withAnyAlbumPerson<O>(qb: SelectQueryBuilder<DB, 'asset', O>, personIds: string[]) {
+export function withAnyAlbumPerson<O>(qb: SelectQueryBuilder<DB, any, O>, personIds: string[]) {
   return qb.where((eb) =>
     eb.exists(
       eb

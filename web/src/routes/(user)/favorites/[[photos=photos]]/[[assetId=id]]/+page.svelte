@@ -46,8 +46,14 @@
   // which is why it was reverted. Matching buildPhotosTimelineOptions keeps the two favorite
   // surfaces consistent; the trade-off is that an archived favorite of your own no longer appears
   // here, exactly as it already does not under the /photos favorites chip.
+  //
+  // Favorites alignment (owner, 2026-12-21): Favorites is the hearts you placed on memories in the
+  // albums you can access — `inAccessibleAlbums` confines the timeline to that album membership
+  // (albums shared with you directly, or linked into a space you belong to). Requires
+  // `isFavorite: true`; the server refuses it with an album or space scope.
   const options = $derived({
     isFavorite: true,
+    inAccessibleAlbums: true,
     withStacked: true,
     withPartners: true,
     withSharedSpaces: true,

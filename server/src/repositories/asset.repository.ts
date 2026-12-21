@@ -155,6 +155,12 @@ export interface TimeBucketOptions extends AssetBuilderOptions, LibraryViewOptio
   */
   albumPersonIds?: string[];
   /**
+  Favorites alignment (owner, 2026-12-21): confine the bucket to assets in at least one album the
+  caller can access (`album_user` membership, or an album linked into a space the caller belongs
+  to). Set from the time-bucket query's `inAccessibleAlbums`; see `inAccessibleAlbum`.
+  */
+  inAccessibleAlbums?: boolean;
+  /**
   #1041: the REQUESTING user's own id, distinct from `userIds` (which also carries partner ids
   — timeline.service.ts pushes `getMyPartnerIds` into it). Used to attach the `hiddenScope`
   subtraction ONLY to the caller's own-id arm — never to `userIds`, which would remove a

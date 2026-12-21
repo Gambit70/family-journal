@@ -18,6 +18,12 @@ export function filterStateToSearchTerms(filters: FilterState): SearchTerms {
   if (filters.personIds.length > 0) {
     terms.personIds = filters.personIds;
   }
+  // Album people (album-people-plan-2026-12-16): without this the "add all" collector — which
+  // replays the panel's filters through `POST /search/metadata` — would ignore an album-people chip
+  // and offer to add every photo in the album.
+  if (filters.albumPersonIds.length > 0) {
+    terms.albumPersonIds = filters.albumPersonIds;
+  }
   if (filters.tagIds.length > 0) {
     terms.tagIds = filters.tagIds;
   }

@@ -54,6 +54,12 @@ export type ActivityStatisticsResponseDto = {
     /** Number of likes */
     likes: number;
 };
+export type AdminAlbumOptionDto = {
+    /** Album ID */
+    albumId: string;
+    /** Album name */
+    albumName: string;
+};
 export type AdminConfigDatabaseBackupS3Dto = {
     /** Upload scheduled database backups to S3 */
     enabled?: boolean;
@@ -1057,6 +1063,18 @@ export type UserAdminUpdateDto = {
     /** Storage label */
     storageLabel?: string | null;
 };
+export type AdminUserAlbumResponseDto = {
+    /** Album ID */
+    albumId: string;
+    /** Album name */
+    albumName: string;
+    /** The user's role in the album, or null when the user has no access */
+    role: (AlbumUserRole) | null;
+};
+export type SetAdminUserAlbumDto = {
+    /** Role the user gets in the album */
+    role?: AlbumUserRole;
+};
 export type CalendarHeatmapResponseDto = {
     /** Start date in UTC */
     "from": string;
@@ -1333,24 +1351,6 @@ export type ContributorCountResponseDto = {
     assetCount: number;
     /** User ID */
     userId: string;
-};
-// Gallery fork (2026-12-20): admin album access — the admin user record's album list.
-export type AdminUserAlbumResponseDto = {
-    /** Album ID */
-    albumId: string;
-    /** Album name */
-    albumName: string;
-    /** The user's role in the album, or null when the user has no access */
-    role: AlbumUserRole | null;
-};
-export type AdminAlbumOptionDto = {
-    /** Album ID */
-    albumId: string;
-    /** Album name */
-    albumName: string;
-};
-export type SetAdminUserAlbumDto = {
-    role?: AlbumUserRole;
 };
 export type AlbumPersonResponseDto = {
     /** Album person ID */
@@ -3370,6 +3370,8 @@ export type SearchOrder = {
 export type MetadataSearchDto = {
     /** Filter by album IDs */
     albumIds?: string[];
+    /** Filter by album-people IDs (any of them) */
+    albumPersonIds?: string[];
     /** Filter by file checksum */
     checksum?: string;
     /** Filter by city name */
@@ -3698,6 +3700,8 @@ export type PlacesResponseDto = {
 export type RandomSearchDto = {
     /** Filter by album IDs */
     albumIds?: string[];
+    /** Filter by album-people IDs (any of them) */
+    albumPersonIds?: string[];
     /** Filter by city name */
     city?: string | null;
     /** Filter by country name */
@@ -3774,6 +3778,8 @@ export type RandomSearchDto = {
 export type SmartSearchDto = {
     /** Filter by album IDs */
     albumIds?: string[];
+    /** Filter by album-people IDs (any of them) */
+    albumPersonIds?: string[];
     /** Filter by city name */
     city?: string | null;
     /** Filter by country name */
@@ -3856,6 +3862,8 @@ export type SmartSearchDto = {
 export type SmartSearchFacetsDto = {
     /** Filter by album IDs */
     albumIds?: string[];
+    /** Filter by album-people IDs (any of them) */
+    albumPersonIds?: string[];
     /** Filter by city name */
     city?: string | null;
     /** Filter by country name */
@@ -3941,6 +3949,8 @@ export type SmartSearchFacetsResponseDto = {
 export type StatisticsSearchDto = {
     /** Filter by album IDs */
     albumIds?: string[];
+    /** Filter by album-people IDs (any of them) */
+    albumPersonIds?: string[];
     /** Filter by city name */
     city?: string | null;
     /** Filter by country name */
@@ -5890,6 +5900,17 @@ export function deleteActivity({ id }: {
     }));
 }
 /**
+ * List albums for the admin album picker
+ */
+export function getAdminAlbums(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AdminAlbumOptionDto[];
+    }>("/admin/albums", {
+        ...opts
+    }));
+}
+/**
  * Unlink all OAuth accounts
  */
 export function unlinkAllOAuthAccountsAdmin(opts?: Oazapfts.RequestOpts) {
@@ -6491,6 +6512,48 @@ export function updateUserAdmin({ id, userAdminUpdateDto }: {
     })));
 }
 /**
+ * List the albums of a user
+ */
+export function getAdminUserAlbums({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AdminUserAlbumResponseDto[];
+    }>(`/admin/users/${encodeURIComponent(id)}/albums`, {
+        ...opts
+    }));
+}
+/**
+ * Remove a user from an album
+ */
+export function removeAdminUserAlbum({ albumId, id }: {
+    albumId: string;
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchText(`/admin/users/${encodeURIComponent(id)}/albums/${encodeURIComponent(albumId)}`, {
+        ...opts,
+        method: "DELETE"
+    }));
+}
+/**
+ * Give a user access to an album
+ */
+export function setAdminUserAlbum({ albumId, id, setAdminUserAlbumDto }: {
+    albumId: string;
+    id: string;
+    setAdminUserAlbumDto: SetAdminUserAlbumDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AdminUserAlbumResponseDto;
+    }>(`/admin/users/${encodeURIComponent(id)}/albums/${encodeURIComponent(albumId)}`, oazapfts.json({
+        ...opts,
+        method: "PUT",
+        body: setAdminUserAlbumDto
+    })));
+}
+/**
  * Retrieve calendar heatmap activity
  */
 export function getUserCalendarHeatmapAdmin({ $from, id, to, $type }: {
@@ -6599,60 +6662,6 @@ export function getUserStatisticsAdmin({ id, isFavorite, isTrashed, visibility }
         isTrashed,
         visibility
     }))}`, {
-        ...opts
-    }));
-}
-// Gallery fork (2026-12-20): admin album access — the admin user record's album list.
-/**
- * List the albums of a user
- */
-export function getAdminUserAlbums({ id }: {
-    id: string;
-}, opts?: Oazapfts.RequestOpts) {
-    return oazapfts.ok(oazapfts.fetchJson<{
-        status: 200;
-        data: AdminUserAlbumResponseDto[];
-    }>(`/admin/users/${encodeURIComponent(id)}/albums`, {
-        ...opts
-    }));
-}
-/**
- * Give a user access to an album
- */
-export function setAdminUserAlbum({ id, albumId, setAdminUserAlbumDto }: {
-    id: string;
-    albumId: string;
-    setAdminUserAlbumDto: SetAdminUserAlbumDto;
-}, opts?: Oazapfts.RequestOpts) {
-    return oazapfts.ok(oazapfts.fetchJson<{
-        status: 200;
-        data: AdminUserAlbumResponseDto;
-    }>(`/admin/users/${encodeURIComponent(id)}/albums/${encodeURIComponent(albumId)}`, oazapfts.json({
-        ...opts,
-        method: "PUT",
-        body: setAdminUserAlbumDto
-    })));
-}
-/**
- * Remove a user from an album
- */
-export function removeAdminUserAlbum({ id, albumId }: {
-    id: string;
-    albumId: string;
-}, opts?: Oazapfts.RequestOpts) {
-    return oazapfts.ok(oazapfts.fetchText(`/admin/users/${encodeURIComponent(id)}/albums/${encodeURIComponent(albumId)}`, {
-        ...opts,
-        method: "DELETE"
-    }));
-}
-/**
- * List albums for the admin album picker
- */
-export function getAdminAlbums(opts?: Oazapfts.RequestOpts) {
-    return oazapfts.ok(oazapfts.fetchJson<{
-        status: 200;
-        data: AdminAlbumOptionDto[];
-    }>(`/admin/albums`, {
         ...opts
     }));
 }
@@ -9724,8 +9733,9 @@ export function getExploreData(opts?: Oazapfts.RequestOpts) {
 /**
  * Search large assets
  */
-export function searchLargeAssets({ albumIds, city, country, createdAfter, createdBefore, isEncoded, isFavorite, isInAlbum, isMotion, isNotInAlbum, isOffline, lensModel, libraryId, libraryView, make, minFileSize, model, ocr, ownerId, personIds, rating, size, spaceId, spacePersonIds, state, tagIds, takenAfter, takenBefore, trashedAfter, trashedBefore, $type, updatedAfter, updatedBefore, visibility, withDeleted, withExif, withSharedSpaces }: {
+export function searchLargeAssets({ albumIds, albumPersonIds, city, country, createdAfter, createdBefore, isEncoded, isFavorite, isInAlbum, isMotion, isNotInAlbum, isOffline, lensModel, libraryId, libraryView, make, minFileSize, model, ocr, ownerId, personIds, rating, size, spaceId, spacePersonIds, state, tagIds, takenAfter, takenBefore, trashedAfter, trashedBefore, $type, updatedAfter, updatedBefore, visibility, withDeleted, withExif, withSharedSpaces }: {
     albumIds?: string[];
+    albumPersonIds?: string[];
     city?: string | null;
     country?: string | null;
     createdAfter?: string;
@@ -9768,6 +9778,7 @@ export function searchLargeAssets({ albumIds, city, country, createdAfter, creat
         data: AssetResponseDto[];
     }>(`/search/large-assets${QS.query(QS.explode({
         albumIds,
+        albumPersonIds,
         city,
         country,
         createdAfter,
@@ -11767,7 +11778,7 @@ export function tagAssets({ id, bulkIdsDto }: {
 /**
  * Get time bucket
  */
-export function getTimeBucket({ albumId, albumPersonIds, bbox, bucketSize, city, country, description, isFavorite, isInAlbum, isNotInAlbum, isTrashed, key, lensModel, libraryView, make, model, ocr, order, orderBy, originalFileName, ownerId, personId, personIds, rating, slug, spaceId, spacePersonId, spacePersonIds, stackCountInAlbum, state, tagId, tagIds, takenAfter, takenBefore, timeBucket, $type, userId, visibility, withCoordinates, withPartners, withSharedSpaces, withStacked }: {
+export function getTimeBucket({ albumId, albumPersonIds, bbox, bucketSize, city, country, description, inAccessibleAlbums, isFavorite, isInAlbum, isNotInAlbum, isTrashed, key, lensModel, libraryView, make, model, ocr, order, orderBy, originalFileName, ownerId, personId, personIds, rating, slug, spaceId, spacePersonId, spacePersonIds, stackCountInAlbum, state, tagId, tagIds, takenAfter, takenBefore, timeBucket, $type, userId, visibility, withCoordinates, withPartners, withSharedSpaces, withStacked }: {
     albumId?: string;
     albumPersonIds?: string[];
     bbox?: string;
@@ -11775,6 +11786,7 @@ export function getTimeBucket({ albumId, albumPersonIds, bbox, bucketSize, city,
     city?: string;
     country?: string;
     description?: string;
+    inAccessibleAlbums?: boolean;
     isFavorite?: boolean;
     isInAlbum?: boolean;
     isNotInAlbum?: boolean;
@@ -11822,6 +11834,7 @@ export function getTimeBucket({ albumId, albumPersonIds, bbox, bucketSize, city,
         city,
         country,
         description,
+        inAccessibleAlbums,
         isFavorite,
         isInAlbum,
         isNotInAlbum,
@@ -11864,7 +11877,7 @@ export function getTimeBucket({ albumId, albumPersonIds, bbox, bucketSize, city,
 /**
  * Get time bucket covers
  */
-export function getTimeBucketCovers({ albumId, albumPersonIds, bbox, bucketSize, city, country, description, isFavorite, isInAlbum, isNotInAlbum, isTrashed, key, lensModel, libraryView, make, model, ocr, order, orderBy, originalFileName, ownerId, personId, personIds, rating, slug, spaceId, spacePersonId, spacePersonIds, stackCountInAlbum, state, tagId, tagIds, takenAfter, takenBefore, timeBuckets, $type, userId, visibility, withCoordinates, withPartners, withSharedSpaces, withStacked }: {
+export function getTimeBucketCovers({ albumId, albumPersonIds, bbox, bucketSize, city, country, description, inAccessibleAlbums, isFavorite, isInAlbum, isNotInAlbum, isTrashed, key, lensModel, libraryView, make, model, ocr, order, orderBy, originalFileName, ownerId, personId, personIds, rating, slug, spaceId, spacePersonId, spacePersonIds, stackCountInAlbum, state, tagId, tagIds, takenAfter, takenBefore, timeBuckets, $type, userId, visibility, withCoordinates, withPartners, withSharedSpaces, withStacked }: {
     albumId?: string;
     albumPersonIds?: string[];
     bbox?: string;
@@ -11872,6 +11885,7 @@ export function getTimeBucketCovers({ albumId, albumPersonIds, bbox, bucketSize,
     city?: string;
     country?: string;
     description?: string;
+    inAccessibleAlbums?: boolean;
     isFavorite?: boolean;
     isInAlbum?: boolean;
     isNotInAlbum?: boolean;
@@ -11919,6 +11933,7 @@ export function getTimeBucketCovers({ albumId, albumPersonIds, bbox, bucketSize,
         city,
         country,
         description,
+        inAccessibleAlbums,
         isFavorite,
         isInAlbum,
         isNotInAlbum,
@@ -11961,7 +11976,7 @@ export function getTimeBucketCovers({ albumId, albumPersonIds, bbox, bucketSize,
 /**
  * Get time buckets
  */
-export function getTimeBuckets({ albumId, albumPersonIds, bbox, bucketSize, city, country, description, isFavorite, isInAlbum, isNotInAlbum, isTrashed, key, lensModel, libraryView, make, model, ocr, order, orderBy, originalFileName, ownerId, personId, personIds, rating, slug, spaceId, spacePersonId, spacePersonIds, stackCountInAlbum, state, tagId, tagIds, takenAfter, takenBefore, $type, userId, visibility, withCoordinates, withPartners, withSharedSpaces, withStacked }: {
+export function getTimeBuckets({ albumId, albumPersonIds, bbox, bucketSize, city, country, description, inAccessibleAlbums, isFavorite, isInAlbum, isNotInAlbum, isTrashed, key, lensModel, libraryView, make, model, ocr, order, orderBy, originalFileName, ownerId, personId, personIds, rating, slug, spaceId, spacePersonId, spacePersonIds, stackCountInAlbum, state, tagId, tagIds, takenAfter, takenBefore, $type, userId, visibility, withCoordinates, withPartners, withSharedSpaces, withStacked }: {
     albumId?: string;
     albumPersonIds?: string[];
     bbox?: string;
@@ -11969,6 +11984,7 @@ export function getTimeBuckets({ albumId, albumPersonIds, bbox, bucketSize, city
     city?: string;
     country?: string;
     description?: string;
+    inAccessibleAlbums?: boolean;
     isFavorite?: boolean;
     isInAlbum?: boolean;
     isNotInAlbum?: boolean;
@@ -12015,6 +12031,7 @@ export function getTimeBuckets({ albumId, albumPersonIds, bbox, bucketSize, city
         city,
         country,
         description,
+        inAccessibleAlbums,
         isFavorite,
         isInAlbum,
         isNotInAlbum,
@@ -12695,6 +12712,11 @@ export enum UserStatus {
     Removing = "removing",
     Deleted = "deleted"
 }
+export enum AlbumUserRole {
+    Editor = "editor",
+    Owner = "owner",
+    Viewer = "viewer"
+}
 export enum CalendarHeatmapType {
     Upload = "Upload",
     Taken = "Taken"
@@ -12723,11 +12745,6 @@ export enum AssetVisibility {
     Timeline = "timeline",
     Hidden = "hidden",
     Locked = "locked"
-}
-export enum AlbumUserRole {
-    Editor = "editor",
-    Owner = "owner",
-    Viewer = "viewer"
 }
 export enum BulkIdErrorReason {
     Duplicate = "duplicate",

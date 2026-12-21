@@ -2,6 +2,7 @@ import { createFilterState } from '#lib/components/filter-panel/filter-panel.ts'
 import {
   buildSearchablePageUrl,
   clearSearchablePageFilterParams,
+  getAlbumIdFromPathname,
   getSearchablePageBasePath,
   getSearchablePageFilterState,
   getSearchablePageState,
@@ -327,5 +328,27 @@ describe('album detail pages', () => {
     });
 
     expect(url).toContain('rating=5');
+  });
+});
+
+// album-people-plan-2026-12-16: typed search reads the album a page shows, so `people:` can suggest
+// the album's own people.
+describe('getAlbumIdFromPathname', () => {
+  it('finds the album on its detail, viewer and calendar routes', () => {
+    expect(getAlbumIdFromPathname('/albums/album-1')).toBe('album-1');
+    expect(getAlbumIdFromPathname('/albums/album-1/photos/asset-1')).toBe('album-1');
+    expect(getAlbumIdFromPathname('/albums/album-1/calendar')).toBe('album-1');
+  });
+
+  it('finds the album on a space album route', () => {
+    expect(getAlbumIdFromPathname('/spaces/space-1/albums/album-1')).toBe('album-1');
+  });
+
+  it('is empty off an album page', () => {
+    expect(getAlbumIdFromPathname('/albums')).toBeUndefined();
+    expect(getAlbumIdFromPathname('/recently-added')).toBeUndefined();
+    expect(getAlbumIdFromPathname('/spaces/space-1')).toBeUndefined();
+    expect(getAlbumIdFromPathname('/spaces/space-1/photos')).toBeUndefined();
+    expect(getAlbumIdFromPathname('/favorites')).toBeUndefined();
   });
 });

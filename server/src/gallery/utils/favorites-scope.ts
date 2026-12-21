@@ -1,7 +1,8 @@
-import { SelectQueryBuilder } from 'kysely';
+import { Expression, ExpressionBuilder, SelectQueryBuilder, SqlBool } from 'kysely';
 import { AssetVisibility } from 'src/enum.js';
 import { DB } from 'src/schema/index.js';
 import { asUuid } from 'src/utils/database.js';
+import { spaceAlbumAssetExists, spaceVisibilityGate } from 'src/utils/shared-space-album-scope.js';
 
 /**
 The Favorites screen's scope (specs/2026-10-23-mobile-search-redesign-design.md, "Scope parameters"): the caller's
@@ -20,6 +21,51 @@ type WidenedTimeline = {
   withSharedSpaces?: boolean;
   authUserId?: string;
 };
+
+/**
+Favorites alignment (owner, 2026-12-21): the Favorites screen is the hearts the caller placed on
+memories **in the albums they can access** — and nothing else. This is that album membership: the
+asset sits in at least one album the caller can open, either
+
+- the album is shared with the caller directly (`album_user`, any role — the owner has a row too), or
+- the album is linked into a shared space the caller belongs to (`spaceAlbumAssetExists` over the
+  caller's member spaces), for assets that space may expose at all (`spaceVisibilityGate`: Archive /
+  Timeline — Hidden and Locked stay owner-private). Space contributions (`album_space_asset`) reach
+  the same way: `spaceAlbumAssetExists` unions both album membership tables.
+
+Mirrors `AlbumRepository.getByAssetId` (the "Contained in" list) — the album-access predicate the
+album UI itself answers with. Correlates on the outer `asset` row; a soft-deleted album never counts.
+*/
+export function inAccessibleAlbum(eb: ExpressionBuilder<DB, keyof DB>, viewerId: string): Expression<SqlBool> {
+  const sharedDirectly = eb.exists(
+    eb
+      .selectFrom('album_asset')
+      .innerJoin('album', (join) =>
+        join.onRef('album.id', '=', 'album_asset.albumId').on('album.deletedAt', 'is', null),
+      )
+      .whereRef('album_asset.assetId', '=', 'asset.id')
+      .where((e) =>
+        e.exists(
+          e
+            .selectFrom('album_user')
+            .select(e.lit(1).as('exists'))
+            .whereRef('album_user.albumId', '=', 'album.id')
+            .where('album_user.userId', '=', asUuid(viewerId)),
+        ),
+      ),
+  );
+
+  const viaSpace = eb.and([
+    spaceVisibilityGate(eb),
+    spaceAlbumAssetExists(eb, {
+      correlateAssetId: 'asset.id',
+      scope: { memberUserId: viewerId },
+      albumTimelineGate: 'none',
+    }),
+  ]);
+
+  return eb.or([sharedDirectly, viaSpace]);
+}
 
 /**
 The timeline-bucket half of {@link isFavoritesAcrossScope}: on a widened browse with visibility unset (which the

@@ -90,6 +90,25 @@ function albumBasePath(parts: string[], prefix: string, idIndex: number): string
   return null;
 }
 
+/**
+The album a page is showing, when it is one: `/albums/<id>` and its `/photos/...` / `/calendar`
+children, `/spaces/<sid>/albums/<id>` likewise. Unlike `getSearchablePageBasePath` this also
+matches the album calendar (which is not a searchable page), because it is still that album's page.
+
+Typed search reads it so a `people:` token suggests and resolves the album's own people
+(`album_person`, album-people-plan-2026-12-16) for the album the search will land on.
+*/
+export function getAlbumIdFromPathname(pathname: string): string | undefined {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts[0] === 'albums') {
+    return parts[1];
+  }
+  if (parts[0] === 'spaces' && parts[2] === 'albums') {
+    return parts[3];
+  }
+  return undefined;
+}
+
 export function getSearchablePageState(url: URL): SearchablePageState {
   const basePath = getSearchablePageBasePath(url.pathname);
   if (!basePath) {

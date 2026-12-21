@@ -169,6 +169,19 @@ describe(SearchRepository.name, () => {
       expect(sql).toContain('"asset_exif"."country"');
     });
 
+    // Album people (album-people-plan-2026-12-16): not a facet list's own filter, so it stays on
+    // every facet — including the people one — or the counts would describe a wider set than the chip.
+    it('albumPersonIds stays on every facet, including the people facet', () => {
+      const albumPersonIds = ['11111111-1111-1111-1111-111111111111'];
+      const candidateSql = buildFacetCandidateSql(facets, { ...baseOptions, albumPersonIds });
+      const peopleSql = buildFacetFilteredIdsSql(facets, { ...baseOptions, albumPersonIds }, 'people');
+      const totalSql = buildFacetFilteredIdsSql(facets, { ...baseOptions, albumPersonIds });
+
+      expect(candidateSql).not.toContain('"asset_person"');
+      expect(peopleSql).toMatch(/exists\s*\(select\b[\s\S]+from\s+"asset_person"/i);
+      expect(totalSql).toMatch(/"asset_person"\."personId"\s*=\s*any\(\$\d+::uuid\[\]\)/i);
+    });
+
     it('location, camera, tags, rating, and media each exclude only their own group', () => {
       const locationSql = buildFacetFilteredIdsSql(
         facets,
@@ -366,6 +379,17 @@ describe(SearchRepository.name, () => {
       expect(innerSql).toMatch(/"asset_face"\."personGroupId"\s*=\s*any\(\$[\d]+::uuid\[\]\)/i);
     });
 
+    it('albumPersonIds path filters through asset_person with one correlated EXISTS', () => {
+      const albumPersonIds = ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222'];
+      const { base } = buildQueries({ page: 1, size: 100 }, { ...baseOptions, albumPersonIds });
+      const innerSql = base.compile().sql;
+
+      expect(countOrderByExpressions(innerSql + ' limit', 'limit'), FAILURE_MESSAGE).toBe(1);
+      expect(countMatches(innerSql, /exists\s*\(select\b[\s\S]+?from\s+"asset_person"/gi)).toBe(1);
+      expect(innerSql).toMatch(/"asset_person"\."assetId"\s*=\s*"asset"\."id"/i);
+      expect(innerSql).toMatch(/"asset_person"\."personId"\s*=\s*any\(\$\d+::uuid\[\]\)/i);
+    });
+
     it('identityIds path filters through face_identity_face with correlated EXISTS', () => {
       const { base } = buildQueries(
         { page: 1, size: 100 },
@@ -519,6 +543,27 @@ describe(SearchRepository.name, () => {
 
       expect(sql).toContain('exists');
       expect(sql).toContain('not exists');
+    });
+
+    // Album-people filter (album-people-plan-2026-12-16 follow-up): the flat metadata search and
+    // smart search apply the same `asset_person` predicate the timeline's buckets use.
+    it('applies the album-people filter to the flat metadata search', () => {
+      const sql = searchAssetBuilderWithLocalTaken(offlineKysely(), {
+        albumPersonIds: ['11111111-1111-1111-1111-111111111111'],
+      } as any)
+        .selectAll('asset')
+        .compile().sql;
+
+      expect(sql).toMatch(/exists\s*\(select\b[\s\S]+from\s+"asset_person"/i);
+      expect(sql).toMatch(/"asset_person"\."personId"\s*=\s*any\(\$\d+::uuid\[\]\)/i);
+    });
+
+    it('adds no album-people predicate when no album people are selected', () => {
+      const sql = searchAssetBuilderWithLocalTaken(offlineKysely(), { albumPersonIds: [] } as any)
+        .selectAll('asset')
+        .compile().sql;
+
+      expect(sql).not.toContain('"asset_person"');
     });
   });
 

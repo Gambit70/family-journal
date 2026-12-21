@@ -363,6 +363,15 @@ describe('buildSmartSearchParams', () => {
       expect(result.albumIds).toBeUndefined();
     });
 
+    it('sends the album-people filter (album-people-plan-2026-12-16)', () => {
+      const result = buildSmartSearchParams({
+        query: 'beach',
+        filters: { ...baseFilters, albumPersonIds: ['ap-1', 'ap-2'] },
+      });
+
+      expect(result.albumPersonIds).toEqual(['ap-1', 'ap-2']);
+    });
+
     it('does not send description or originalFileName, which SmartSearchDto cannot express', () => {
       const result = buildSmartSearchParams({
         query: 'beach',
@@ -388,12 +397,13 @@ describe('QUERY_MODE_FILTER_HANDLING', () => {
     expect(QUERY_MODE_FILTER_HANDLING.ownerId).toBe('sent');
     expect(QUERY_MODE_FILTER_HANDLING.ocr).toBe('sent');
     expect(QUERY_MODE_FILTER_HANDLING.albumId).toBe('sent');
+    // Album-people filter: SmartSearchDto carries it now (album-people-plan-2026-12-16 follow-up).
+    expect(QUERY_MODE_FILTER_HANDLING.albumPersonIds).toBe('sent');
   });
 
   it('records the two SmartSearchDto gaps and the derived date fields', () => {
     expect(QUERY_MODE_FILTER_HANDLING.description).toBe('unsupported');
     expect(QUERY_MODE_FILTER_HANDLING.originalFileName).toBe('unsupported');
-    expect(QUERY_MODE_FILTER_HANDLING.albumPersonIds).toBe('unsupported');
     expect(QUERY_MODE_FILTER_HANDLING.dateAfter).toBe('derived');
     expect(QUERY_MODE_FILTER_HANDLING.dateBefore).toBe('derived');
     expect(QUERY_MODE_FILTER_HANDLING.selectedYear).toBe('derived');

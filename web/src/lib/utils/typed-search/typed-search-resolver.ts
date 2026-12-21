@@ -1,5 +1,11 @@
 import { createFilterState, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
-import { SearchSuggestionType, getFilterSuggestions, getSearchSuggestions, searchPerson } from '@immich/sdk';
+import {
+  SearchSuggestionType,
+  getAlbumPeople,
+  getFilterSuggestions,
+  getSearchSuggestions,
+  searchPerson,
+} from '@immich/sdk';
 import type {
   TypedSearchIssue,
   TypedSearchParseResult,
@@ -14,10 +20,18 @@ export type TypedSearchChoice = {
   label: string;
   value: string;
   field?: 'make' | 'model';
+  /** The id is an album person (`album_person.id`) — resolves to `albumPersonIds`, not `personIds`. */
+  albumPerson?: boolean;
 };
 
 export type TypedSearchResolveContext = {
   spaceId?: string;
+  /**
+   * The album the search will land on, when it is an album page: a `people:` token then resolves
+   * against that album's own people (`album_person`) and lands in `albumPersonIds` (the album
+   * timeline's `albumPeople` filter) instead of Immich face people.
+   */
+  albumId?: string;
   signal?: AbortSignal;
   selectedChoices?: Map<string, TypedSearchChoice>;
 };
@@ -97,7 +111,8 @@ async function resolveTypedSearchFiltersInternal(
     (token) => !getSelectedChoice(context, token, rawTokenCounts),
   );
   const needsSuggestions = unresolvedTokens.some(
-    (token) => token.key === 'tag' || token.key === 'camera' || (token.key === 'person' && context.spaceId),
+    (token) =>
+      token.key === 'tag' || token.key === 'camera' || (token.key === 'person' && context.spaceId && !context.albumId),
   );
   const needsFilterSuggestions = needsSuggestions || countryToken !== undefined;
   const suggestions = needsFilterSuggestions
@@ -144,6 +159,14 @@ async function resolveTypedSearchFiltersInternal(
     }
 
     if (token.key === 'person') {
+      // Album scope first: an album's own people (`album_person`), not Immich face people. A space
+      // album is still an album, so this wins over the space branch below.
+      if (context.albumId) {
+        const albumPeople = await getAlbumPeople({ id: context.albumId }, { signal: context.signal });
+        resolvePersonTokenFromSuggestions(token, albumPeople, filters, personNames, issues, choices, 'album');
+        continue;
+      }
+
       if (context.spaceId && suggestions) {
         resolvePersonTokenFromSuggestions(token, suggestions.people, filters, personNames, issues, choices, 'space');
         continue;
@@ -236,7 +259,11 @@ function applySelectedChoice(
   tagNames: Map<string, string>,
 ) {
   if (choice.key === 'person' && choice.id) {
-    filters.personIds.push(choice.id);
+    if (choice.albumPerson) {
+      filters.albumPersonIds.push(choice.id);
+    } else {
+      filters.personIds.push(choice.id);
+    }
     personNames.set(choice.id, choice.label);
     return;
   }
@@ -259,16 +286,20 @@ function resolvePersonTokenFromSuggestions(
   personNames: Map<string, string>,
   issues: TypedSearchIssue[],
   choices: TypedSearchChoice[],
-  scope: 'global' | 'space',
+  scope: 'global' | 'space' | 'album',
 ) {
   const matches = people
     .filter((person) => getPersonLabel(person))
     .filter((person) => matchesValue(getPersonLabel(person), token.value));
   if (matches.length === 1) {
     const match = matches[0];
-    const id = getPersonFilterId(match, scope);
+    const id = scope === 'album' ? match.id : getPersonFilterId(match, scope);
     const label = getPersonLabel(match);
-    filters.personIds.push(id);
+    if (scope === 'album') {
+      filters.albumPersonIds.push(id);
+    } else {
+      filters.personIds.push(id);
+    }
     personNames.set(id, label);
     return;
   }
@@ -281,13 +312,14 @@ function resolvePersonTokenFromSuggestions(
   issues.push(ambiguousIssue(token, 'person'));
   choices.push(
     ...matches.map((person) => {
-      const id = getPersonFilterId(person, scope);
+      const id = scope === 'album' ? person.id : getPersonFilterId(person, scope);
       return {
         tokenRaw: token.raw,
         key: 'person' as const,
         id,
         label: getPersonLabel(person),
         value: token.value,
+        ...(scope === 'album' && { albumPerson: true }),
       };
     }),
   );

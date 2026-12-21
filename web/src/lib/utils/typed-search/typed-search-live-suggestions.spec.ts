@@ -1,5 +1,6 @@
 import {
   SearchSuggestionType,
+  getAlbumPeople,
   getAllPeople,
   getFilterSuggestions,
   getSearchSuggestions,
@@ -12,6 +13,7 @@ import { parseTypedSearch } from './typed-search-parser';
 vi.mock('@immich/sdk', async () => ({
   ...(await vi.importActual<typeof import('@immich/sdk')>('@immich/sdk')),
   getAllPeople: vi.fn(),
+  getAlbumPeople: vi.fn(),
   getFilterSuggestions: vi.fn(),
   getSearchSuggestions: vi.fn(),
   searchPerson: vi.fn(),
@@ -442,5 +444,80 @@ describe('resolveLiveTypedSearchSuggestions foundation', () => {
       key: 'city',
       message: 'network down',
     });
+  });
+});
+
+// album-people-plan-2026-12-16: on an album page a `people:` token suggests the album's own people
+// (album_person) instead of Immich face people.
+describe('resolveLiveTypedSearchSuggestions with an album in scope', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('suggests the album people and never asks Immich for face people', async () => {
+    vi.mocked(getAlbumPeople).mockResolvedValue([
+      { id: 'ap-1', name: 'Grandma' },
+      { id: 'ap-2', name: 'Grandad' },
+      { id: 'ap-3', name: 'Sam' },
+    ] as never);
+    const parsed = parseTypedSearch('people:grand', { mode: 'draft' });
+
+    const result = await resolveLiveTypedSearchSuggestions({
+      parsed,
+      activeToken: parsed.tokens[0],
+      albumId: 'album-1',
+    });
+
+    expect(getAlbumPeople).toHaveBeenCalledWith({ id: 'album-1' }, expect.anything());
+    expect(searchPerson).not.toHaveBeenCalled();
+    expect(getFilterSuggestions).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: 'ok', key: 'person', total: 2 });
+    if (result.status === 'ok') {
+      expect(result.items).toEqual([
+        expect.objectContaining({
+          key: 'person',
+          label: 'Grandma',
+          value: 'Grandma',
+          entityId: 'ap-1',
+          albumPerson: true,
+        }),
+        expect.objectContaining({ label: 'Grandad', entityId: 'ap-2', albumPerson: true }),
+      ]);
+      // Album people have no face thumbnail to preview.
+      expect(result.items[0].preview).toBeUndefined();
+    }
+  });
+
+  it('lists the whole album list for an empty value', async () => {
+    vi.mocked(getAlbumPeople).mockResolvedValue([{ id: 'ap-1', name: 'Grandma' }] as never);
+    const parsed = parseTypedSearch('people:', { mode: 'draft' });
+
+    const result = await resolveLiveTypedSearchSuggestions({
+      parsed,
+      activeToken: parsed.tokens[0],
+      albumId: 'album-1',
+    });
+
+    expect(result).toMatchObject({ status: 'ok', key: 'person', total: 1 });
+  });
+
+  it('is empty when the album has no matching people', async () => {
+    vi.mocked(getAlbumPeople).mockResolvedValue([{ id: 'ap-1', name: 'Grandma' }] as never);
+    const parsed = parseTypedSearch('people:zzz', { mode: 'draft' });
+
+    await expect(
+      resolveLiveTypedSearchSuggestions({ parsed, activeToken: parsed.tokens[0], albumId: 'album-1' }),
+    ).resolves.toEqual({ status: 'empty', key: 'person' });
+  });
+
+  it('leaves the face-person search alone when no album is in scope', async () => {
+    vi.mocked(searchPerson).mockResolvedValue([{ id: 'person-1', name: 'Someone' }] as never);
+    const parsed = parseTypedSearch('people:some', { mode: 'draft' });
+
+    const result = await resolveLiveTypedSearchSuggestions({ parsed, activeToken: parsed.tokens[0] });
+
+    expect(getAlbumPeople).not.toHaveBeenCalled();
+    expect(searchPerson).toHaveBeenCalled();
+    expect(result).toMatchObject({ status: 'ok', key: 'person', total: 1 });
   });
 });

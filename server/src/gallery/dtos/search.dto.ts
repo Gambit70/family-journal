@@ -40,6 +40,11 @@ export const GallerySearchFilterExtension = {
     .optional()
     .describe('Filter by asset owner (contributor). Narrows within the current scope; never widens it.'),
   isInAlbum: z.boolean().optional().describe('Filter assets in at least one album'),
+  // Album people (album-people-plan-2026-12-16, Phase C follow-up): the album's own people, any of
+  // (`asset_person`), the same predicate the time-bucket filter applies. Typed search resolves a
+  // `people:` token to these ids on an album page, and query mode carries them into smart search.
+  // `z.uuid()`, not `z.uuidv4()`: album_person ids are UUID v7 (same as time-bucket.dto.ts).
+  albumPersonIds: z.array(z.uuid()).optional().describe('Filter by album-people IDs (any of them)'),
   // Not marked DEPRECATED_FLAT_FIELD: that meta advertises a structured V3 replacement, and there is none for
   // shared spaces.
   spaceId: z.uuidv4().optional().describe('Shared space ID to filter by'),

@@ -43,6 +43,12 @@ describe('filterStateToSearchTerms', () => {
     });
   });
 
+  it('maps the album-people filter (album-people-plan-2026-12-16)', () => {
+    const terms = filterStateToSearchTerms({ ...createFilterState(), albumPersonIds: ['ap-1', 'ap-2'] });
+
+    expect(terms.albumPersonIds).toEqual(['ap-1', 'ap-2']);
+  });
+
   it('maps mediaType video to the video asset type', () => {
     const terms = filterStateToSearchTerms({ ...createFilterState(), mediaType: 'video' });
     expect(terms.type).toBe(AssetTypeEnum.Video);

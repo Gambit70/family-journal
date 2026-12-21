@@ -147,6 +147,12 @@ export interface SearchPeopleOptions {
   personMatchAny?: boolean;
   identityIds?: string[];
   forceEmptyResult?: boolean;
+  /**
+   * Album-people filter (album-people-plan-2026-12-16, Phase C follow-up): `album_person.id` values,
+   * any of them. Applied by `withAnyAlbumPerson` in `searchAssetBuilderWithLocalTaken`, so the flat
+   * metadata, statistics, random and smart search paths all agree with the timeline's buckets.
+   */
+  albumPersonIds?: string[];
 }
 
 export interface SearchTagOptions {

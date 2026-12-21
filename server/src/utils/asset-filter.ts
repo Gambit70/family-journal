@@ -1,6 +1,7 @@
 import { Expression, Kysely, SelectQueryBuilder, SqlBool, expressionBuilder } from 'kysely';
+import { withAnyAlbumPerson } from 'src/gallery/utils/database.js';
 import { withLibraryView } from 'src/gallery/utils/library-view.js';
-import type { AssetSearchBuilderOptions } from 'src/repositories/search.repository.js';
+import type { AssetSearchBuilderOptions, SearchPeopleOptions } from 'src/repositories/search.repository.js';
 import { DB } from 'src/schema/index.js';
 import { searchAssetBuilderLegacy } from 'src/utils/database.js';
 import { without } from 'src/utils/filter-suggestions.js';
@@ -108,12 +109,25 @@ export function searchAssetBuilderWithLocalTaken(
   options: AssetSearchBuilderOptions & Pick<ViewerScope, 'upstreamTakenRange'>,
 ) {
   const libraryView = { ...options, callerId: options.authUserId };
-  if (options.upstreamTakenRange) {
-    return withLibraryView(searchAssetBuilderLegacy(kysely, options), libraryView);
-  }
-  const query = withAssetFilter(searchAssetBuilderLegacy(kysely, without(options, 'takenAfter', 'takenBefore')), {
-    takenAfter: options.takenAfter,
-    takenBefore: options.takenBefore,
-  });
-  return withLibraryView(query, libraryView);
+  const query = options.upstreamTakenRange
+    ? searchAssetBuilderLegacy(kysely, options)
+    : withAssetFilter(searchAssetBuilderLegacy(kysely, without(options, 'takenAfter', 'takenBefore')), {
+        takenAfter: options.takenAfter,
+        takenBefore: options.takenBefore,
+      });
+  return withLibraryView(withAlbumPeopleFilter(query, options), libraryView);
+}
+
+/**
+Album-people filter (album-people-plan-2026-12-16, Phase C follow-up) on the flat search paths —
+`searchMetadata`, `searchStatistics`, `searchRandom`, `searchLargeAssets` and smart search all come
+through here, so a `people:` filter resolved to the album's people means the same set everywhere it
+lands. `withAnyAlbumPerson` is the timeline's own predicate, so query mode cannot drift from the
+buckets either.
+*/
+function withAlbumPeopleFilter<T extends SelectQueryBuilder<DB, any, any>>(
+  qb: T,
+  options: Pick<SearchPeopleOptions, 'albumPersonIds'>,
+): T {
+  return options.albumPersonIds?.length ? (withAnyAlbumPerson(qb, options.albumPersonIds) as T) : qb;
 }

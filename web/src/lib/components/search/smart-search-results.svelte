@@ -140,6 +140,9 @@
       // `albumScopeKey` — see its doc comment for why the array itself must not be read here.
       albumScopeKey,
       filters.personIds,
+      // Album people (album-people-plan-2026-12-16): a server-side filter now (query mode), so a
+      // change has to re-run the search like any other filter.
+      filters.albumPersonIds,
       filters.city,
       filters.country,
       filters.make,

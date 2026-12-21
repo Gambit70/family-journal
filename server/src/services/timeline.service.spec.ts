@@ -402,6 +402,56 @@ describe(TimelineService.name, () => {
         ).rejects.toThrow(BadRequestException);
       });
     });
+
+    // Favorites alignment (owner, 2026-12-21): the Favorites screen confines its favourites browse
+    // to the albums the caller can access. The flag refines the favourites browse only.
+    describe('inAccessibleAlbums (Favorites alignment)', () => {
+      it('forwards the flag to the repository with the Favorites scope', async () => {
+        mocks.asset.getTimeBuckets.mockResolvedValue([]);
+        mocks.partner.getAll.mockResolvedValue([]);
+
+        await sut.getTimeBuckets(authStub.admin, {
+          isFavorite: true,
+          inAccessibleAlbums: true,
+          withSharedSpaces: true,
+          withPartners: true,
+          visibility: AssetVisibility.Timeline,
+        });
+
+        expect(mocks.asset.getTimeBuckets).toHaveBeenCalledWith(
+          expect.objectContaining({
+            isFavorite: true,
+            inAccessibleAlbums: true,
+            authUserId: authStub.admin.user.id,
+          }),
+          authStub.admin,
+        );
+      });
+
+      it('rejects the flag without isFavorite=true', async () => {
+        await expect(
+          sut.getTimeBuckets(authStub.admin, {
+            inAccessibleAlbums: true,
+            visibility: AssetVisibility.Timeline,
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(mocks.asset.getTimeBuckets).not.toHaveBeenCalled();
+      });
+
+      it('rejects the flag combined with a space scope', async () => {
+        mocks.access.sharedSpace.checkMemberAccess.mockResolvedValue(new Set(['space-id']));
+
+        await expect(
+          sut.getTimeBuckets(authStub.admin, {
+            isFavorite: true,
+            inAccessibleAlbums: true,
+            spaceId: 'space-id',
+            visibility: AssetVisibility.Timeline,
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(mocks.asset.getTimeBuckets).not.toHaveBeenCalled();
+      });
+    });
   });
 
   // #1018: a share link made from inside a space carries that space, and the album grid behind it

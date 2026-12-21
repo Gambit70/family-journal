@@ -12,6 +12,7 @@ import { getLastAlbumId } from '#lib/stores/last-album.ts';
 import { getPhotosPersonFilterId, type PhotosPersonFilterReference } from '#lib/utils/photos-filter-options.ts';
 import {
   buildSearchablePageUrl,
+  getAlbumIdFromPathname,
   getSearchablePageBasePath,
   getSearchablePageState,
   type SearchablePageSortOrder,
@@ -139,6 +140,9 @@ function selectedChoiceFromLiveChoice(
     id: choice.entityId,
     label: choice.label,
     value: rewrittenToken.value,
+    // Album people (album-people-plan-2026-12-16): keep the marker so the resolver files the id
+    // under albumPersonIds rather than personIds.
+    ...(choice.albumPerson && { albumPerson: true }),
   };
 }
 
@@ -1521,6 +1525,7 @@ export class GlobalSearchManager {
             parsed: parseTypedSearch(this.query, { mode: 'draft' }),
             activeToken: token,
             spaceId,
+            albumId: this.typedSearchAlbumId(),
             signal,
           }),
         )
@@ -1637,6 +1642,23 @@ export class GlobalSearchManager {
       return this.payload;
     }
     return this.typedSearchPlainQuery;
+  }
+
+  /**
+  The album a typed search will land on, when that is an album page: the album the current page
+  shows (`/albums/<id>`, its calendar, a space album), or — on a page that is not searchable, where
+  `buildSearchDestination` falls back to the album the app last had open — the last album. A
+  searchable non-album page (`/recently-added`, a space timeline) has no album scope.
+
+  `people:` tokens then suggest and resolve the album's own people (`album_person`) instead of
+  Immich face people, and land in the album timeline's `albumPeople` filter.
+  */
+  private typedSearchAlbumId(): string | undefined {
+    const onAlbum = getAlbumIdFromPathname(page.url.pathname);
+    if (onAlbum) {
+      return onAlbum;
+    }
+    return getSearchablePageBasePath(page.url.pathname) ? undefined : getLastAlbumId();
   }
 
   private buildSearchDestination(text: string, filters?: FilterState): string {
@@ -1889,6 +1911,7 @@ export class GlobalSearchManager {
     const spaceId = getCurrentSpaceTimelineId(page.url.pathname);
     const resolved = await resolveTypedSearchFilters(parsed, {
       spaceId,
+      albumId: this.typedSearchAlbumId(),
       signal: this.closeSignal,
       selectedChoices: this.selectedTypedSearchChoices,
     });

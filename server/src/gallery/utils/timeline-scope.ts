@@ -68,6 +68,19 @@ export const galleryTimeBucketChecks = async (access: AccessRepository, auth: Au
     }
   }
 
+  // Favorites alignment (owner, 2026-12-21): `inAccessibleAlbums` is the Favorites screen's
+  // album-membership confinement. It refines the favourites browse only — the hearts the caller
+  // placed — and cannot be combined with an album or space scope, which already carries its own.
+  if (dto.inAccessibleAlbums) {
+    if (dto.isFavorite !== true) {
+      throw new BadRequestException('inAccessibleAlbums is only supported with isFavorite=true');
+    }
+
+    if (dto.albumId || dto.spaceId || dto.spacePersonId) {
+      throw new BadRequestException('inAccessibleAlbums cannot be combined with an album or space scope');
+    }
+  }
+
   // Normalize deprecated single-value fields to arrays
   if (dto.personId && !dto.personIds?.length) {
     dto.personIds = [dto.personId];
