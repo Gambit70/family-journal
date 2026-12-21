@@ -33,7 +33,11 @@
   import AlbumPeopleMenuOption from '#lib/gallery/album-people/AlbumPeopleMenuOption.svelte';
   import { monthKey, monthKeyOfDate, parseMonthParam } from '#lib/gallery/calendar/calendar-month.ts';
   import FilteredTimeline from '#lib/gallery/filtered-timeline/FilteredTimeline.svelte';
-  import { createAlbumPickerFilters, createAlbumTimeline } from '#lib/gallery/filtered-timeline/album-timeline.ts';
+  import {
+    createAlbumPickerFilters,
+    createAlbumTimeline,
+    isSingleDay,
+  } from '#lib/gallery/filtered-timeline/album-timeline.ts';
   import AlbumStackBulkActions from '#lib/gallery/stack/AlbumStackBulkActions.svelte';
   import AlbumStackEvents from '#lib/gallery/stack/AlbumStackEvents.svelte';
   import AlbumStackMenuOptions from '#lib/gallery/stack/AlbumStackMenuOptions.svelte';
@@ -123,6 +127,10 @@
     ownerNamesFromAlbumUsers: true,
   });
   const picker = createAlbumPickerFilters();
+
+  // Uniform day view (owner, 2026-12-21): a single-day filter (the calendar day) lays that day's
+  // memories out as same-size boxes instead of justified rows.
+  const uniformDayLayout = $derived(viewMode === AlbumPageViewMode.VIEW && isSingleDay(filtered.filters));
 
   const handleFavorite = async () => {
     try {
@@ -389,6 +397,7 @@
         {albumUsers}
         bind:timelineManager
         {options}
+        uniformLayout={uniformDayLayout}
         assetInteraction={currentAssetIntersection}
         {isShared}
         {isSelectionMode}

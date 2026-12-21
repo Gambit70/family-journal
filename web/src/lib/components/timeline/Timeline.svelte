@@ -71,6 +71,11 @@
     onTimelineBucketActivate?: (bucket: ActivatableTimelineBucket) => void;
     grouping?: TimelineGrouping;
     onGroupingChange?: (grouping: TimelineGrouping) => void;
+    /**
+     * Uniform day view: lay the timeline out as same-size square boxes instead of justified rows
+     * (owner, 2026-12-21). The album page passes this while it is filtered to a single day.
+     */
+    uniformLayout?: boolean;
     temporalAnchor?: TimelineTemporalAnchor;
     onTemporalAnchorResolved?: () => void;
     children?: Snippet;
@@ -112,6 +117,7 @@
     onTimelineBucketActivate,
     grouping = 'day',
     onGroupingChange,
+    uniformLayout = false,
     temporalAnchor,
     onTemporalAnchorResolved,
     children,
@@ -173,7 +179,7 @@
           rowHeight: 235,
           headerHeight: 48,
         };
-    timelineManager.setLayoutOptions(layoutOptions);
+    timelineManager.setLayoutOptions({ ...layoutOptions, uniform: uniformLayout });
   });
 
   $effect(() => {

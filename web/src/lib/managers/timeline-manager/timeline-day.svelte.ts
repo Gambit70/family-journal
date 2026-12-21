@@ -1,5 +1,6 @@
 import {
   getJustifiedLayoutFromAssets,
+  getUniformGridLayout,
   type CommonLayoutOptions,
   type CommonPosition,
 } from '#lib/utils/layout-utils.ts';
@@ -168,7 +169,10 @@ export class TimelineDay {
       return;
     }
     const assets = this.viewerAssets.map((viewerAsset) => viewerAsset.asset!);
-    const geometry = getJustifiedLayoutFromAssets(assets, options);
+    // Uniform day view: the day's photos as same-size square boxes instead of justified rows.
+    const geometry = options.uniform
+      ? getUniformGridLayout(assets.length, options)
+      : getJustifiedLayoutFromAssets(assets, options);
     this.width = geometry.containerWidth;
     this.height = assets.length === 0 ? 0 : geometry.containerHeight;
     // TODO: lazily get positions instead of loading them all here

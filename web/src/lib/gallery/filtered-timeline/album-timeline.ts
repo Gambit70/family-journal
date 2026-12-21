@@ -26,9 +26,10 @@ export const hydrateAlbumFilters = (url: URL): FilterState => ({
 
 /**
 A single pinned day — the calendar-day view (`?from=<day>&to=<day>`, Route.albumDay) narrows the
-album timeline to one date by giving `from` and `to` the same day.
+album timeline to one date by giving `from` and `to` the same day. The album page reads it too,
+to switch the timeline to the uniform day layout (same-size boxes).
 */
-const isSingleDay = (filters: FilterState) => !!filters.dateAfter && filters.dateAfter === filters.dateBefore;
+export const isSingleDay = (filters: FilterState) => !!filters.dateAfter && filters.dateAfter === filters.dateBefore;
 
 /**
 Browse order. An album carries its own `order`, but the navbar sort dropdown renders on every

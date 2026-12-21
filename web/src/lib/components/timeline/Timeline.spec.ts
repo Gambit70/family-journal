@@ -667,3 +667,45 @@ describe('Timeline remount under a bound manager', () => {
     expect(second.destroy).not.toHaveBeenCalled();
   });
 });
+
+describe('Timeline uniform day layout', () => {
+  beforeEach(() => {
+    testState.grouping = 'day';
+    testState.assetCount = 1;
+    testState.months = [];
+    testState.maxMd = false;
+  });
+
+  // The album day view (owner, 2026-12-21) lays the day's photos out as same-size boxes: the flag
+  // reaches the manager's layout options, and goes back off when the view leaves the day.
+  it('passes the uniform flag through to the layout options', async () => {
+    const { default: Host } = await import('#lib/gallery/__mocks__/timeline-remount.host.stub.svelte');
+    const managers: { setLayoutOptions: ReturnType<typeof vi.fn> }[] = [];
+    const baseProps = {
+      enableRouting: false,
+      options: { grouping: testState.grouping },
+      grouping: testState.grouping,
+      assetInteraction: assetInteraction(),
+      onTimelineBucketActivate: () => {},
+    };
+    const props = reactiveProps({
+      showOld: true,
+      showNew: false,
+      timelineProps: { ...baseProps, uniformLayout: true },
+      onManager: (manager: unknown) => {
+        if (!managers.includes(manager as never)) {
+          managers.push(manager as never);
+        }
+      },
+    });
+    await render(Host, props);
+    await tick();
+
+    expect(managers[0].setLayoutOptions).toHaveBeenCalledWith(expect.objectContaining({ uniform: true }));
+
+    props.timelineProps = { ...baseProps, uniformLayout: false };
+    await tick();
+
+    expect(managers[0].setLayoutOptions).toHaveBeenLastCalledWith(expect.objectContaining({ uniform: false }));
+  });
+});

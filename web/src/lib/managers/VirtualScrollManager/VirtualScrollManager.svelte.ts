@@ -46,6 +46,8 @@ type LayoutOptions = {
   headerHeight: number;
   rowHeight: number;
   gap: number;
+  /** Same-size square boxes instead of justified rows (the uniform day view). */
+  uniform: boolean;
 };
 export abstract class VirtualScrollManager {
   topSectionHeight = $state(0);
@@ -66,6 +68,7 @@ export abstract class VirtualScrollManager {
   #rowHeight = $state(235);
   #headerHeight = $state(48);
   #gap = $state(12);
+  #uniform = $state(false);
   #scrolling = $state(false);
   #suspendTransitions = $state(false);
   #resetScrolling = debounce(() => (this.#scrolling = false), 1000);
@@ -75,6 +78,7 @@ export abstract class VirtualScrollManager {
     heightTolerance: 0.5,
     rowHeight: this.#rowHeight,
     rowWidth: Math.floor(this.viewportWidth),
+    uniform: this.#uniform,
   });
 
   constructor() {
@@ -166,6 +170,14 @@ export abstract class VirtualScrollManager {
     return this.#rowHeight;
   }
 
+  #setUniform(value: boolean) {
+    if (this.#uniform === value) {
+      return false;
+    }
+    this.#uniform = value;
+    return true;
+  }
+
   set scrolling(value: boolean) {
     this.#scrolling = value;
     if (value) {
@@ -231,8 +243,11 @@ export abstract class VirtualScrollManager {
 
   protected updateViewportGeometry(_: boolean) {}
 
-  setLayoutOptions({ headerHeight = 48, rowHeight = 235, gap = 12 }: Partial<LayoutOptions> = {}) {
+  setLayoutOptions({ headerHeight = 48, rowHeight = 235, gap = 12, uniform = false }: Partial<LayoutOptions> = {}) {
     let changed = false;
+    // The uniform flag goes first: the `||=` chain below stops at the first change, and the day
+    // view toggles the layout without touching the other options.
+    changed ||= this.#setUniform(uniform);
     changed ||= this.#setHeaderHeight(headerHeight);
     changed ||= this.#setGap(gap);
     changed ||= this.#setRowHeight(rowHeight);

@@ -23,6 +23,8 @@ export type CommonLayoutOptions = {
   rowWidth: number;
   spacing: number;
   heightTolerance: number;
+  /** Same-size square boxes instead of justified rows (the day view). `rowHeight` is then the preferred box size. */
+  uniform?: boolean;
 };
 
 export function getJustifiedLayoutFromAssets(
@@ -111,6 +113,41 @@ export function justifiedLayout(assets: (TimelineAsset | AssetResponseDto)[], op
     adapter,
   );
   return new Adapter(result);
+}
+
+/**
+ * Uniform day view (owner, 2026-12-21): the day's memories as same-size square boxes — one grid
+ * per day, like the calendar's square day cells — instead of justified rows of mixed sizes.
+ *
+ * The box size comes from the row: as many boxes as fit at `rowHeight` (the preferred size), then
+ * the boxes grow to fill the row width exactly, so the last column lines up with the timeline's
+ * right edge. The result has the same shape as the justified layouts, so the rest of the timeline
+ * (virtualization, selection, the viewer) keeps working unchanged.
+ */
+export function getUniformGridLayout(assetCount: number, options: CommonLayoutOptions): CommonJustifiedLayout {
+  const spacing = options.spacing;
+  const rowWidth = Math.max(1, Math.floor(options.rowWidth));
+  const preferredSize = Math.max(1, Math.floor(options.rowHeight));
+  const columns = Math.max(1, Math.floor((rowWidth + spacing) / (preferredSize + spacing)));
+  const size = Math.max(1, Math.floor((rowWidth - spacing * (columns - 1)) / columns));
+  const rows = Math.max(1, Math.ceil(assetCount / columns));
+
+  const getPosition = (boxIdx: number) => ({
+    top: Math.floor(boxIdx / columns) * (size + spacing),
+    left: (boxIdx % columns) * (size + spacing),
+    width: size,
+    height: size,
+  });
+
+  return {
+    containerWidth: rowWidth,
+    containerHeight: assetCount === 0 ? 0 : rows * size + (rows - 1) * spacing,
+    getTop: (boxIdx) => getPosition(boxIdx).top,
+    getLeft: (boxIdx) => getPosition(boxIdx).left,
+    getWidth: () => size,
+    getHeight: () => size,
+    getPosition,
+  };
 }
 
 export type CommonPosition = {
