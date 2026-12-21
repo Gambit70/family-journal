@@ -57,7 +57,7 @@
   let gCastEnabled = $state(authManager.preferences.cast?.gCastEnabled ?? false);
 
   // Recently added
-  let recentlyAddedSidebar = $state(authManager.preferences.recentlyAdded?.sidebarWeb ?? false);
+  let recentlyAddedSidebar = $state(authManager.preferences.recentlyAdded?.sidebarWeb ?? true);
 
   const handleSave = async () => {
     try {

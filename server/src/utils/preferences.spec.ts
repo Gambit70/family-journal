@@ -64,7 +64,7 @@ const getDefaultPreferences = (): UserPreferences => ({
     gCastEnabled: false,
   },
   recentlyAdded: {
-    sidebarWeb: false,
+    sidebarWeb: true,
   },
 });
 
@@ -79,6 +79,13 @@ describe('getPreferences', () => {
     // live on `enabled` alone since #455, so taking upstream's default would remove it for
     // every existing user. Nothing else in CI detects that.
     expect(getPreferences([]).memories.sidebarWeb).toBe(true);
+  });
+
+  it('defaults the recently added sidebar link to on, unlike upstream (2026-12-21)', () => {
+    // Upstream defaults recentlyAdded.sidebarWeb to false. Recently added is one of the kept
+    // album-scoped sidebar entries (owner decision 2026-12-21), so the fork turns it on by
+    // default; existing users were set to true in their stored preferences at deploy time.
+    expect(getPreferences([]).recentlyAdded.sidebarWeb).toBe(true);
   });
 
   it('should return default preferences when no preferences metadata item exists', () => {

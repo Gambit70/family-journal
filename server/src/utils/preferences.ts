@@ -55,7 +55,10 @@ const getDefaultPreferences = (): UserPreferences => {
       gCastEnabled: false,
     },
     recentlyAdded: {
-      sidebarWeb: false,
+      // Fork (2026-12-21): on by default, unlike upstream (false) — Recently added is one of the
+      // kept album-scoped sidebar entries, so taking upstream's default would hide it for every
+      // user. Same treatment as memories.sidebarWeb above.
+      sidebarWeb: true,
     },
   };
 };
