@@ -33,7 +33,6 @@
   import { getCameraName } from '#lib/utils/camera-utils.ts';
   import { lazyComponent } from '#lib/utils/lazy-component.svelte.ts';
   import { refreshAssetPeople } from '#lib/utils/refresh-asset-people.ts';
-  import { getParentPath } from '#lib/utils/tree-utils.ts';
   import { type AlbumResponseDto, type AssetResponseDto } from '@immich/sdk';
   import { Icon, IconButton, LoadingSpinner, Text } from '@immich/ui';
   import { mdiCamera, mdiCameraIris, mdiClose, mdiImageOutline, mdiInformationOutline } from '@mdi/js';
@@ -108,11 +107,6 @@
     // Also refreshes the asset itself, which assigning `asset` here would not reach (see refreshAssetPeople).
     await refreshAssetPeople(asset.id, assetSpace.spaceId);
     assetViewerManager.closeEditFacesPanel();
-  };
-
-  const getAssetFolderHref = (asset: AssetResponseDto) => {
-    // Remove the last part of the path to get the parent path
-    return Route.folders({ path: getParentPath(asset.originalPath) });
   };
 
   onDestroy(() => {
@@ -211,10 +205,9 @@
           </div>
           {#if assetViewerManager.isShowAssetPath}
             <p class="pb-2 text-xs break-all opacity-50 hover:text-primary" transition:slide={{ duration: 250 }}>
-              <!-- eslint-disable-next-line svelte/no-navigation-without-resolve this is supposed to be treated as an absolute/external link -->
-              <a href={getAssetFolderHref(asset)} title={$t('go_to_folder')} class="whitespace-pre-wrap">
+              <span class="whitespace-pre-wrap">
                 {asset.originalPath}
-              </a>
+              </span>
             </p>
           {/if}
           {#if (asset.exifInfo?.exifImageHeight && asset.exifInfo.exifImageWidth) || asset.exifInfo?.fileSizeInByte}

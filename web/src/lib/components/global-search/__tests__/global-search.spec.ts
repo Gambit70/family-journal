@@ -366,7 +366,7 @@ describe('global-search root', () => {
     m.open();
     await render(GlobalSearch, { props: { manager: m } });
     expect(page.getByText(/cmdk_helper|Start typing/).query()).toBeNull();
-    await expect.element(page.getByText(/^photos$/i)).toBeInTheDocument();
+    await expect.element(page.getByText(/^albums$/i)).toBeInTheDocument();
   });
 
   it('helper row disappears after first keystroke', async () => {
@@ -1049,9 +1049,9 @@ describe('global-search root', () => {
     await render(GlobalSearch, { props: { manager: m } });
     // svelte-i18n fallbackLocale 'dev' renders literal keys — match either the
     // raw label key or the English label.
-    await expect.element(page.getByText(/^photos$/i)).toBeInTheDocument();
-    await expect.element(page.getByText(/^spaces$/i)).toBeInTheDocument();
     await expect.element(page.getByText(/^albums$/i)).toBeInTheDocument();
+    await expect.element(page.getByText(/^favorites$/i)).toBeInTheDocument();
+    await expect.element(page.getByText(/^memories$/i)).toBeInTheDocument();
   });
 
   it('quick-links fallback is replaced by recents once any recent exists', async () => {
@@ -1073,8 +1073,8 @@ describe('global-search root', () => {
     const m = new GlobalSearchManager();
     m.open();
     await render(GlobalSearch, { props: { manager: m } });
-    // Photos always visible — admin-independent, no feature flag.
-    await expect.element(page.getByText(/^photos$/i)).toBeInTheDocument();
+    // Albums always visible — admin-independent, no feature flag.
+    await expect.element(page.getByText(/^albums$/i)).toBeInTheDocument();
     // Map gated behind the `map` feature flag.
     expect(page.getByText(/^map$/i).query()).toBeNull();
   });
@@ -1086,11 +1086,11 @@ describe('global-search root', () => {
     await render(GlobalSearch, { props: { manager: m } });
     const input = page.getByRole('combobox').element() as HTMLInputElement;
     input.focus();
-    // Highlight the Photos nav fallback row explicitly — auto-highlight may
+    // Highlight the Albums nav fallback row explicitly — auto-highlight may
     // pick any ordering, so drive the cursor directly for determinism.
-    m.setActiveItem('nav:userPages:photos');
+    m.setActiveItem('nav:userPages:albums');
     await userEvent.keyboard('{Enter}');
-    expect(activateSpy).toHaveBeenCalledWith('nav', expect.objectContaining({ id: 'nav:userPages:photos' }));
+    expect(activateSpy).toHaveBeenCalledWith('nav', expect.objectContaining({ id: 'nav:userPages:albums' }));
   });
 
   it('almost-exact nav queries suppress top-search and auto-select the promoted nav row', async () => {
@@ -1100,10 +1100,10 @@ describe('global-search root', () => {
     const m = new GlobalSearchManager();
     m.open();
     await render(GlobalSearch, { props: { manager: m } });
-    await userEvent.type(page.getByRole('combobox'), 'people');
+    await userEvent.type(page.getByRole('combobox'), 'favorites');
     await vi.waitFor(() => expect(document.querySelector('[data-cmdk-top-result-navigation]')).not.toBeNull());
     expect(document.querySelector('[data-cmdk-top-result-search]')).toBeNull();
-    await vi.waitFor(() => expect(m.activeItemId).toBe('nav:userPages:people'));
+    await vi.waitFor(() => expect(m.activeItemId).toBe('nav:userPages:favorites'));
   });
 
   it('top-result promoted item is removed from the regular Navigation section below (no dup)', async () => {
@@ -1118,10 +1118,10 @@ describe('global-search root', () => {
     // renders People in the Navigation section before the promotion gate opens, and
     // the section wrapper's `out:fade` keeps that row in the DOM while it fades.
     // A single input event goes straight to the promoted state.
-    await userEvent.fill(page.getByRole('combobox'), 'people');
+    await userEvent.fill(page.getByRole('combobox'), 'favorites');
     await vi.waitFor(() => expect(document.querySelector('[data-cmdk-top-result-navigation]')).not.toBeNull());
     // There should be exactly one row carrying the People nav id.
-    const rows = document.querySelectorAll('[data-command-item][data-value="nav:userPages:people"]');
+    const rows = document.querySelectorAll('[data-command-item][data-value="nav:userPages:favorites"]');
     expect(rows).toHaveLength(1);
   });
 
@@ -1530,9 +1530,9 @@ describe('global-search root', () => {
     });
     addEntry({
       kind: 'navigate',
-      id: 'nav:userPages:photos',
-      route: '/photos',
-      labelKey: 'photos',
+      id: 'nav:userPages:albums',
+      route: '/albums',
+      labelKey: 'albums',
       icon: 'x',
       adminOnly: false,
       lastUsed: 2,
@@ -1540,8 +1540,8 @@ describe('global-search root', () => {
     const m = new GlobalSearchManager();
     m.open();
     await render(GlobalSearch, { props: { manager: m } });
-    // Non-admin should see photos but NOT users in the recents list.
-    await expect.element(page.getByText('photos')).toBeInTheDocument();
+    // Non-admin should see albums but NOT users in the recents list.
+    await expect.element(page.getByText('albums')).toBeInTheDocument();
     expect(page.getByText('users').query()).toBeNull();
   });
 
@@ -1581,9 +1581,9 @@ describe('global-search root', () => {
     });
     addEntry({
       kind: 'navigate',
-      id: 'nav:userPages:photos',
-      route: '/photos',
-      labelKey: 'photos',
+      id: 'nav:userPages:albums',
+      route: '/albums',
+      labelKey: 'albums',
       icon: 'x',
       adminOnly: false,
       lastUsed: 2,
@@ -1591,7 +1591,7 @@ describe('global-search root', () => {
     const m = new GlobalSearchManager();
     m.open();
     await render(GlobalSearch, { props: { manager: m } });
-    await expect.element(page.getByText('photos')).toBeInTheDocument();
+    await expect.element(page.getByText('albums')).toBeInTheDocument();
     expect(page.getByText('map').query()).toBeNull();
   });
 

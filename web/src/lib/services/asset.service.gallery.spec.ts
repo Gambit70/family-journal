@@ -1,4 +1,3 @@
-import { libraryView } from '#lib/gallery/library-view/library-view.svelte.ts';
 import { assetMultiSelectManager } from '#lib/managers/asset-multi-select-manager.svelte.ts';
 import { authManager } from '#lib/managers/auth-manager.svelte.ts';
 import { eventManager } from '#lib/managers/event-manager.svelte.ts';
@@ -11,7 +10,7 @@ import { getAssetActions, getAssetBulkActions, handleDownloadAsset } from '#lib/
 import { downloadUrl, setSharedLink } from '#lib/utils.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { factory } from '#test/unit/factories.ts';
-import { LibraryView, updateAsset, updateAssetFavorites, type AssetResponseDto, type UserConfigDto } from '@immich/sdk';
+import { updateAsset, updateAssetFavorites, type AssetResponseDto, type UserConfigDto } from '@immich/sdk';
 import { modalManager, toastManager } from '@immich/ui';
 import { vitest } from 'vitest';
 
@@ -120,17 +119,6 @@ describe('AssetService', () => {
       expect(vitest.mocked(downloadUrl).mock.calls[0][0]).toContain('edited=false');
       expect(vitest.mocked(downloadUrl).mock.calls[0][0]).toContain('c=cache-1');
     });
-  });
-});
-
-describe('view in timeline', () => {
-  it('#1038: goes back to both library views, so the photo is on the timeline', async () => {
-    libraryView.current = LibraryView.Personal;
-    const action = getAssetActions(() => '', factory.asset()).ViewInTimeline;
-
-    await action.onAction({ action, event: new Event('click') });
-
-    expect(libraryView.current).toBe('both');
   });
 });
 

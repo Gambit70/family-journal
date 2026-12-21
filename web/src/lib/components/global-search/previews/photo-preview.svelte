@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { openPhotoInAlbum } from '#lib/gallery/search/open-photo.ts';
   import { getAssetMediaUrl } from '#lib/utils.ts';
   import { AssetMediaSize, type AssetResponseDto } from '@immich/sdk';
   import { Button } from '@immich/ui';
   import { t } from 'svelte-i18n';
-  import { goto } from '$app/navigation';
 
   interface Props {
     photo: AssetResponseDto;
@@ -48,7 +48,7 @@
     {/if}
   </div>
   <div class="flex gap-2">
-    <Button variant="ghost" size="small" onclick={() => goto(`/photos/${photo.id}`)}>
+    <Button variant="ghost" size="small" onclick={() => void openPhotoInAlbum(photo.id)}>
       {$t('cmdk_open')}
     </Button>
   </div>

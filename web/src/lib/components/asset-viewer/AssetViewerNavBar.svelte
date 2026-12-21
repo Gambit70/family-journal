@@ -182,7 +182,6 @@
         {#if isOwner && !isLocked}
           <ArchiveAction {asset} {onAction} {preAction} />
         {/if}
-        <ActionMenuItem action={Actions.ViewInTimeline} />
         <ActionMenuItem action={Actions.ViewSimilar} />
 
         {#if !asset.isTrashed && isOwner}

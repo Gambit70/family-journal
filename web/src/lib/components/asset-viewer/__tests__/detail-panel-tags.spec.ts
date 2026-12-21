@@ -120,15 +120,16 @@ describe('DetailPanelTags filter grammar', () => {
     expect(href).not.toContain('tag-9');
   });
 
-  // The old /tags navigation is not lost — it moves to a ↗ link AFTER the value.
-  it('keeps a ↗ link to the tag page, rendered after the value', async () => {
+  // The ↗ to the /tags page is gone (Tags page dropped with album-scoped navigation, 2026-12-21):
+  // only the contextual filter links remain.
+  it('no longer offers a ↗ link to the tag page', async () => {
     await renderWithTooltips(DetailPanelTags, { asset: buildAsset(), isOwner: true, canFilter: true });
 
-    const openTag = page.getByLabelText('view_tag: test/1');
-    await expect.element(openTag).toHaveAttribute('href', expect.stringContaining('/tags?path=test%2F1'));
+    expect(page.getByLabelText(/^view_tag/).query()).toBeNull();
 
     const links = [...page.getByTestId('detail-panel-tags').element().querySelectorAll('a')];
-    expect(links.indexOf(openTag.element() as HTMLAnchorElement)).toBeGreaterThan(0);
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((link) => link.getAttribute('aria-label')?.startsWith('filter_by_tag'))).toBe(true);
   });
 
   it('the owner-only close ✕ still removes the tag', async () => {
@@ -143,16 +144,15 @@ describe('DetailPanelTags filter grammar', () => {
     expect(gotoMock).not.toHaveBeenCalled();
   });
 
-  // E2 — canFilter is false on a shared link. The value stays a link (it is one today), but it
-  // points at the tag page, and no filter URL is offered.
-  it('E2: with canFilter false the value links to the tag page and no filter affordance renders', async () => {
+  // E2 — canFilter is false on a shared link. The value is plain text now (the tag page it used to
+  // link to is gone) and no filter URL is offered.
+  it('E2: with canFilter false the value is plain text and no filter affordance renders', async () => {
     await renderWithTooltips(DetailPanelTags, { asset: buildAsset(), isOwner: true, canFilter: false });
 
     await expect.element(page.getByTestId('detail-panel-tags')).toBeInTheDocument();
     await expect.element(page.getByLabelText(/^filter_by_tag/)).not.toBeInTheDocument();
 
-    const links = [...page.getByTestId('detail-panel-tags').element().querySelectorAll('a')];
-    expect(links[0]?.getAttribute('href')).toContain('/tags?path=test%2F1');
-    expect(links.every((link) => !link.getAttribute('href')?.startsWith('/photos'))).toBe(true);
+    expect(page.getByTestId('detail-panel-tags').element().querySelectorAll('a')).toHaveLength(0);
+    await expect.element(page.getByText('test/1')).toBeInTheDocument();
   });
 });

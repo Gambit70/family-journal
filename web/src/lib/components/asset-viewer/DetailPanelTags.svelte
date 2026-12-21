@@ -2,13 +2,11 @@
   import HeaderActionButton from '#lib/components/HeaderActionButton.svelte';
   import OnEvents from '#lib/components/OnEvents.svelte';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
-  import { Route } from '#lib/route.ts';
   import { getAssetActions } from '#lib/services/asset.service.ts';
   import { removeTag } from '#lib/utils/asset-utils.ts';
   import { buildContextualFilterUrl } from '#lib/utils/filter-target.ts';
   import { getAssetInfo, type AssetResponseDto } from '@immich/sdk';
-  import { Badge, IconButton, Link, Text } from '@immich/ui';
-  import { mdiOpenInNew } from '@mdi/js';
+  import { Badge, Link, Text } from '@immich/ui';
   import { t } from 'svelte-i18n';
   import { page } from '$app/state';
 
@@ -83,7 +81,8 @@
             Playwright spec locates it as `getByTestId('detail-panel-tags').getByRole('link').first()`
             and asserts its text. Only its href changes (E25: the contextual-filter URL, whose tagIds
             REPLACE any active tag filter rather than appending to it). Keeping it an <a> also buys
-            middle-click / open-in-new-tab for free. The old /tags navigation moves to the ↗ AFTER it.
+            middle-click / open-in-new-tab for free. The ↗ to the /tags page is gone: the Tags page
+            was dropped with album-scoped navigation (2026-12-21).
           -->
           {#if canFilter}
             <Link
@@ -94,19 +93,8 @@
             >
               {tag.value}
             </Link>
-            <IconButton
-              href={Route.tags({ path: tag.value })}
-              icon={mdiOpenInNew}
-              aria-label="{$t('view_tag')}: {tag.value}"
-              size="small"
-              shape="round"
-              color="secondary"
-              variant="ghost"
-            />
           {:else}
-            <Link href={Route.tags({ path: tag.value })} underline={false} class="px-2 font-light">
-              {tag.value}
-            </Link>
+            <span class="px-2 font-light">{tag.value}</span>
           {/if}
         </Badge>
       {/each}

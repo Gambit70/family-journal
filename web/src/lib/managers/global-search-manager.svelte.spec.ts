@@ -12,6 +12,7 @@ import {
   AssetVisibility,
   getAlbumInfo,
   getAlbumNames,
+  getAllAlbums,
   getAllPeople,
   getAllSpaces,
   getAllTags,
@@ -143,6 +144,9 @@ vi.mock('@immich/sdk', async () => ({
   getAlbumNames: vi.fn(),
   getAllSpaces: vi.fn(),
   getAlbumInfo: vi.fn(),
+  // Default: a palette photo opens in its album (album-scoped navigation, 2026-12-21) — tests that
+  // care set their own album list; with none the helper lands on the album list.
+  getAllAlbums: vi.fn().mockResolvedValue([]),
   getAssetInfo: vi.fn(),
   getSpace: vi.fn(),
   // Default bare-@ tests in prior suites rely on an empty-people baseline so the
@@ -1058,11 +1062,15 @@ describe('activate()', () => {
     resetRecentStore();
   });
 
-  it('activate("photo", item) calls goto with /photos/:id and records recent entry', () => {
+  it('activate("photo", item) opens the photo in its album and records recent entry', async () => {
+    vi.mocked(getAllAlbums).mockResolvedValue([{ id: 'album-a1' }] as unknown as Awaited<
+      ReturnType<typeof getAllAlbums>
+    >);
     const m = new GlobalSearchManager();
     m.open();
     m.activate('photo', { id: 'a1', originalFileName: 'sunset.jpg' });
-    expect(goto).toHaveBeenCalledWith('/photos/a1');
+    await flushMicrotasks();
+    expect(goto).toHaveBeenCalledWith('/albums/album-a1/photos/a1');
     const entries = getEntries();
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ kind: 'photo', id: 'photo:a1', assetId: 'a1', label: 'sunset.jpg' });
@@ -1484,24 +1492,41 @@ describe('activate("command")', () => {
     expect(getEntries()).toEqual([]);
   });
 
-  it('activateSearch falls back to /photos and drops unrelated params', async () => {
+  it('activateSearch falls back from a non-searchable page to Recently added and drops unrelated params', async () => {
+    // Album-scoped navigation (2026-12-21): the personal timeline is gone. With no album
+    // remembered (localStorage cleared by the activate() beforeEach), Recently added — a
+    // searchable timeline — is the fallback.
+    localStorage.removeItem('family-journal.last-album');
     const m = new GlobalSearchManager();
     mockPage.url = new URL('https://gallery.test/albums?view=list');
     mockResolvedTypedSearch('beach');
 
     await m.activateSearch('beach');
 
-    expect(goto).toHaveBeenCalledWith('/photos?q=beach');
+    expect(goto).toHaveBeenCalledWith('/recently-added?q=beach');
   });
 
-  it('activateSearch falls back from /spaces/:id/people to /photos', async () => {
+  it('activateSearch falls back from a non-searchable page to the last album when one is remembered', async () => {
+    localStorage.setItem('family-journal.last-album', 'album-last');
+    const m = new GlobalSearchManager();
+    mockPage.url = new URL('https://gallery.test/memories');
+    mockResolvedTypedSearch('beach');
+
+    await m.activateSearch('beach');
+
+    expect(goto).toHaveBeenCalledWith('/albums/album-last?q=beach');
+    localStorage.removeItem('family-journal.last-album');
+  });
+
+  it('activateSearch falls back from /spaces/:id/people to Recently added', async () => {
+    localStorage.removeItem('family-journal.last-album');
     const m = new GlobalSearchManager();
     mockPage.url = new URL('https://gallery.test/spaces/space-1/people');
     mockResolvedTypedSearch('beach');
 
     await m.activateSearch('beach');
 
-    expect(goto).toHaveBeenCalledWith('/photos?q=beach');
+    expect(goto).toHaveBeenCalledWith('/recently-added?q=beach');
   });
 
   it('activateSearch stays on a space album instead of bouncing to /photos', async () => {
@@ -2559,7 +2584,10 @@ describe('activate("command")', () => {
       ]);
     });
 
-    it('falls back to photos when current page is not searchable', async () => {
+    it('falls back to Recently added when the current page is not searchable and no album is remembered', async () => {
+      // Album-scoped navigation (2026-12-21): the personal timeline is gone; no album remembered
+      // here, so the searchable Recently added timeline is the fallback.
+      localStorage.removeItem('family-journal.last-album');
       mockPage.url = new URL('https://gallery.test/albums');
       const manager = new GlobalSearchManager();
       typedSearchMock.resolveTypedSearchFilters.mockResolvedValue({
@@ -2572,7 +2600,7 @@ describe('activate("command")', () => {
 
       await manager.activateSearch('beach');
 
-      expect(goto).toHaveBeenCalledWith('/photos?q=beach');
+      expect(goto).toHaveBeenCalledWith('/recently-added?q=beach');
     });
   });
 
@@ -2674,11 +2702,15 @@ describe('activateRecent()', () => {
     expect(m.mode).toBe('ocr');
   });
 
-  it('photo entry navigates and closes', () => {
+  it('photo entry navigates and closes', async () => {
+    vi.mocked(getAllAlbums).mockResolvedValue([{ id: 'album-a1' }] as unknown as Awaited<
+      ReturnType<typeof getAllAlbums>
+    >);
     const m = new GlobalSearchManager();
     m.open();
     m.activateRecent({ kind: 'photo', id: 'photo:a1', assetId: 'a1', label: 'x.jpg', lastUsed: 1 });
-    expect(goto).toHaveBeenCalledWith('/photos/a1');
+    await flushMicrotasks();
+    expect(goto).toHaveBeenCalledWith('/albums/album-a1/photos/a1');
     expect(m.isOpen).toBe(false);
   });
 
@@ -7314,6 +7346,10 @@ describe('palette destination table', () => {
     localStorage.clear();
     resetRecentStore();
     mockPage.url = new URL('https://gallery.test/spaces/space-1');
+    // Palette photo results open in their album (album-scoped navigation, 2026-12-21).
+    vi.mocked(getAllAlbums).mockResolvedValue([{ id: 'album-a1' }] as unknown as Awaited<
+      ReturnType<typeof getAllAlbums>
+    >);
   });
 
   const lastGoto = () => vi.mocked(goto).mock.calls.at(-1)?.[0] as string | undefined;
@@ -7336,11 +7372,12 @@ describe('palette destination table', () => {
       '/photos?people=person%3Ap1',
     ],
     ['place', { name: 'Paris', latitude: 48.8566, longitude: 2.3522 }, '/spaces/space-1?city=Paris'],
-    ['photo', { id: 'a1', originalFileName: 'IMG_1.jpg' }, '/photos/a1'],
-  ])('activate(%s) lands on %s', (kind, item, expected) => {
+    ['photo', { id: 'a1', originalFileName: 'IMG_1.jpg' }, '/albums/album-a1/photos/a1'],
+  ])('activate(%s) lands on %s', async (kind, item, expected) => {
     const m = new GlobalSearchManager();
 
     m.activate(kind as 'tag' | 'person' | 'place' | 'photo', item);
+    await flushMicrotasks();
 
     expect(lastGoto()).toBe(expected);
   });
@@ -7352,22 +7389,24 @@ describe('palette destination table', () => {
       { kind: 'place', id: 'place:48.8566:2.3522', latitude: 48.8566, longitude: 2.3522, label: 'Paris', lastUsed: 1 },
       '/spaces/space-1?city=Paris',
     ],
-    [{ kind: 'photo', id: 'photo:a1', assetId: 'a1', label: 'IMG_1.jpg', lastUsed: 1 }, '/photos/a1'],
-  ])('activateRecent(%o) lands on %s', (entry, expected) => {
+    [{ kind: 'photo', id: 'photo:a1', assetId: 'a1', label: 'IMG_1.jpg', lastUsed: 1 }, '/albums/album-a1/photos/a1'],
+  ])('activateRecent(%o) lands on %s', async (entry, expected) => {
     const m = new GlobalSearchManager();
 
     m.activateRecent(entry as RecentEntry);
+    await flushMicrotasks();
 
     expect(lastGoto()).toBe(expected);
   });
 
-  it('never routes a palette result to the deprecated /search page', () => {
+  it('never routes a palette result to the deprecated /search page', async () => {
     const m = new GlobalSearchManager();
 
     m.activate('tag', { id: 't1', name: 'beach' });
     m.activate('person', { id: 'p1', name: 'Alice' });
     m.activate('place', { name: 'Paris', latitude: 48.8566, longitude: 2.3522 });
     m.activate('photo', { id: 'a1' });
+    await flushMicrotasks();
 
     const destinations = vi.mocked(goto).mock.calls.map((c) => String(c[0]));
     expect(destinations).toHaveLength(4);

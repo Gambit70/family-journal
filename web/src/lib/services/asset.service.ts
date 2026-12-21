@@ -5,7 +5,6 @@ import {
   type GalleryAssetActionOptions,
   type GalleryAssetBulkActionOptions,
 } from '#lib/gallery/asset-actions.ts';
-import { resetLibraryView } from '#lib/gallery/library-view/library-view.svelte.ts';
 import { animateRemoval, celebrate } from '#lib/gallery/motion/index.ts';
 import { assetMultiSelectManager } from '#lib/managers/asset-multi-select-manager.svelte.ts';
 import { assetViewerManager } from '#lib/managers/asset-viewer-manager.svelte.ts';
@@ -59,7 +58,6 @@ import {
   mdiHeartOutline,
   mdiImageRefreshOutline,
   mdiImageRemoveOutline,
-  mdiImageSearch,
   mdiInformationOutline,
   mdiMagnifyMinusOutline,
   mdiMagnifyPlusOutline,
@@ -373,16 +371,6 @@ export const getAssetActions = (
     onAction: () => modalManager.show(ProfileImageCropperModal, { asset }),
   };
 
-  const ViewInTimeline: ActionItem = {
-    title: $t('view_in_timeline'),
-    icon: mdiImageSearch,
-    $if: () => isOwner && asset.visibility !== AssetVisibility.Locked && !asset.isArchived && !asset.isTrashed,
-    onAction: () => {
-      resetLibraryView();
-      return goto(Route.photos({ at: asset.stackPrimaryAssetId ?? asset.id }));
-    },
-  };
-
   const ViewSimilar: ActionItem = {
     title: $t('view_similar_photos'),
     icon: mdiCompare,
@@ -438,7 +426,6 @@ export const getAssetActions = (
     TagPeople,
     Edit,
     SetProfilePicture,
-    ViewInTimeline,
     ViewSimilar,
     RefreshFacesJob,
     RefreshMetadataJob,

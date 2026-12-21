@@ -3,10 +3,12 @@
 // see web/src/lib/components/shared-components/search-bar/DORMANT.md before touching either.
 // Do not import `$lib/managers/search-manager.svelte` — that is upstream's dormant manager.
 import { createFilterState, type FilterState } from '#lib/components/filter-panel/filter-panel.ts';
+import { openPhotoInAlbum } from '#lib/gallery/search/open-photo.ts';
 import { authManager } from '#lib/managers/auth-manager.svelte.ts';
 import { featureFlagsManager } from '#lib/managers/feature-flags-manager.svelte.ts';
 import { Route } from '#lib/route.ts';
 import { addEntry, getEntries, makePlaceId, removeEntry, type RecentEntry } from '#lib/stores/cmdk-recent.ts';
+import { getLastAlbumId } from '#lib/stores/last-album.ts';
 import { getPhotosPersonFilterId, type PhotosPersonFilterReference } from '#lib/utils/photos-filter-options.ts';
 import {
   buildSearchablePageUrl,
@@ -1651,9 +1653,17 @@ export class GlobalSearchManager {
       return `/map?${params.toString()}`;
     }
 
+    // No searchable page here (Albums list, Memories, Favorites, Trash...). Album-scoped
+    // navigation (2026-12-21): the personal timeline is gone, so search inside the album the app
+    // last had open — the same album the app reopens on (`landingRoute`). With none remembered
+    // (fresh device, cleared storage) fall back to Recently added, a searchable timeline.
+    const albumId = getLastAlbumId();
+    const fallbackBase = albumId ? Route.viewAlbum({ id: albumId }) : Route.recentlyAdded();
     // Ephemeral URL object for destination construction only; no reactive state is retained.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
-    return buildSearchablePageUrl(new URL('/photos', page.url.href), text, this.searchSortOrder, filters) ?? '/photos';
+    return (
+      buildSearchablePageUrl(new URL(fallbackBase, page.url.href), text, this.searchSortOrder, filters) ?? fallbackBase
+    );
   }
 
   /**
@@ -1919,7 +1929,9 @@ export class GlobalSearchManager {
           label: p.originalFileName ?? '',
           lastUsed: now,
         });
-        void goto(Route.viewAsset({ id: p.id }));
+        // Album-scoped navigation (2026-12-21): opens in the photo's album; the personal
+        // timeline (/photos/<id>) is gone.
+        void openPhotoInAlbum(p.id);
         break;
       }
       case 'person': {
@@ -2086,7 +2098,7 @@ export class GlobalSearchManager {
     addEntry({ ...entry, lastUsed: now });
     switch (entry.kind) {
       case 'photo': {
-        void goto(Route.viewAsset({ id: entry.assetId }));
+        void openPhotoInAlbum(entry.assetId);
         break;
       }
       case 'person': {
