@@ -69,11 +69,15 @@ class AuthManager {
         getMyPreferences(),
         queryClient.query(getUserConfigQuery()),
       ]);
-      if (user.isAdmin) {
-        await queryClient.query(getAdminConfigQuery());
-      }
       this.#preferences = preferences;
       this.#user = user;
+
+      if (user.isAdmin) {
+        // Gallery fork (2026-12-22): the admin config feeds the LAN-only admin pages. Away from home those
+        // routes are refused at the tunnel's edge (404), and that refusal must not stop an administrator
+        // signing in to the journal — so the lookup is best-effort and runs after the sign-in is recorded.
+        await queryClient.query(getAdminConfigQuery()).catch(() => {});
+      }
 
       if (user.license?.activatedAt) {
         this.isPurchased = true;
