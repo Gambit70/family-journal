@@ -22,6 +22,7 @@ import { GalleryPeopleController } from 'src/gallery/controllers/gallery-people.
 import { GallerySearchController } from 'src/gallery/controllers/gallery-search.controller.js';
 import { GalleryServerController } from 'src/gallery/controllers/gallery-server.controller.js';
 import { GalleryTimelineController } from 'src/gallery/controllers/gallery-timeline.controller.js';
+import { GalleryUploadController } from 'src/gallery/controllers/gallery-upload.controller.js';
 import { AdminAlbumAccessRepository } from 'src/gallery/repositories/admin-album-access.repository.js';
 import { AlbumPersonRepository } from 'src/gallery/repositories/album-person.repository.js';
 import { CleanupRepository } from 'src/gallery/repositories/cleanup.repository.js';
@@ -56,6 +57,7 @@ import { GalleryAssetService } from 'src/gallery/services/gallery-asset.service.
 import { GalleryPeopleService } from 'src/gallery/services/gallery-people.service.js';
 import { GallerySearchService } from 'src/gallery/services/gallery-search.service.js';
 import { GalleryStackService } from 'src/gallery/services/gallery-stack.service.js';
+import { GalleryUploadService } from 'src/gallery/services/gallery-upload.service.js';
 import { NoteService } from 'src/gallery/services/note.service.js';
 import { RuleMemoryService } from 'src/gallery/services/rule-memory.service.js';
 import { SpatialSceneService } from 'src/gallery/services/spatial-scene.service.js';
@@ -117,6 +119,8 @@ export const galleryControllers = [
   // Admin album access (2026-12-20) — the admin user record's album list (admin/users, admin/albums)
   GalleryAdminAlbumAccessController,
   GalleryAdminAlbumListController,
+  // Chunked upload (2026-12-22) — /uploads: start, status, piece, complete, cancel, preview, list
+  GalleryUploadController,
 ];
 
 export const galleryRepositories = [
@@ -187,6 +191,7 @@ export const galleryServices = [
   NoteService,
   AlbumPersonService,
   AdminAlbumAccessService,
+  GalleryUploadService,
 ];
 
 // Providers that are not plain classes, so they cannot sit in the lists above (telemetry, sync-sql, the queue and the

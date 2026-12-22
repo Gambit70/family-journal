@@ -55,7 +55,9 @@ export const initLanguage = async () => {
 interface UploadRequestOptions {
   url: string;
   method?: 'POST' | 'PUT';
-  data: FormData;
+  /** A multipart form (single upload) or raw bytes (one piece of a chunked upload). */
+  data: FormData | Blob;
+  headers?: Record<string, string>;
   onUploadProgress?: (event: ProgressEvent<XMLHttpRequestEventTarget>) => void;
 }
 
@@ -63,7 +65,7 @@ export class AbortError extends Error {
   override name = 'AbortError';
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   override name = 'ApiError';
 
   constructor(
@@ -97,7 +99,7 @@ export const cancelUploadRequests = () => {
 };
 
 export const uploadRequest = async <T>(options: UploadRequestOptions): Promise<{ data: T; status: number }> => {
-  const { onUploadProgress: onProgress, data, url } = options;
+  const { onUploadProgress: onProgress, data, url, headers } = options;
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const unsubscribe = trackUpload(() => xhr.abort());
@@ -105,6 +107,12 @@ export const uploadRequest = async <T>(options: UploadRequestOptions): Promise<{
     xhr.addEventListener('error', (error) => {
       unsubscribe();
       reject(error);
+    });
+
+    // logging out aborts every in-flight upload: settle the promise so callers can stop cleanly
+    xhr.addEventListener('abort', () => {
+      unsubscribe();
+      reject(new AbortError());
     });
 
     xhr.addEventListener('load', () => {
@@ -121,6 +129,9 @@ export const uploadRequest = async <T>(options: UploadRequestOptions): Promise<{
     }
 
     xhr.open(options.method || 'POST', url);
+    for (const [name, value] of Object.entries(headers ?? {})) {
+      xhr.setRequestHeader(name, value);
+    }
     xhr.responseType = 'json';
     xhr.send(data);
   });

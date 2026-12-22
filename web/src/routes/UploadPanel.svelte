@@ -1,12 +1,19 @@
 <script lang="ts">
+  import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { locale } from '#lib/stores/preferences.store.ts';
   import { uploadAssetsStore } from '#lib/stores/upload.ts';
+  import { getByteUnitString } from '#lib/utils/byte-units.ts';
   import { uploadExecutionQueue } from '#lib/utils/file-uploader.ts';
+  import { warnBeforeUnload } from '#lib/utils/upload-guard.ts';
   import { acquireWakeLock, releaseWakeLock } from '#lib/utils/wakelock.svelte.ts';
+  import { cancelUpload, getBaseUrl, listUploads, type UploadSessionSummaryDto } from '@immich/sdk';
   import { Icon, IconButton, toastManager } from '@immich/ui';
-  import { mdiCancel, mdiCloudUploadOutline, mdiCog, mdiWindowMinimize } from '@mdi/js';
+  import { mdiCancel, mdiClose, mdiCloudUploadOutline, mdiCog, mdiImageOutline, mdiWindowMinimize } from '@mdi/js';
+  import { DateTime } from 'luxon';
+  import { onMount } from 'svelte';
   import { t } from 'svelte-i18n';
   import { quartInOut } from 'svelte/easing';
+  import { get } from 'svelte/store';
   import { fade, scale } from 'svelte/transition';
   import UploadAssetPreview from './UploadAssetPreview.svelte';
 
@@ -18,11 +25,63 @@
 
   let hasRemaining = $derived($remainingUploads > 0);
 
+  // Gallery (2026-12-22 — chunked-upload-design-2026-12-22.md §5.5): the paused reminder. Unfinished uploads
+  // live on the server for 7 days; the list is fetched once this tab has nothing in flight, so the tab's own
+  // uploads never show up as paused. A preview goes with each one because the iPhone Photos picker shows
+  // pictures, not file names — that is how the clip is recognised again.
+  let pausedUploads = $state<UploadSessionSummaryDto[]>([]);
+  const paused = $derived($isUploading ? [] : pausedUploads);
+
+  const refreshPausedUploads = async () => {
+    if (!authManager.authenticated) {
+      pausedUploads = [];
+      return;
+    }
+
+    try {
+      pausedUploads = await listUploads();
+    } catch {
+      // the reminder is best-effort: a refusal or being offline simply shows nothing
+      pausedUploads = [];
+    }
+  };
+
+  const dismissPausedUpload = async (sessionId: string) => {
+    try {
+      await cancelUpload({ id: sessionId });
+    } catch {
+      // a session that already expired is just as gone
+    }
+    await refreshPausedUploads();
+  };
+
+  const formatStartedAt = (createdAt: string) => {
+    const started = DateTime.fromISO(createdAt);
+    const activeLocale = get(locale);
+    const format = activeLocale === 'default' ? undefined : activeLocale;
+    return started.isValid ? started.toLocaleString(DateTime.TIME_SIMPLE, { locale: format }) : '';
+  };
+
+  onMount(() => {
+    void refreshPausedUploads();
+  });
+
   $effect(() => {
-    if ($isUploading) {
+    if (!$isUploading) {
+      void refreshPausedUploads();
+    }
+  });
+
+  $effect(() => {
+    if ($isUploading || paused.length > 0) {
       showDetail = true;
     }
   });
+
+  // the upload-in-progress guard: the browser's own prompt, only while something is uploading
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    warnBeforeUnload(event, $remainingUploads);
+  };
 
   $effect(() => {
     if (hasRemaining) {
@@ -33,7 +92,9 @@
   });
 </script>
 
-{#if $isUploading}
+<svelte:window onbeforeunload={onBeforeUnload} />
+
+{#if $isUploading || paused.length > 0}
   <div
     in:fade={{ duration: 250 }}
     out:fade={{ duration: 250 }}
@@ -57,37 +118,46 @@
       >
         <div class="place-item-center mb-4 flex justify-between">
           <div class="flex flex-col gap-1">
-            <p class="text-xm immich-form-label">
-              {$t('upload_progress', {
-                values: {
-                  remaining: $remainingUploads,
-                  processed: $stats.total - $remainingUploads,
-                  total: $stats.total,
-                },
-              })}
-            </p>
-            <p class="text-xs immich-form-label">
-              {$t('upload_status_uploaded')}
-              <span class="text-success">{$stats.success.toLocaleString($locale)}</span>
-              -
-              {$t('upload_status_errors')}
-              <span class="text-danger">{$stats.errors.toLocaleString($locale)}</span>
-              -
-              {$t('upload_status_duplicates')}
-              <span class="text-warning">{$stats.duplicates.toLocaleString($locale)}</span>
-            </p>
+            {#if $isUploading}
+              <p class="text-xm immich-form-label">
+                {$t('upload_progress', {
+                  values: {
+                    remaining: $remainingUploads,
+                    processed: $stats.total - $remainingUploads,
+                    total: $stats.total,
+                  },
+                })}
+              </p>
+              <p class="text-xs immich-form-label">
+                {$t('upload_status_uploaded')}
+                <span class="text-success">{$stats.success.toLocaleString($locale)}</span>
+                -
+                {$t('upload_status_errors')}
+                <span class="text-danger">{$stats.errors.toLocaleString($locale)}</span>
+                -
+                {$t('upload_status_duplicates')}
+                <span class="text-warning">{$stats.duplicates.toLocaleString($locale)}</span>
+              </p>
+            {/if}
+            {#if paused.length > 0}
+              <p class="text-xm immich-form-label" data-testid="upload-paused-title">
+                {$t('upload_paused_title', { values: { count: paused.length } })}
+              </p>
+            {/if}
           </div>
           <div class="flex flex-col items-end">
             <div class="flex flex-row">
-              <IconButton
-                variant="ghost"
-                shape="round"
-                color="secondary"
-                icon={mdiCog}
-                size="small"
-                onclick={() => (showOptions = !showOptions)}
-                aria-label={$t('toggle_settings')}
-              />
+              {#if $isUploading}
+                <IconButton
+                  variant="ghost"
+                  shape="round"
+                  color="secondary"
+                  icon={mdiCog}
+                  size="small"
+                  onclick={() => (showOptions = !showOptions)}
+                  aria-label={$t('toggle_settings')}
+                />
+              {/if}
               <IconButton
                 variant="ghost"
                 shape="round"
@@ -135,6 +205,56 @@
             <UploadAssetPreview {uploadAsset} />
           {/each}
         </div>
+        {#if paused.length > 0}
+          <div class="mt-2 flex flex-col gap-2" data-testid="upload-paused-list">
+            {#each paused as item (item.sessionId)}
+              <div
+                class="flex items-center gap-2 rounded-xl border border-gray-300 bg-primary/10 p-2 text-xs dark:border-subtle"
+                data-testid="upload-paused-item"
+              >
+                {#if item.hasPreview}
+                  <img
+                    src={`${getBaseUrl()}/uploads/${item.sessionId}/preview`}
+                    alt=""
+                    class="size-12 shrink-0 rounded-md object-cover"
+                    data-testid="upload-paused-preview"
+                  />
+                {:else}
+                  <div
+                    class="flex size-12 shrink-0 items-center justify-center rounded-md bg-gray-200 text-gray-500 dark:bg-gray-700"
+                    data-testid="upload-paused-placeholder"
+                  >
+                    <Icon icon={mdiImageOutline} size="20" />
+                  </div>
+                {/if}
+                <div class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-xs font-medium" data-testid="upload-paused-name">{item.filename}</span>
+                  <span class="text-gray-500" data-testid="upload-paused-progress">
+                    {Math.floor((item.receivedBytes / Math.max(item.size, 1)) * 100)}% ({getByteUnitString(
+                      item.receivedBytes,
+                      $locale,
+                    )} of {getByteUnitString(item.size, $locale)}){#if item.albumName}
+                      · {item.albumName}{/if}
+                  </span>
+                  <span class="text-gray-500" data-testid="upload-paused-hint">{$t('upload_paused_select')}</span>
+                  <span class="text-gray-500" data-testid="upload-paused-started"
+                    >{formatStartedAt(item.createdAt)}</span
+                  >
+                </div>
+                <IconButton
+                  variant="ghost"
+                  shape="round"
+                  color="secondary"
+                  size="small"
+                  icon={mdiClose}
+                  aria-label={$t('upload_paused_dismiss')}
+                  onclick={() => void dismissPausedUpload(item.sessionId)}
+                  data-testid="upload-paused-dismiss"
+                />
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
     {:else}
       <div class="rounded-full">
@@ -144,7 +264,7 @@
           onclick={() => (showDetail = true)}
           class="absolute -inset-s-4 -top-4 flex size-10 place-content-center place-items-center rounded-full bg-primary p-5 text-xs text-light"
         >
-          {$remainingUploads.toLocaleString($locale)}
+          {($isUploading ? $remainingUploads : paused.length).toLocaleString($locale)}
         </button>
         {#if $stats.errors > 0}
           <button

@@ -4951,6 +4951,67 @@ export type TrashResponseDto = {
     /** Number of items in trash */
     count: number;
 };
+export type UploadSessionSummaryDto = {
+    /** Album the upload is for, or null */
+    albumId: string | null;
+    /** Name of that album, or null */
+    albumName: string | null;
+    /** When the upload was started (ISO 8601) */
+    createdAt: string;
+    /** Original file name */
+    filename: string;
+    /** Whether a small preview image exists for the reminder */
+    hasPreview: boolean;
+    /** Bytes the server already has */
+    receivedBytes: number;
+    /** Upload session ID */
+    sessionId: string;
+    /** Total byte length of the file */
+    size: number;
+};
+export type StartUploadDto = {
+    /** Album the upload is for — named in the paused reminder */
+    albumId?: string;
+    /** SHA-1 of the whole file as 40 hex characters */
+    checksum: string;
+    /** Duration in milliseconds (for videos) */
+    duration?: number;
+    /** File creation date */
+    fileCreatedAt: string;
+    /** File modification date */
+    fileModifiedAt: string;
+    /** Original file name, with its extension */
+    filename: string;
+    /** Mark as favorite */
+    isFavorite?: boolean;
+    /** Asset metadata items */
+    metadata?: AssetMetadataUpsertItemDto[];
+    /** Exact byte length of the file */
+    size: number;
+    /** Small JPEG preview as a data URL made when the file was picked, shown in the paused reminder */
+    thumbnail?: string;
+    visibility?: AssetVisibility;
+};
+export type UploadSessionCreatedDto = {
+    /** Piece size in bytes the server expects */
+    chunkSize: number;
+    /** Bytes the server already has for this upload */
+    receivedBytes: number;
+    /** Upload session ID */
+    sessionId: string;
+    /** Total byte length of the file */
+    size: number;
+};
+export type UploadSessionStatusDto = {
+    /** Bytes the server already has for this upload */
+    receivedBytes: number;
+    /** Total byte length of the file */
+    size: number;
+};
+export type UploadChunkResponseDto = {
+    /** Bytes the server has after this piece */
+    receivedBytes: number;
+};
 export type UserGroupMemberResponseDto = {
     /** Avatar color */
     avatarColor?: string;
@@ -12108,6 +12169,100 @@ export function restoreAssets({ bulkIdsDto }: {
         method: "POST",
         body: bulkIdsDto
     })));
+}
+/**
+ * List unfinished uploads
+ */
+export function listUploads(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: UploadSessionSummaryDto[];
+    }>("/uploads", {
+        ...opts
+    }));
+}
+/**
+ * Start or resume a chunked upload
+ */
+export function startUpload({ startUploadDto }: {
+    startUploadDto: StartUploadDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 201;
+        data: UploadSessionCreatedDto;
+    }>("/uploads", oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: startUploadDto
+    })));
+}
+/**
+ * Cancel a chunked upload
+ */
+export function cancelUpload({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchText(`/uploads/${encodeURIComponent(id)}`, {
+        ...opts,
+        method: "DELETE"
+    }));
+}
+/**
+ * How many bytes the server has for an upload
+ */
+export function getUploadStatus({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: UploadSessionStatusDto;
+    }>(`/uploads/${encodeURIComponent(id)}`, {
+        ...opts
+    }));
+}
+/**
+ * Finish a chunked upload
+ */
+export function completeUpload({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: AssetMediaResponseDto;
+    }>(`/uploads/${encodeURIComponent(id)}/complete`, {
+        ...opts,
+        method: "POST"
+    }));
+}
+/**
+ * Send one piece of a chunked upload
+ */
+export function sendUploadChunk({ id, offset }: {
+    id: string;
+    offset: number;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: UploadChunkResponseDto;
+    }>(`/uploads/${encodeURIComponent(id)}/data${QS.query(QS.explode({
+        offset
+    }))}`, {
+        ...opts,
+        method: "PUT"
+    }));
+}
+/**
+ * Preview of an unfinished upload
+ */
+export function getUploadPreview({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchBlob<{
+        status: 200;
+        data: Blob;
+    }>(`/uploads/${encodeURIComponent(id)}/preview`, {
+        ...opts
+    }));
 }
 /**
  * Get all user groups
