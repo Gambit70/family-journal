@@ -106,6 +106,8 @@ export class GalleryUploadService extends BaseService {
 
     const existing = (await this.readSessions(userId)).find((s) => !s.completed && s.checksum === checksum);
     if (existing) {
+      // one line per resumed upload — enough to see a resume in the log, nothing per piece
+      this.logger.log(`Resuming upload ${existing.sessionId} at ${existing.receivedBytes} of ${existing.size} bytes`);
       return this.toCreated(existing);
     }
 

@@ -88,6 +88,7 @@ describe(GalleryUploadService.name, () => {
       const again = await sut.startUpload(authStub.admin, startDto());
       expect(again.sessionId).toBe(first.sessionId);
       expect(again.receivedBytes).toBe(3);
+      expect(mocks.logger.log).toHaveBeenCalledWith(`Resuming upload ${first.sessionId} at 3 of 5 bytes`);
     });
 
     it('does not resume another user’s session', async () => {
