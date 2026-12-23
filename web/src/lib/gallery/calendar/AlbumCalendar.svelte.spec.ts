@@ -1,4 +1,5 @@
 import { sdkMock } from '#lib/gallery/__mocks__/sdk.mock.ts';
+import { eventManager } from '#lib/managers/event-manager.svelte.ts';
 import { queryClient } from '#lib/queries/client.ts';
 import { renderWithTooltips } from '#test/unit/helpers.ts';
 import { TimeBucketSize } from '@immich/sdk';
@@ -89,5 +90,23 @@ describe('AlbumCalendar — opening a day (Phase E)', () => {
     await vi.waitFor(() =>
       expect(gotoMock).toHaveBeenCalledWith(`/albums/album-1?from=${day}&to=${day}&calendar=2026-12`),
     );
+  });
+
+  // Owner, 2026-12-24: the delete is sent after the viewer has already left for the calendar, so the
+  // buckets fetched on the way in still showed the deleted photo. The delete event has to refresh them —
+  // no manual page reload.
+  it('clears a day when its last memory is deleted, without a manual reload', async () => {
+    sdkMock.getTimeBuckets
+      .mockResolvedValueOnce([{ timeBucket: day, count: 1 }] as never)
+      .mockResolvedValue([] as never);
+    sdkMock.getTimeBucketCovers.mockImplementation((() => new Promise(() => {})) as never);
+    await renderWithTooltips(AlbumCalendar, { albumId: 'album-1' });
+
+    await expect.element(dayCell()).toBeEnabled();
+
+    eventManager.emit('AssetsDelete', ['asset-1']);
+
+    await expect.element(dayCell()).toBeDisabled();
+    expect(sdkMock.getTimeBuckets).toHaveBeenCalledTimes(2);
   });
 });

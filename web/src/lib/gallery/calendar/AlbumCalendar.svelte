@@ -1,5 +1,6 @@
 <script lang="ts">
   import { clickOutside } from '#lib/actions/click-outside.ts';
+  import OnEvents from '#lib/components/OnEvents.svelte';
   import Thumbhash from '#lib/components/Thumbhash.svelte';
   import {
     bucketMonthCounts,
@@ -120,6 +121,14 @@
     pickerOpen = false;
   };
 
+  // Gallery (owner, 2026-12-24): a delete in the viewer is only sent AFTER the viewer has left for this
+  // calendar (see albumDeleteDestination), so the buckets and covers fetched while navigating can still
+  // show the deleted photo and the day keeps its count. Refresh when the delete lands (websocket event)
+  // instead of leaving it there until a manual page reload.
+  const refreshDays = () => {
+    void queryClient.invalidateQueries({ queryKey: ['album', albumId, 'calendar'] });
+  };
+
   // A one-memory day needs no day list: it opens its memory's viewer directly. The cover normally
   // carries that memory's id, but covers are a second request — Phase E: ask the day's own bucket
   // for its single memory instead of waiting for the covers, so a tap right after an upload still
@@ -215,6 +224,8 @@
     {/if}
   </button>
 {/snippet}
+
+<OnEvents onAssetsDelete={refreshDays} />
 
 {#if bucketsQuery.isPending}
   <div class="grid place-items-center py-16" data-testid="album-calendar-loading">
