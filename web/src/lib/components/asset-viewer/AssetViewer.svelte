@@ -359,9 +359,7 @@
     previewStackedAsset = isMouseOver ? stackedAsset : undefined;
   };
 
-  const handlePreAction = (action: Action) => {
-    preAction?.(action);
-  };
+  const handlePreAction = (action: Action) => preAction?.(action);
 
   const handleAction = (action: Action) => {
     switch (action.type) {

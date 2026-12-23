@@ -24,6 +24,19 @@
 
   const forceDefault = $derived(asset.isTrashed || !featureFlagsManager.value.trash);
 
+  // Gallery (owner, 2026-12-24): the viewer leaves the photo BEFORE the delete is sent — in an album
+  // that is the day's grid (if the day has other photos) or the album, see
+  // TimelineAssetViewer.handlePreAction. Waiting for it means the page never has to render a photo that
+  // is already deleted. A pre-action that fails (the navigation could not run) is only logged: the
+  // delete the owner confirmed still goes ahead.
+  const leaveFirst = async (pre: () => void | Promise<void>) => {
+    try {
+      await pre();
+    } catch (error) {
+      console.warn('Could not leave the photo before deleting it:', error);
+    }
+  };
+
   const trashOrDelete = async (forceRequest?: boolean) => {
     const timelineAsset = toTimelineAsset(asset);
     const force = forceDefault || forceRequest;
@@ -37,7 +50,7 @@
       }
 
       try {
-        preAction({ type: AssetAction.DELETE, asset: timelineAsset });
+        await leaveFirst(() => preAction({ type: AssetAction.DELETE, asset: timelineAsset }));
         await deleteAssets({ assetBulkDeleteDto: { ids: [asset.id], force: true } });
         onAction({ type: AssetAction.DELETE, asset: timelineAsset });
         toastManager.primary($t('permanently_deleted_asset'));
@@ -48,7 +61,7 @@
       return;
     }
 
-    preAction({ type: AssetAction.TRASH, asset: timelineAsset });
+    await leaveFirst(() => preAction({ type: AssetAction.TRASH, asset: timelineAsset }));
     await deleteAssetsUtil(
       false,
       () => onAction({ type: AssetAction.TRASH, asset: timelineAsset }),

@@ -16,4 +16,5 @@ export type Action = {
   [K in AssetAction]: { type: K } & ActionMap[K];
 }[AssetAction];
 export type OnAction = (action: Action) => void;
-export type PreAction = (action: Action) => void;
+/** May be async: DeleteAction awaits it so the viewer has left the photo before the delete is sent. */
+export type PreAction = (action: Action) => void | Promise<void>;

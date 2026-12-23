@@ -18,8 +18,8 @@ describe('(user) layout load', () => {
     isSharedLinkRoute.mockReturnValue(false);
   });
 
-  const callLoad = (url: URL, params: Record<string, string> = {}) =>
-    load({ url, params, route: { id: '/(user)/photos/[[assetId=id]]' } } as never);
+  const callLoad = (url: URL, params: Record<string, string> = {}, routeId = '/(user)/photos/[[assetId=id]]') =>
+    load({ url, params, route: { id: routeId } } as never);
 
   it('returns the asset the route points at', async () => {
     const asset = { id: 'asset-1' };
@@ -40,5 +40,37 @@ describe('(user) layout load', () => {
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  // Gallery (owner, 2026-12-24): a trashed asset still answers 200, so a reload of the URL a photo was
+  // deleted at would reopen the viewer on the trashed photo. Outside the trash it is no asset at all.
+  it('returns no asset for a photo that is in the trash', async () => {
+    getAssetInfoFromParam.mockResolvedValue({ id: 'trashed-1', isTrashed: true });
+
+    await expect(
+      callLoad(new URL('https://gallery.test/albums/a/photos/trashed-1'), { assetId: 'trashed-1' }),
+    ).resolves.toEqual({ asset: undefined });
+  });
+
+  it('still returns a trashed asset on the trash route', async () => {
+    const asset = { id: 'trashed-1', isTrashed: true };
+    getAssetInfoFromParam.mockResolvedValue(asset);
+
+    await expect(
+      callLoad(
+        new URL('https://gallery.test/trash/photos/trashed-1'),
+        { assetId: 'trashed-1' },
+        '/(user)/trash/[[photos=photos]]/[[assetId=id]]',
+      ),
+    ).resolves.toEqual({ asset });
+  });
+
+  it('returns an asset that is not in the trash as before', async () => {
+    const asset = { id: 'asset-2', isTrashed: false };
+    getAssetInfoFromParam.mockResolvedValue(asset);
+
+    await expect(callLoad(new URL('https://gallery.test/photos/asset-2'), { assetId: 'asset-2' })).resolves.toEqual({
+      asset,
+    });
   });
 });
