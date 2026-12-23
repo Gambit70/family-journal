@@ -4,16 +4,24 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 // Gallery (2026-12-22): the paused reminder in the upload panel — an unfinished upload is listed with its
-// preview, progress, album and a Dismiss button (chunked-upload-design-2026-12-22.md §5.5).
-const { mockListUploads, mockCancelUpload, mockAuth } = vi.hoisted(() => ({
+// preview, progress, album and a Discard button (chunked-upload-design-2026-12-22.md §5.5).
+// Gallery (2026-12-23): the ✕ deletes the bytes already uploaded, so it asks first — a bare close icon read as
+// "hide this message" and cost a 20 % upload on the phone test (owner decision, 2026-12-23).
+const { mockListUploads, mockCancelUpload, mockAuth, mockShowDialog } = vi.hoisted(() => ({
   mockListUploads: vi.fn(),
   mockCancelUpload: vi.fn(),
   mockAuth: { authenticated: true },
+  mockShowDialog: vi.fn(),
 }));
 
 vi.mock('@immich/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@immich/sdk')>();
   return { ...actual, listUploads: mockListUploads, cancelUpload: mockCancelUpload, getBaseUrl: () => '/api' };
+});
+
+vi.mock('@immich/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@immich/ui')>();
+  return { ...actual, modalManager: { ...actual.modalManager, showDialog: mockShowDialog } };
 });
 
 vi.mock('#lib/managers/auth-manager.svelte.ts', () => ({ authManager: mockAuth }));
@@ -28,7 +36,8 @@ vi.mock('#lib/utils/wakelock.svelte.ts', () => ({
 
 let UploadPanel: typeof import('./UploadPanel.svelte').default;
 beforeAll(async () => {
-  UploadPanel = (await import('./UploadPanel.svelte')).default;
+  const module = await import('./UploadPanel.svelte');
+  UploadPanel = module.default;
 });
 
 const paused = {
@@ -49,11 +58,10 @@ describe('UploadPanel — the paused reminder', () => {
     mockAuth.authenticated = true;
   });
 
-  it('lists an unfinished upload with its picture, progress, album and a Dismiss button', async () => {
+  it('lists an unfinished upload with its picture, progress, album and a Discard button', async () => {
     mockListUploads.mockResolvedValue([paused]);
-    mockCancelUpload.mockResolvedValue(undefined);
 
-    renderWithTooltips(UploadPanel, {});
+    await renderWithTooltips(UploadPanel, {});
 
     await vi.waitFor(() => expect(page.getByTestId('upload-paused-item').elements()).toHaveLength(1));
     await expect
@@ -63,18 +71,50 @@ describe('UploadPanel — the paused reminder', () => {
     const progress = page.getByTestId('upload-paused-progress').element();
     expect(progress.textContent).toContain('25%');
     expect(progress.textContent).toContain('Naomi & Gemma');
+    expect(page.getByTestId('upload-paused-discard').elements()).toHaveLength(1);
+  });
+
+  it('asks before discarding, then deletes the session and the saved bytes', async () => {
+    mockListUploads.mockResolvedValue([paused]);
+    mockCancelUpload.mockResolvedValue(undefined);
+    mockShowDialog.mockResolvedValue(true);
+
+    await renderWithTooltips(UploadPanel, {});
+    await vi.waitFor(() => expect(page.getByTestId('upload-paused-item').elements()).toHaveLength(1));
+    expect(mockCancelUpload).not.toHaveBeenCalled();
 
     mockListUploads.mockResolvedValue([]);
-    await userEvent.click(page.getByTestId('upload-paused-dismiss'));
+    await userEvent.click(page.getByTestId('upload-paused-discard'));
 
     await vi.waitFor(() => expect(mockCancelUpload).toHaveBeenCalledWith({ id: paused.sessionId }));
+    expect(mockShowDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'upload_paused_discard_title',
+        confirmText: 'upload_paused_discard_confirm',
+        confirmColor: 'danger',
+      }),
+    );
     await vi.waitFor(() => expect(page.getByTestId('upload-paused-item').elements()).toHaveLength(0));
+  });
+
+  it('keeps the paused upload when the confirmation is cancelled', async () => {
+    mockListUploads.mockResolvedValue([paused]);
+    mockShowDialog.mockResolvedValue(false);
+
+    await renderWithTooltips(UploadPanel, {});
+    await vi.waitFor(() => expect(page.getByTestId('upload-paused-item').elements()).toHaveLength(1));
+
+    await userEvent.click(page.getByTestId('upload-paused-discard'));
+
+    await vi.waitFor(() => expect(mockShowDialog).toHaveBeenCalled());
+    expect(mockCancelUpload).not.toHaveBeenCalled();
+    expect(page.getByTestId('upload-paused-item').elements()).toHaveLength(1);
   });
 
   it('shows nothing when nothing is uploading or paused', async () => {
     mockListUploads.mockResolvedValue([]);
 
-    renderWithTooltips(UploadPanel, {});
+    await renderWithTooltips(UploadPanel, {});
 
     await vi.waitFor(() => expect(mockListUploads).toHaveBeenCalled());
     expect(page.getByTestId('upload-paused-item').elements()).toHaveLength(0);

@@ -7,7 +7,7 @@
   import { warnBeforeUnload } from '#lib/utils/upload-guard.ts';
   import { acquireWakeLock, releaseWakeLock } from '#lib/utils/wakelock.svelte.ts';
   import { cancelUpload, getBaseUrl, listUploads, type UploadSessionSummaryDto } from '@immich/sdk';
-  import { Icon, IconButton, toastManager } from '@immich/ui';
+  import { Icon, IconButton, modalManager, toastManager } from '@immich/ui';
   import { mdiCancel, mdiClose, mdiCloudUploadOutline, mdiCog, mdiImageOutline, mdiWindowMinimize } from '@mdi/js';
   import { DateTime } from 'luxon';
   import { onMount } from 'svelte';
@@ -46,9 +46,28 @@
     }
   };
 
-  const dismissPausedUpload = async (sessionId: string) => {
+  // Gallery (2026-12-23): the ✕ on a paused row DELETES the session and the bytes already uploaded (the re-pick
+  // then starts from 0 %). A bare close icon read as "hide this message" — once on a phone that cost a 20 %
+  // upload — so it now names what it does and asks first (owner decision, 2026-12-23).
+  const discardPausedUpload = async (item: UploadSessionSummaryDto) => {
+    const confirmed = await modalManager.showDialog({
+      title: $t('upload_paused_discard_title'),
+      prompt: $t('upload_paused_discard_prompt', {
+        values: {
+          percent: Math.floor((item.receivedBytes / Math.max(item.size, 1)) * 100),
+          received: getByteUnitString(item.receivedBytes, get(locale)),
+          size: getByteUnitString(item.size, get(locale)),
+        },
+      }),
+      confirmText: $t('upload_paused_discard_confirm'),
+      confirmColor: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+
     try {
-      await cancelUpload({ id: sessionId });
+      await cancelUpload({ id: item.sessionId });
     } catch {
       // a session that already expired is just as gone
     }
@@ -247,9 +266,9 @@
                   color="secondary"
                   size="small"
                   icon={mdiClose}
-                  aria-label={$t('upload_paused_dismiss')}
-                  onclick={() => void dismissPausedUpload(item.sessionId)}
-                  data-testid="upload-paused-dismiss"
+                  aria-label={$t('upload_paused_discard')}
+                  onclick={() => void discardPausedUpload(item)}
+                  data-testid="upload-paused-discard"
                 />
               </div>
             {/each}
