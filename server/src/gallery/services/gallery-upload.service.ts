@@ -104,10 +104,28 @@ export class GalleryUploadService extends BaseService {
     const checksum = dto.checksum.toLowerCase();
     await this.purgeExpired(userId);
 
-    const existing = (await this.readSessions(userId)).find((s) => !s.completed && s.checksum === checksum);
+    const unfinished = (await this.readSessions(userId)).filter((session) => !session.completed);
+    // The phone's picker re-muxes a clip on every pick: the bytes match except a few header timestamps, so the
+    // sha1 changes each time (2026-12-23 — 45 bytes in the first 114 KB of a 225 MB clip). So a session also
+    // matches the same clip by name, size and file date; the furthest-along one wins and the others are
+    // dropped. The bytes a session already holds stay in front of the file, so the digest at completeUpload
+    // still matches that session's checksum.
+    const candidates = unfinished.filter((session) => session.checksum === checksum || this.isSameClip(session, dto));
+    const existing = candidates.sort((a, b) => b.receivedBytes - a.receivedBytes)[0];
     if (existing) {
+      for (const other of candidates) {
+        if (other.sessionId !== existing.sessionId) {
+          await this.deleteSession(other);
+          this.logger.log(
+            `Dropping upload ${other.sessionId} (${other.receivedBytes} of ${other.size} bytes) — superseded by ${existing.sessionId}`,
+          );
+        }
+      }
       // one line per resumed upload — enough to see a resume in the log, nothing per piece
-      this.logger.log(`Resuming upload ${existing.sessionId} at ${existing.receivedBytes} of ${existing.size} bytes`);
+      const rehashed = existing.checksum === checksum ? '' : ' (same clip, re-hashed by the phone)';
+      this.logger.log(
+        `Resuming upload ${existing.sessionId} at ${existing.receivedBytes} of ${existing.size} bytes${rehashed}`,
+      );
       return this.toCreated(existing);
     }
 
@@ -149,12 +167,21 @@ export class GalleryUploadService extends BaseService {
     await this.requireAccess({ auth, permission: Permission.AssetUpload, ids: [auth.user.id] });
     await this.purgeExpired(auth.user.id);
 
-    const sessions = (await this.readSessions(auth.user.id))
-      .filter((session) => !session.completed)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const sessions = (await this.readSessions(auth.user.id)).filter((session) => !session.completed);
+    // one reminder row per clip: a re-hash leaves a second session for the same clip (see startUpload) — show
+    // the one that is furthest along
+    const furthest = new Map<string, UploadSessionRecord>();
+    for (const session of sessions) {
+      const clip = `${session.filename}|${session.size}|${session.fileCreatedAt}`;
+      const kept = furthest.get(clip);
+      if (!kept || session.receivedBytes > kept.receivedBytes) {
+        furthest.set(clip, session);
+      }
+    }
+    const listed = [...furthest.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     const summaries: UploadSessionSummaryDto[] = [];
-    for (const session of sessions) {
+    for (const session of listed) {
       summaries.push({
         sessionId: session.sessionId,
         filename: session.filename,
@@ -322,6 +349,15 @@ export class GalleryUploadService extends BaseService {
       receivedBytes: session.receivedBytes,
       size: session.size,
     };
+  }
+
+  /** Same clip from the phone's picker — same name, size and file date — whatever its header timestamps say. */
+  private isSameClip(session: UploadSessionRecord, dto: StartUploadDto): boolean {
+    return (
+      session.filename === dto.filename &&
+      session.size === dto.size &&
+      session.fileCreatedAt === dto.fileCreatedAt.toISOString()
+    );
   }
 
   /** One writer per session at a time: a retried piece and its reply must not race one another. */

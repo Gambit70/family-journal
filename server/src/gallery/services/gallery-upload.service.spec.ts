@@ -91,6 +91,39 @@ describe(GalleryUploadService.name, () => {
       expect(mocks.logger.log).toHaveBeenCalledWith(`Resuming upload ${first.sessionId} at 3 of 5 bytes`);
     });
 
+    it('resumes the same clip when the phone re-hashes it (header timestamps differ)', async () => {
+      const first = await sut.startUpload(authStub.admin, startDto());
+      await sut.appendChunk(authStub.admin, first.sessionId, 0, body('hel'));
+
+      const again = await sut.startUpload(authStub.admin, startDto({ checksum: sha1('hello, re-muxed') }));
+      expect(again.sessionId).toBe(first.sessionId);
+      expect(again.receivedBytes).toBe(3);
+      expect(mocks.logger.log).toHaveBeenCalledWith(
+        `Resuming upload ${first.sessionId} at 3 of 5 bytes (same clip, re-hashed by the phone)`,
+      );
+    });
+
+    it('resumes the furthest-along copy of the clip and drops the other one', async () => {
+      const older = await sut.startUpload(authStub.admin, startDto());
+      await sut.appendChunk(authStub.admin, older.sessionId, 0, body('he'));
+      // a second session for the same clip, left by a pick that hashed differently and got further
+      const siblingId = 'aaaaaaaa-1111-4111-8111-111111111111';
+      const record = JSON.parse(await readFile(join(userDir(), `${older.sessionId}.json`), 'utf8'));
+      await writeFile(
+        join(userDir(), `${siblingId}.json`),
+        JSON.stringify({ ...record, sessionId: siblingId, checksum: sha1('re-muxed'), receivedBytes: 4 }),
+      );
+
+      const again = await sut.startUpload(authStub.admin, startDto({ checksum: sha1('re-muxed') }));
+      expect(again.sessionId).toBe(siblingId);
+      expect(again.receivedBytes).toBe(4);
+      expect(mocks.logger.log).toHaveBeenCalledWith(`Resuming upload ${siblingId} at 4 of 5 bytes`);
+      expect(mocks.logger.log).toHaveBeenCalledWith(
+        `Dropping upload ${older.sessionId} (2 of 5 bytes) — superseded by ${siblingId}`,
+      );
+      await expect(readFile(join(userDir(), `${older.sessionId}.json`), 'utf8')).rejects.toThrow();
+    });
+
     it('does not resume another user’s session', async () => {
       const mine = await sut.startUpload(authStub.admin, startDto());
       const theirs = await sut.startUpload(authStub.user1, startDto());
@@ -129,7 +162,10 @@ describe(GalleryUploadService.name, () => {
     it('ignores a malformed or oversized preview without failing the upload', async () => {
       const huge = `data:image/jpeg;base64,${Buffer.alloc(200 * 1024, 1).toString('base64')}`;
       const malformed = await sut.startUpload(authStub.admin, startDto({ thumbnail: 'not an image' }));
-      const oversized = await sut.startUpload(authStub.admin, startDto({ checksum: sha1('other'), thumbnail: huge }));
+      const oversized = await sut.startUpload(
+        authStub.admin,
+        startDto({ checksum: sha1('other'), filename: 'IMG_0002.jpg', thumbnail: huge }),
+      );
 
       expect((await sut.listUploads(authStub.admin)).map((u) => u.hasPreview)).toEqual([false, false]);
       await expect(sut.getPreview(authStub.admin, malformed.sessionId)).rejects.toBeInstanceOf(NotFoundException);
@@ -234,6 +270,21 @@ describe(GalleryUploadService.name, () => {
       });
       expect(list.some((u) => u.filename === 'IMG_0002.jpg')).toBe(true);
       expect(mocks.album.getById).toHaveBeenCalledWith(albumId);
+    });
+
+    it('shows one reminder row per clip, the one furthest along', async () => {
+      const older = await sut.startUpload(authStub.admin, startDto());
+      await sut.appendChunk(authStub.admin, older.sessionId, 0, body('he'));
+      const siblingId = 'bbbbbbbb-2222-4222-8222-222222222222';
+      const record = JSON.parse(await readFile(join(userDir(), `${older.sessionId}.json`), 'utf8'));
+      await writeFile(
+        join(userDir(), `${siblingId}.json`),
+        JSON.stringify({ ...record, sessionId: siblingId, checksum: sha1('re-muxed'), receivedBytes: 4 }),
+      );
+
+      const list = await sut.listUploads(authStub.admin);
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ sessionId: siblingId, receivedBytes: 4 });
     });
 
     it('does not list a finished upload', async () => {
