@@ -29,4 +29,17 @@ describe('albumDeleteDestination', () => {
       }),
     ).toBe('/albums/album-1?from=2026-12-23&to=2026-12-23&calendar=2026-12');
   });
+
+  // Owner, 2026-12-24: deleting the only photo of a day opened from the calendar landed on the album's
+  // photos; it should go back to the month the day was opened from.
+  it('goes back to the calendar month when the only photo of a calendar day is deleted', () => {
+    expect(
+      albumDeleteDestination({
+        albumId: 'album-1',
+        day: '2026-12-24',
+        hasOtherAssetsThatDay: false,
+        calendarMonth: '2026-12',
+      }),
+    ).toBe('/albums/album-1/calendar?month=2026-12');
+  });
 });
