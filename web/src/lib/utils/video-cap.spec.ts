@@ -13,6 +13,13 @@ describe('video cap', () => {
     expect(isVideoTooLong(375)).toBe(true);
   });
 
+  it('counts a clip the phone reports as a shade over two minutes as two minutes', () => {
+    expect(isVideoTooLong(120.04)).toBe(false);
+    expect(isVideoTooLong(120.4)).toBe(false);
+    expect(isVideoTooLong(120.49)).toBe(false);
+    expect(isVideoTooLong(120.51)).toBe(true);
+  });
+
   it('allows a clip whose length could not be read', () => {
     expect(isVideoTooLong(undefined)).toBe(false);
   });

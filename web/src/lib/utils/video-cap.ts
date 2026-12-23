@@ -31,16 +31,23 @@ export const getVideoDuration = (file: File): Promise<number | undefined> => {
     };
 
     video.preload = 'metadata';
-    video.onloadedmetadata = () => {
-      const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined;
-      finish(duration);
-    };
-    video.onerror = () => finish(undefined);
+    video.addEventListener(
+      'loadedmetadata',
+      () => {
+        const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined;
+        finish(duration);
+      },
+      { once: true },
+    );
+    video.addEventListener('error', () => finish(undefined), { once: true });
     // a file the browser stalls on must not hold the upload up forever
     setTimeout(() => finish(undefined), METADATA_TIMEOUT_MS);
     video.src = url;
   });
 };
 
+// A clip the phone calls "exactly 2:00" is often a shade over it (120.0x s), so round to the nearest second
+// before comparing: up to 120.4 s counts as two minutes and is allowed; 120.5 s and up is refused.
+// (Owner decision, 2026-12-23, after a 2:00 clip was refused on the phone.)
 export const isVideoTooLong = (durationSeconds: number | undefined): boolean =>
-  durationSeconds !== undefined && durationSeconds > MAX_VIDEO_DURATION_SECONDS;
+  durationSeconds !== undefined && Math.round(durationSeconds) > MAX_VIDEO_DURATION_SECONDS;
