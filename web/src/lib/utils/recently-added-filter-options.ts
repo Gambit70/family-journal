@@ -21,11 +21,14 @@ export function shouldShowRecentlyAddedCount(count: number, hasActiveFilters: bo
 /**
 Timeline query for the Recently Added view.
 
-Reuses Photos' predicate mapping, then applies the two invariants that define this view:
- 1. never surface shared-space assets — `withSharedSpaces` is stripped in every case, so the
-    view stays own + partner. That includes under a Favorites filter: since #763 favorites are
-    per-user (an `asset_favorite` overlay rather than the owner's flag on the asset), so the
-    viewer's favorites on partner assets are theirs and stay in scope;
+Reuses Photos' predicate mapping, then applies the invariants that define this view:
+ 1. scope — the memories in the albums the caller can access, whoever uploaded them
+    (`inAccessibleAlbums`, owner 2026-12-25: "all things added to albums I am a member of — it's
+    more important to see things added by other people than myself"). Dropped under an album
+    filter chip: that album is already the scope and the server refuses the combination. There is
+    no `withSharedSpaces` here — space-linked albums still reach the caller through
+    `inAccessibleAlbums`' own membership arm (see inAccessibleAlbum). A Favorites filter composes:
+    favourites are per-user (#763), resolved for the caller;
  2. always order and day-group by *added* date.
 
 Note the date filter still filters *taken* date (there is no created-at range predicate);
@@ -33,13 +36,16 @@ day-groups reflect added date. That mismatch is intentional — e.g. old photos 
 The filter panel's year/month grid must therefore be built from
 `buildRecentlyAddedPickerBucketOptions`, NOT from these buckets.
 
-`userId` is required and always sent for the same reason `/photos` sends it (D3): it is this
-view's owner gate, so an `albumId` chip NARROWS my own recently-added assets instead of
-redefining the scope to "everything in that album".
+`userId` is still sent for the same reason `/photos` sends it (D3): it is the timeline target, and
+every chip narrows the view rather than redefining its scope.
 */
 export function buildRecentlyAddedTimelineOptions(filters: FilterState, userId: string): Record<string, unknown> {
   const { withSharedSpaces: _, ...base } = buildPhotosTimelineOptions(filters, userId);
-  return { ...base, orderBy: AssetOrderBy.CreatedAt };
+  return {
+    ...base,
+    orderBy: AssetOrderBy.CreatedAt,
+    ...(!filters.albumId && { inAccessibleAlbums: true }),
+  };
 }
 
 /**
@@ -56,7 +62,11 @@ and query mode now agree.
 */
 export function buildRecentlyAddedPickerBucketOptions(filters: FilterState, userId: string): Record<string, unknown> {
   const { withSharedSpaces: _, ...base } = buildPhotosTimelineOptions(filters, userId);
-  return { ...base, orderBy: AssetOrderBy.TakenAt };
+  return {
+    ...base,
+    orderBy: AssetOrderBy.TakenAt,
+    ...(!filters.albumId && { inAccessibleAlbums: true }),
+  };
 }
 
 /**

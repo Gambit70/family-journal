@@ -403,9 +403,10 @@ describe(TimelineService.name, () => {
       });
     });
 
-    // Favorites alignment (owner, 2026-12-21): the Favorites screen confines its favourites browse
-    // to the albums the caller can access. The flag refines the favourites browse only.
-    describe('inAccessibleAlbums (Favorites alignment)', () => {
+    // Album-membership confinement: the Favorites screen (owner, 2026-12-21, with isFavorite=true)
+    // and Recently added (owner, 2026-12-25, no favourite filter) browse only the assets in albums
+    // the caller can access.
+    describe('inAccessibleAlbums (album-membership confinement)', () => {
       it('forwards the flag to the repository with the Favorites scope', async () => {
         mocks.asset.getTimeBuckets.mockResolvedValue([]);
         mocks.partner.getAll.mockResolvedValue([]);
@@ -428,14 +429,23 @@ describe(TimelineService.name, () => {
         );
       });
 
-      it('rejects the flag without isFavorite=true', async () => {
-        await expect(
-          sut.getTimeBuckets(authStub.admin, {
+      it('forwards the flag without isFavorite — the Recently added scope (2026-12-25)', async () => {
+        mocks.asset.getTimeBuckets.mockResolvedValue([]);
+        mocks.partner.getAll.mockResolvedValue([]);
+
+        await sut.getTimeBuckets(authStub.admin, {
+          inAccessibleAlbums: true,
+          withPartners: true,
+          visibility: AssetVisibility.Timeline,
+        });
+
+        expect(mocks.asset.getTimeBuckets).toHaveBeenCalledWith(
+          expect.objectContaining({
             inAccessibleAlbums: true,
-            visibility: AssetVisibility.Timeline,
+            authUserId: authStub.admin.user.id,
           }),
-        ).rejects.toThrow(BadRequestException);
-        expect(mocks.asset.getTimeBuckets).not.toHaveBeenCalled();
+          authStub.admin,
+        );
       });
 
       it('rejects the flag combined with a space scope', async () => {

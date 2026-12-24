@@ -8,7 +8,7 @@ import {
 import { getTimeBuckets } from '@immich/sdk';
 import { FilteredTimelineController } from './filtered-timeline-controller.svelte';
 
-/** `/recently-added`: own + partner assets ordered by upload date; no shared-space scope. */
+/** `/recently-added`: the assets in albums the caller can access (whoever uploaded them), ordered by upload date. */
 export const createRecentlyAddedTimeline = (getTimelineManager: () => TimelineManager | undefined) => {
   // The temporal picker emits takenAfter/takenBefore, so its grid must come from *taken*-date
   // buckets; the timeline groups by *added* date and would list upload years that then match

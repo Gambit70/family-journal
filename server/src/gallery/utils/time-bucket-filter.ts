@@ -274,9 +274,10 @@ export function withTimeBucketAssetFilters<O>(
             : eb.not(favoriteExistsFor(eb, options.authUserId!)),
         ),
       )
-      // Favorites alignment (owner, 2026-12-21): the Favorites screen shows the caller's hearts on
-      // memories in albums they can access and nothing else. The scope arm above admits those
-      // albums; this confines the result to them. No viewer to resolve for → fail closed, never widen.
+      // Album-membership confinement (Favorites screen, owner 2026-12-21; Recently added, owner
+      // 2026-12-25): the result is confined to memories in albums the caller can access. The scope arm
+      // above admits those albums; this confines the result to them. No viewer to resolve for → fail
+      // closed, never widen.
       .$if(options.inAccessibleAlbums === true, (qb) =>
         qb.where((eb) => (albumViewerId ? inAccessibleAlbum(eb, albumViewerId) : sql<SqlBool>`false`)),
       )

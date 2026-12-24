@@ -37,9 +37,11 @@ describe('shouldShowRecentlyAddedCount', () => {
 });
 
 describe('buildRecentlyAddedTimelineOptions', () => {
-  it('returns the own+partner added-date shape by default', () => {
+  it("returns the added-date shape scoped to the caller's albums by default", () => {
     // Exact shape on purpose: if buildPhotosTimelineOptions ever grows a new shared-scope key,
-    // this fails rather than silently leaking it into Recently Added.
+    // this fails rather than silently leaking it into Recently Added. `inAccessibleAlbums` is the
+    // view's scope (owner, 2026-12-25): the assets in the albums the caller can access, whoever
+    // uploaded them.
     expect(buildRecentlyAddedTimelineOptions(createFilterState(), MY_USER_ID)).toEqual({
       userId: MY_USER_ID,
       visibility: AssetVisibility.Timeline,
@@ -47,7 +49,18 @@ describe('buildRecentlyAddedTimelineOptions', () => {
       withPartners: true,
       order: AssetOrder.Desc,
       orderBy: AssetOrderBy.CreatedAt,
+      inAccessibleAlbums: true,
     });
+  });
+
+  it('drops the album-membership scope under an album filter chip', () => {
+    // The album chip is already the scope, and the server refuses inAccessibleAlbums alongside albumId.
+    const options = buildRecentlyAddedTimelineOptions(
+      { ...createFilterState(), albumId: '11111111-1111-4111-8111-111111111111' },
+      MY_USER_ID,
+    );
+    expect(options.albumId).toBe('11111111-1111-4111-8111-111111111111');
+    expect(options).not.toHaveProperty('inAccessibleAlbums');
   });
 
   it('never sends withSharedSpaces under a metadata filter', () => {
@@ -255,9 +268,8 @@ describe('buildRecentlyAddedPickerBucketOptions', () => {
     expect(buildRecentlyAddedPickerBucketOptions(createFilterState(), MY_USER_ID).orderBy).toBe(AssetOrderBy.TakenAt);
   });
 
-  it('keeps the own+partner scope of the view it describes', () => {
-    // Same invariant as the timeline: a facet grid must never count shared-space assets the
-    // timeline below it will not show.
+  it('keeps the album-membership scope of the view it describes', () => {
+    // Same invariant as the timeline: the facet grid counts what the timeline below it shows.
     expect(buildRecentlyAddedPickerBucketOptions(createFilterState(), MY_USER_ID)).toEqual({
       userId: MY_USER_ID,
       visibility: AssetVisibility.Timeline,
@@ -265,7 +277,17 @@ describe('buildRecentlyAddedPickerBucketOptions', () => {
       withPartners: true,
       order: AssetOrder.Desc,
       orderBy: AssetOrderBy.TakenAt,
+      inAccessibleAlbums: true,
     });
+  });
+
+  it('drops the album-membership scope under an album filter chip', () => {
+    const options = buildRecentlyAddedPickerBucketOptions(
+      { ...createFilterState(), albumId: '11111111-1111-4111-8111-111111111111' },
+      MY_USER_ID,
+    );
+    expect(options.albumId).toBe('11111111-1111-4111-8111-111111111111');
+    expect(options).not.toHaveProperty('inAccessibleAlbums');
   });
 
   it('never sends withSharedSpaces under any filter', () => {
