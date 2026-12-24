@@ -1,14 +1,31 @@
 <script lang="ts">
+  import ReactivateUserConfirmModal from '#lib/gallery/user-admin/ReactivateUserConfirmModal.svelte';
   import { getAdminAlbumsQuery, setAdminUserAlbumRole } from '#lib/gallery/user-admin/user-albums.ts';
-  import { createPreloadedQuery, executeMutation } from '#lib/queries/client.ts';
+  import { createPreloadedQuery, executeMutation, queryClient } from '#lib/queries/client.ts';
   import { getUserConfigQuery } from '#lib/queries/config-user.query.ts';
   import { getStorageQuery } from '#lib/queries/server-info.query.ts';
-  import { createUserAdminMutation } from '#lib/queries/user-admin.query.ts';
+  import {
+    createUserAdminMutation,
+    restoreUserAdminMutation,
+    searchUsersAdminQuery,
+    updateUserAdminMutation,
+  } from '#lib/queries/user-admin.query.ts';
   import { Route } from '#lib/route.ts';
   import { ByteUnit, convertToBytes } from '#lib/utils/byte-units.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
-  import { AlbumUserRole } from '@immich/sdk';
-  import { Field, FormModal, Heading, HelperText, Input, ListButton, PasswordInput, Stack, Switch } from '@immich/ui';
+  import { AlbumUserRole, type UserAdminResponseDto } from '@immich/sdk';
+  import {
+    Field,
+    FormModal,
+    Heading,
+    HelperText,
+    Input,
+    ListButton,
+    PasswordInput,
+    Stack,
+    Switch,
+    modalManager,
+  } from '@immich/ui';
   import { createQuery } from '@tanstack/svelte-query';
   import { t } from 'svelte-i18n';
   import { SvelteSet } from 'svelte/reactivity';
@@ -19,6 +36,11 @@
     storage: createQuery(getStorageQuery),
     // Gallery fork (2026-12-20): admin album access — the "Album access" picker on this form.
     albums: createQuery(() => getAdminAlbumsQuery()),
+    // Gallery (owner, 2026-12-24): every account, deactivated ones included — see deactivatedAccountFor().
+    users: createQuery(
+      () => searchUsersAdminQuery({ withDeleted: true }),
+      () => queryClient,
+    ),
   };
 
   const config = $derived(queries.config.data);
@@ -58,6 +80,57 @@
     await goto(Route.users());
   };
 
+  // Gallery (owner, 2026-12-24): a deactivated account keeps its email (user.email is unique), so creating a
+  // user with that address failed on the database's constraint. Find that account and offer to reactivate it
+  // with the details typed on this form instead (restore, then apply them; the address itself stays as stored).
+  const deactivatedAccountFor = (value: string) =>
+    queries.users.data?.find((user) => !!user.deletedAt && user.email.toLowerCase() === value.trim().toLowerCase());
+
+  const grantPickedAlbums = async (userId: string) => {
+    const picked = albums.filter((item) => selectedAlbumIds.has(item.albumId));
+    for (const album of picked) {
+      try {
+        await setAdminUserAlbumRole(userId, album.albumId, AlbumUserRole.Editor);
+      } catch (error) {
+        handleError(error, $t('admin_user_albums_failed'));
+      }
+    }
+  };
+
+  const finishCreate = async (user: UserAdminResponseDto) => {
+    await grantPickedAlbums(user.id);
+    void goto(Route.viewUser(user), { replaceState: true });
+  };
+
+  const reactivate = async (target: UserAdminResponseDto) => {
+    const restored = await executeMutation(restoreUserAdminMutation, [{ id: target.id }]);
+    if (!restored) {
+      isCreatingUser = false;
+      return;
+    }
+
+    const updated = await executeMutation(updateUserAdminMutation, [
+      {
+        id: target.id,
+        // Only a typed password is sent: an empty string would be stored as the password by the update.
+        userAdminUpdateDto: {
+          name,
+          shouldChangePassword,
+          isAdmin,
+          quotaSizeInBytes,
+          ...(password && { password }),
+        },
+      },
+    ]);
+    if (!updated) {
+      isCreatingUser = false;
+      return;
+    }
+
+    await grantPickedAlbums(updated.id);
+    void goto(Route.viewUser(updated), { replaceState: true });
+  };
+
   const onSubmit = async (event: Event) => {
     event.preventDefault();
 
@@ -67,22 +140,28 @@
 
     isCreatingUser = true;
 
+    // Gallery (owner, 2026-12-24): an email that belongs to a deactivated account is offered for
+    // reactivation instead of being sent to the create (which would fail on the unique email).
+    const deactivated = deactivatedAccountFor(email);
+    if (deactivated) {
+      const confirmed = await modalManager.show(ReactivateUserConfirmModal, { user: deactivated });
+      if (confirmed) {
+        await reactivate(deactivated);
+      } else {
+        isCreatingUser = false;
+      }
+      return;
+    }
+
     await executeMutation(
       createUserAdminMutation,
       [{ userAdminCreateDto: { email, password, shouldChangePassword, name, quotaSizeInBytes, notify, isAdmin } }],
       {
-        onSuccess: async (user) => {
+        onSuccess: (user) => {
           // Gallery fork (2026-12-20): admin album access — the albums picked on this form are
           // granted with Editor in the same step (decision: default role Editor). A failure here
           // does not undo the account: the user record's Albums card shows what was added.
-          for (const album of albums.filter((item) => selectedAlbumIds.has(item.albumId))) {
-            try {
-              await setAdminUserAlbumRole(user.id, album.albumId, AlbumUserRole.Editor);
-            } catch (error) {
-              handleError(error, $t('admin_user_albums_failed'));
-            }
-          }
-          void goto(Route.viewUser(user), { replaceState: true });
+          void finishCreate(user);
         },
       },
     );
