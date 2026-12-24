@@ -387,7 +387,7 @@
   let sectionTitles = $derived<Record<string, string>>({
     timeline: $t('timeline'),
     people: $t('people'),
-    albumPeople: $t('people'),
+    albumPeople: $t('album_tags_label'),
     location: $t('location'),
     camera: $t('camera'),
     tags: $t('tags'),

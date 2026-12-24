@@ -22,6 +22,37 @@ test('shows the album date range', async ({ data, router, render }) => {
   await expect.element(page.getByText('Jun 10 – 20, 2026', { exact: true })).toBeVisible();
 });
 
+// Gallery fork (owner, 2026-12-24): membership is a visible row under the album title — for the owner even
+// when the album is private ("Private — only you" + Add people), not hidden behind the share icon / ⋮ menu.
+test('the owner sees the members row and Add people on a private album', async ({ data, router, render, settle }) => {
+  const album = factory.album({ albumUsers: [{ role: AlbumUserRole.Owner, user: data.user }] });
+  data.addAlbums(album);
+  await router.goto(Route.viewAlbum(album), { albumId: album.id });
+  await render(Page, load);
+  await settle();
+
+  await expect.element(page.getByTestId('album-private')).toBeVisible();
+  await expect.element(page.getByTestId('album-add-people')).toBeVisible();
+});
+
+test('a non-owner editor sees the members but is not offered Add people', async ({ data, router, render, settle }) => {
+  const owner = factory.user();
+  const album = factory.album({
+    shared: true,
+    albumUsers: [
+      { role: AlbumUserRole.Owner, user: owner },
+      { role: AlbumUserRole.Editor, user: data.user },
+    ],
+  });
+  data.addAlbums(album);
+  await router.goto(Route.viewAlbum(album), { albumId: album.id });
+  await render(Page, load);
+  await settle();
+
+  await expect.element(page.getByTestId('album-private')).not.toBeInTheDocument();
+  await expect.element(page.getByTestId('album-add-people')).not.toBeInTheDocument();
+});
+
 test('owner saves a new description when leaving the field', async ({ data, router, render, settle, api, app }) => {
   const album = factory.album({ albumUsers: [{ role: AlbumUserRole.Owner, user: data.user }] });
   data.addAlbums(album);

@@ -115,7 +115,7 @@ export const getAlbumActions = ($t: MessageFormatter, album: AlbumResponseDto) =
   };
 
   const Options: ActionItem = {
-    title: $t('options'),
+    title: $t('album_share_and_access'),
     icon: mdiCogOutline,
     $if: () => album.assetCount > 0,
     onAction: () => modalManager.show(AlbumOptionsModal, { album, readOnly: !isOwned }),

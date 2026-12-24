@@ -56,7 +56,7 @@
   const sharedLinks = $derived(sharedLinksQuery.data ?? []);
 </script>
 
-<Modal title={readOnly ? $t('album') : $t('options')} {onClose} size="small">
+<Modal title={readOnly ? $t('album') : $t('album_share_and_access')} {onClose} size="small">
   <ModalBody>
     <Stack gap={6}>
       <div>

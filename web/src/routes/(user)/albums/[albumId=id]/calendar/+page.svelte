@@ -3,6 +3,7 @@
   import AlbumPeopleModal from '#lib/gallery/album-people/AlbumPeopleModal.svelte';
   import AlbumCalendar from '#lib/gallery/calendar/AlbumCalendar.svelte';
   import { parseMonthParam } from '#lib/gallery/calendar/calendar-month.ts';
+  import AlbumOptionsModal from '#lib/modals/AlbumOptionsModal.svelte';
   import { getAlbumInfoQuery } from '#lib/queries/album.query.ts';
   import { queryClient } from '#lib/queries/client.ts';
   import { Route } from '#lib/route.ts';
@@ -34,11 +35,19 @@
     {#snippet buttons()}
       <div class="flex items-center gap-4">
         {#if isAlbumOwner(album)}
+          <!-- Gallery (owner, 2026-12-24): the album's own list is a tag list ("Tags"), and sharing is reachable
+               here too — this is the screen an album opens on, so membership must not live only under Photos. -->
           <button
             type="button"
             class="text-sm font-medium hover:underline"
             onclick={() => modalManager.show(AlbumPeopleModal, { album })}
-            data-testid="album-people-open">{$t('people')}</button
+            data-testid="album-people-open">{$t('album_tags_label')}</button
+          >
+          <button
+            type="button"
+            class="text-sm font-medium hover:underline"
+            onclick={() => modalManager.show(AlbumOptionsModal, { album })}
+            data-testid="album-share-open">{$t('share')}</button
           >
         {/if}
         <Link href={Route.viewAlbum({ id: album.id })} underline={false} class="text-sm font-medium">

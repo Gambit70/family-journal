@@ -67,10 +67,11 @@
   import { handleError } from '#lib/utils/handle-error.ts';
   import { isAlbumsRoute, navigate, type AssetGridRouteSearchParams } from '#lib/utils/navigation.ts';
   import { AlbumUserRole } from '@immich/sdk';
-  import { ActionButton, CommandPaletteDefaultProvider, Icon, IconButton, Link } from '@immich/ui';
+  import { ActionButton, Button, CommandPaletteDefaultProvider, Icon, IconButton, Link } from '@immich/ui';
   import {
     mdiAccountEye,
     mdiAccountEyeOutline,
+    mdiAccountPlusOutline,
     mdiArrowLeft,
     mdiDotsHorizontal,
     mdiDotsVertical,
@@ -434,42 +435,59 @@
                    the album owner, so this self-hides for every other caller. -->
               <AlbumSharedSpaceLinks {album} />
 
-              <!-- ALBUM SHARING -->
-              {#if album.albumUsers.length > 1 || (album.hasSharedLink && isOwned)}
-                <div class="my-3 flex gap-x-1">
-                  <button
-                    class="flex gap-x-1"
-                    type="button"
-                    onclick={(event) => Actions.Options.onAction({ event, action: Actions.Options })}
-                  >
-                    <!-- owner & users with write access (collaborators) -->
-                    {#each album.albumUsers.filter(({ role }) => role === AlbumUserRole.Editor || role === AlbumUserRole.Owner) as { user } (user.id)}
-                      <UserAvatar {user} size="md" />
-                    {/each}
+              <!-- ALBUM MEMBERS (Gallery, owner 2026-12-24): shown to the owner even when nobody else is in the
+                   album ("Private — only you" + Add people), and to everyone once it is shared — membership
+                   must not be hidden behind a share icon / the Options menu. -->
+              {#if isOwned || album.albumUsers.length > 1 || album.hasSharedLink}
+                <div class="my-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {#if album.albumUsers.length > 1 || album.hasSharedLink}
+                    <button
+                      class="flex gap-x-1"
+                      type="button"
+                      onclick={(event) => Actions.Options.onAction({ event, action: Actions.Options })}
+                    >
+                      <!-- owner & users with write access (collaborators) -->
+                      {#each album.albumUsers.filter(({ role }) => role === AlbumUserRole.Editor || role === AlbumUserRole.Owner) as { user } (user.id)}
+                        <UserAvatar {user} size="md" />
+                      {/each}
 
-                    <!-- display ellipsis if there are readonly users too -->
-                    {#if albumHasViewers}
-                      <IconButton
-                        shape="round"
-                        aria-label={$t('view_all_users')}
-                        color="secondary"
-                        size="medium"
-                        icon={mdiDotsHorizontal}
-                      />
-                    {/if}
+                      <!-- display ellipsis if there are readonly users too -->
+                      {#if albumHasViewers}
+                        <IconButton
+                          shape="round"
+                          aria-label={$t('view_all_users')}
+                          color="secondary"
+                          size="medium"
+                          icon={mdiDotsHorizontal}
+                        />
+                      {/if}
 
-                    {#if album.hasSharedLink && isOwned}
-                      <IconButton
-                        aria-label={$t('shared_link_manage_links')}
-                        color="secondary"
-                        size="medium"
-                        shape="round"
-                        icon={mdiLink}
-                      />
-                    {/if}
-                  </button>
+                      {#if album.hasSharedLink && isOwned}
+                        <IconButton
+                          aria-label={$t('shared_link_manage_links')}
+                          color="secondary"
+                          size="medium"
+                          shape="round"
+                          icon={mdiLink}
+                        />
+                      {/if}
+                    </button>
+                  {:else}
+                    <span class="text-sm text-gray-500 dark:text-gray-400" data-testid="album-private">
+                      {$t('album_private_only_you')}
+                    </span>
+                  {/if}
 
-                  <ActionButton action={Actions.Share} />
+                  {#if isOwned}
+                    <Button
+                      color="primary"
+                      variant="ghost"
+                      size="small"
+                      leadingIcon={mdiAccountPlusOutline}
+                      onclick={(event: MouseEvent) => Actions.AddUsers.onAction({ event, action: Actions.AddUsers })}
+                      data-testid="album-add-people">{$t('album_add_people')}</Button
+                    >
+                  {/if}
                 </div>
               {/if}
 
