@@ -361,10 +361,15 @@ export class AlbumService extends BaseService {
     await this.requireAccess({ auth, permission: Permission.AlbumAssetDelete, ids: [id] });
 
     const album = await this.findOrFail(id, auth.user.id);
+    // Gallery fork (owner, 2026-12-24): an album editor may only remove their own uploads — the album owner
+    // (canAlwaysRemove: AlbumDelete) still removes anything. A space-linked album keeps its rule: a space
+    // editor manages the album's assets whoever uploaded them (#764 / decision C). See removeAssets in
+    // utils/asset.util.ts for why the default fallback was too wide.
+    const spaceLinked = ((await this.sharedSpaceRepository.getSpacesLinkedToAlbum(id)) ?? []).length > 0;
     const results = await removeAssets(
       auth,
       { access: this.accessRepository, bulk: this.albumRepository },
-      { parentId: id, assetIds: dto.ids, canAlwaysRemove: Permission.AlbumDelete },
+      { parentId: id, assetIds: dto.ids, canAlwaysRemove: Permission.AlbumDelete, ownedOnly: !spaceLinked },
     );
     await removeAlbumAssetContributions(
       { event: this.eventRepository, spaceAlbum: this.spaceAlbumRepository },

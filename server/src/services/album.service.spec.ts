@@ -34,6 +34,8 @@ describe(AlbumService.name, () => {
     // #764 cross-owner contribution defaults: no denied asset is contributable / already contributed
     // unless a test opts in, so add/remove behave exactly as before for the non-space cases.
     mocks.sharedSpace.getContributableAssetSpaces.mockResolvedValue([]);
+    // Not a space-linked album unless a test says so (AlbumService.removeAssets: the space rule differs).
+    mocks.sharedSpace.getSpacesLinkedToAlbum.mockResolvedValue([]);
     mocks.spaceAlbum.getContributedAssetIds.mockResolvedValue(new Set());
     mocks.spaceAlbum.addContributedAssets.mockResolvedValue();
     mocks.spaceAlbum.removeContributedAssetIds.mockResolvedValue();
@@ -1946,10 +1948,49 @@ describe(AlbumService.name, () => {
       expect(mocks.album.removeAssetIds).toHaveBeenCalledWith(album.id, [asset.id]);
     });
 
-    it('should allow a shared user to remove assets shared via album sharing', async () => {
+    it('should let an album editor remove their own upload', async () => {
       const user = UserFactory.create();
       const album = AlbumFactory.from().albumUser({ userId: user.id, role: AlbumUserRole.Editor }).build();
-      const asset = AssetFactory.create();
+      const asset = AssetFactory.create({ ownerId: user.id });
+      mocks.access.album.checkSharedAlbumAccess.mockResolvedValue(new Set([album.id]));
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set([asset.id]));
+      mocks.album.getById.mockResolvedValue(getForAlbum(album));
+      mocks.album.getAssetIds.mockResolvedValue(new Set([asset.id]));
+
+      await expect(sut.removeAssets(AuthFactory.create(user), album.id, { ids: [asset.id] })).resolves.toEqual([
+        { success: true, id: asset.id },
+      ]);
+
+      expect(mocks.album.removeAssetIds).toHaveBeenCalledWith(album.id, [asset.id]);
+      // the set is the util's working copy (it deletes from it), so only the shape is asserted here.
+      expect(mocks.access.asset.checkOwnerAccess).toHaveBeenCalledWith(user.id, expect.any(Set), false);
+      expect(mocks.access.asset.checkAlbumAccess).not.toHaveBeenCalled();
+    });
+
+    // Gallery fork (owner, 2026-12-24): an editor may only remove their own uploads — someone else's photo
+    // stays in the album (the web UI only offers Remove from album to the album owner or the asset's owner).
+    it('should not let an album editor remove a photo someone else uploaded', async () => {
+      const user = UserFactory.create();
+      const album = AlbumFactory.from().albumUser({ userId: user.id, role: AlbumUserRole.Editor }).build();
+      const asset = AssetFactory.create({ ownerId: UserFactory.create().id });
+      mocks.access.album.checkSharedAlbumAccess.mockResolvedValue(new Set([album.id]));
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.album.getById.mockResolvedValue(getForAlbum(album));
+      mocks.album.getAssetIds.mockResolvedValue(new Set([asset.id]));
+
+      await expect(sut.removeAssets(AuthFactory.create(user), album.id, { ids: [asset.id] })).resolves.toEqual([
+        { success: false, id: asset.id, error: BulkIdErrorReason.NO_PERMISSION },
+      ]);
+
+      expect(mocks.album.removeAssetIds).not.toHaveBeenCalled();
+      expect(mocks.access.asset.checkAlbumAccess).not.toHaveBeenCalled();
+    });
+
+    it('should keep the space-linked album rule: an editor removes an upload that is not theirs', async () => {
+      const user = UserFactory.create();
+      const album = AlbumFactory.from().albumUser({ userId: user.id, role: AlbumUserRole.Editor }).build();
+      const asset = AssetFactory.create({ ownerId: UserFactory.create().id });
+      mocks.sharedSpace.getSpacesLinkedToAlbum.mockResolvedValue([{ id: 'space-1' }] as never);
       mocks.access.album.checkSharedAlbumAccess.mockResolvedValue(new Set([album.id]));
       mocks.access.asset.checkAlbumAccess.mockResolvedValue(new Set([asset.id]));
       mocks.album.getById.mockResolvedValue(getForAlbum(album));
