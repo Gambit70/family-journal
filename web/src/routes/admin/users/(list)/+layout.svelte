@@ -38,9 +38,12 @@
   const users = $derived(query.data);
 
   // Gallery (owner, 2026-12-24): active accounts first, deactivated ones grouped at the bottom under their
-  // own heading — the people you actually deal with are the ones at the top of the list.
-  const activeUsers = $derived(users.filter((user) => !user.deletedAt));
-  const deactivatedUsers = $derived(users.filter((user) => !!user.deletedAt));
+  // own heading — the people you actually deal with are the ones at the top of the list. Each group is sorted
+  // by name (the server returns users newest-first by createdAt), case-insensitively in the UI's language.
+  const byName = (a: UserAdminResponseDto, b: UserAdminResponseDto) =>
+    a.name.localeCompare(b.name, $locale || undefined, { sensitivity: 'base' });
+  const activeUsers = $derived(users.filter((user) => !user.deletedAt).sort(byName));
+  const deactivatedUsers = $derived(users.filter((user) => !!user.deletedAt).sort(byName));
 
   const { Create } = $derived(getUserAdminsActions($t));
 
