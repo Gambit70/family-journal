@@ -5,7 +5,7 @@
   import { getUserAdminQuery, updateUserAdminMutation } from '#lib/queries/user-admin.query.ts';
   import { Route } from '#lib/route.ts';
   import { ByteUnit, convertFromBytes, convertToBytes } from '#lib/utils/byte-units.ts';
-  import { Field, FormModal, Input, Link, NumberInput, Switch, Text } from '@immich/ui';
+  import { Field, FormModal, Input, Link, NumberInput, PasswordInput, Switch, Text } from '@immich/ui';
   import { mdiAccountEditOutline } from '@mdi/js';
   import { createQuery } from '@tanstack/svelte-query';
   import { t } from 'svelte-i18n';
@@ -25,6 +25,15 @@
   let storageLabel = $derived(user.storageLabel || '');
   const previousQuota = $derived(user.quotaSizeInBytes);
 
+  // Gallery (owner, 2026-12-24): assign a password of your choosing here instead of the random one the
+  // Reset password action generates. Blank leaves the password alone (an empty string must never be sent —
+  // it would be stored as the password). The switch is the account's own "change at next sign-in" flag, so
+  // this is also where the flag a reset set can be turned back off.
+  let password = $state('');
+  // The flag is seeded once from the loaded user; the switch then edits the state.
+  // svelte-ignore state_referenced_locally
+  let shouldChangePassword = $state(user.shouldChangePassword);
+
   let quotaSize = $derived(
     typeof user.quotaSizeInBytes === 'number' ? convertFromBytes(user.quotaSizeInBytes, ByteUnit.GiB) : undefined,
   );
@@ -42,7 +51,20 @@
 
     await executeMutation(
       updateUserAdminMutation,
-      [{ id: user.id, userAdminUpdateDto: { email, name, storageLabel, quotaSizeInBytes: quotaSizeBytes, isAdmin } }],
+      [
+        {
+          id: user.id,
+          userAdminUpdateDto: {
+            email,
+            name,
+            storageLabel,
+            quotaSizeInBytes: quotaSizeBytes,
+            isAdmin,
+            shouldChangePassword,
+            ...(password && { password }),
+          },
+        },
+      ],
       { onSuccess: onClose },
     );
   };
@@ -55,6 +77,15 @@
 
   <Field label={$t('name')} required class="mt-4">
     <Input bind:value={name} />
+  </Field>
+
+  <Field label={$t('new_password')} class="mt-4">
+    <PasswordInput bind:value={password} autocomplete="new-password" />
+    <Text size="small" color="muted">{$t('admin_user_set_password_hint')}</Text>
+  </Field>
+
+  <Field label={$t('admin.require_password_change_on_login')} class="mt-4">
+    <Switch bind:checked={shouldChangePassword} class="mt-2" />
   </Field>
 
   <Field label={$t('admin.quota_size_gib')} class="mt-4">

@@ -476,6 +476,8 @@
   "admin_user_albums_empty": "No album access yet",
   "admin_user_albums_failed": "Could not update album access",
   "admin_user_albums_pick": "Choose albums to add",
+  "admin_user_set_password_hint": "Leave blank to keep the current password",
+  "admin_users_deactivated": "Deactivated ({count})",
   "album_add_photos_or_videos": "Photos or videos",
   "album_add_write_note": "Write a note",
   "album_calendar": "Calendar",
