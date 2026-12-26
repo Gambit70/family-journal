@@ -56,7 +56,6 @@ export const getAlbumsActions = ($t: MessageFormatter) => {
 
 export const getAlbumActions = ($t: MessageFormatter, album: AlbumResponseDto) => {
   const isOwned = isAlbumOwner(album);
-  const isEditor = isAlbumEditor(album);
 
   const AddUsers: ActionItem = {
     title: $t('add_user'),
@@ -91,13 +90,13 @@ export const getAlbumActions = ($t: MessageFormatter, album: AlbumResponseDto) =
     onAction: () => handleDownloadAlbum(album),
   };
 
-  // Gallery (#990): editing follows the server's Permission.AlbumUpdate (owner ∪ editor), so an
-  // album editor can change the album's name, description and creation date. Share and delete stay
-  // owner-only (Permission.AlbumDelete is owner-only; share keeps the stricter UI gate).
+  // Gallery fork (owner, 2026-12-25): album settings follow the server's Permission.AlbumUpdate,
+  // which is now OWNER-only — name, description, created date, order, comments toggle and cover are
+  // the album owner's to change. Editors keep adding/removing their own uploads and tagging.
   const Edit: ActionItem = {
     title: $t('edit_album'),
     icon: mdiRenameOutline,
-    $if: () => isEditor,
+    $if: () => isOwned,
     onAction: () => modalManager.show(AlbumEditModal, { album }),
   };
 

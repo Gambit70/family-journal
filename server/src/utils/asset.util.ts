@@ -35,16 +35,22 @@ export const getAssetFiles = (files: AssetFile[]) => ({
 export const addAssets = async (
   auth: AuthDto,
   repositories: { access: AccessRepository; bulk: IBulkAsset },
-  dto: { parentId: string; assetIds: string[]; permission: Permission },
+  dto: { parentId: string; assetIds: string[]; permission: Permission; ownedOnly?: boolean },
 ) => {
   const { access, bulk } = repositories;
   const existingAssetIds = await bulk.getAssetIds(dto.parentId, dto.assetIds);
   const notPresentAssetIds = dto.assetIds.filter((id) => !existingAssetIds.has(id));
-  const allowedAssetIds = await checkAccess(access, {
-    auth,
-    permission: dto.permission,
-    ids: notPresentAssetIds,
-  });
+  // Gallery fork (owner, 2026-12-25): with `ownedOnly` only the uploader may add an asset — the album
+  // add paths (create / add / add-to-albums) pass it, so "Add to album" means "add my own photo".
+  // Permission.AssetShare carries an album arm (upstream immich-32609), which would let any member of
+  // album A add someone else's photo simply because that photo happens to be in album A too.
+  const allowedAssetIds = dto.ownedOnly
+    ? await access.asset.checkOwnerAccess(auth.user.id, new Set(notPresentAssetIds), false)
+    : await checkAccess(access, {
+        auth,
+        permission: dto.permission,
+        ids: notPresentAssetIds,
+      });
 
   const results: BulkIdResponseDto[] = [];
   for (const assetId of dto.assetIds) {

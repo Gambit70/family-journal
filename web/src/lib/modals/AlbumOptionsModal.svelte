@@ -9,6 +9,7 @@
     getAlbumActions,
     handleRemoveUserFromAlbum,
     handleUpdateUserAlbumRole,
+    isAlbumOwner,
   } from '#lib/services/album.service.ts';
   import {
     AlbumUserRole,
@@ -34,6 +35,11 @@
     () => queryClient,
   );
   const album = $derived(query.data ?? initialAlbum);
+  // Gallery fork (owner, 2026-12-25): album settings (order, comments, members/roles, shared links)
+  // are the album OWNERS' to change — the server's Permission.AlbumUpdate is owner-only. A member who
+  // is not an owner can still open this sheet to see who else is in the album.
+  const isOwned = $derived(isAlbumOwner(album));
+  const locked = $derived(readOnly || !isOwned);
 
   const handleRoleSelect = async (user: UserResponseDto, role: AlbumUserRole | 'none') => {
     if (role === 'none') {
@@ -63,7 +69,7 @@
         <Text size="medium" fontWeight="semi-bold">{$t('settings')}</Text>
         <div class="mt-2 grid gap-y-3 ps-2">
           {#if album.order}
-            <Field label={$t('display_order')} disabled={readOnly}>
+            <Field label={$t('display_order')} disabled={locked}>
               <Select
                 value={album.order}
                 options={[
@@ -74,7 +80,7 @@
               />
             </Field>
           {/if}
-          <Field label={$t('comments_and_likes')} description={$t('let_others_respond')} disabled={readOnly}>
+          <Field label={$t('comments_and_likes')} description={$t('let_others_respond')} disabled={locked}>
             <Switch
               checked={album.isActivityEnabled}
               onCheckedChange={(checked) => updateAlbum({ isActivityEnabled: checked })}
@@ -86,7 +92,7 @@
       <div>
         <HStack fullWidth class="mb-2 justify-between">
           <Text size="medium" fontWeight="semi-bold">{$t('users')}</Text>
-          {#if !readOnly}
+          {#if !locked}
             <HeaderActionButton action={AddUsers} />
           {/if}
         </HStack>
@@ -102,7 +108,7 @@
               <!-- Gallery fork (2026-12-20): an album may carry several owners (the one-owner index is
                    gone), so Owner can be given to anyone and an owner's role can be changed — the
                    server refuses only demoting/removing the album's LAST owner. -->
-              <Field class="w-32" disabled={readOnly}>
+              <Field class="w-32" disabled={locked}>
                 <Select
                   value={role}
                   options={[
@@ -118,7 +124,7 @@
           {/each}
         </div>
       </div>
-      {#if !readOnly}
+      {#if !locked}
         <div class="mb-4">
           <HStack class="mb-2 justify-between">
             <Text size="medium" fontWeight="semi-bold">{$t('shared_links')}</Text>

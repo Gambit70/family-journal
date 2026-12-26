@@ -283,7 +283,10 @@ export const getAssetActions = (
     title: $t('add_to_album'),
     icon: mdiPlus,
     shortcuts: [{ key: 'l' }],
-    $if: () => asset.visibility !== AssetVisibility.Locked && !asset.isTrashed,
+    // Gallery fork (owner, 2026-12-25): only the uploader can add a photo to an album — the server's
+    // album add paths check asset ownership (AssetShare's album arm no longer lets a member add
+    // someone else's photo).
+    $if: () => isOwner && asset.visibility !== AssetVisibility.Locked && !asset.isTrashed,
     onAction: () => modalManager.show(AssetAddToAlbumModal, { assetIds: [asset.id] }),
   };
 

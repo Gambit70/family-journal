@@ -157,11 +157,12 @@ export class AlbumService extends BaseService {
       }
     }
 
-    const allowedAssetIdsSet = await this.checkAccess({
-      auth,
-      permission: Permission.AssetShare,
-      ids: dto.assetIds || [],
-    });
+    // Gallery fork (owner, 2026-12-25): only the uploader's own photos can go into a new album.
+    const allowedAssetIdsSet = await this.accessRepository.asset.checkOwnerAccess(
+      auth.user.id,
+      new Set(dto.assetIds || []),
+      false,
+    );
     const assetIds = [...allowedAssetIdsSet].map((id) => id);
 
     const userMetadata = await this.userRepository.getMetadata(auth.user.id);
@@ -230,7 +231,7 @@ export class AlbumService extends BaseService {
     const results = await addAssets(
       auth,
       { access: this.accessRepository, bulk: this.albumRepository },
-      { parentId: id, assetIds: dto.ids, permission: Permission.AssetShare },
+      { parentId: id, assetIds: dto.ids, permission: Permission.AssetShare, ownedOnly: true },
     );
 
     const { id: firstNewAssetId } = results.find(({ success }) => success) || {};
@@ -279,7 +280,12 @@ export class AlbumService extends BaseService {
       return results;
     }
 
-    const allowedAssetIds = await this.checkAccess({ auth, permission: Permission.AssetShare, ids: dto.assetIds });
+    // Gallery fork (owner, 2026-12-25): only the uploader may add an asset to an album.
+    const allowedAssetIds = await this.accessRepository.asset.checkOwnerAccess(
+      auth.user.id,
+      new Set(dto.assetIds),
+      false,
+    );
     // #764 cross-owner contributions: assets without AssetShare may still land in a space-linked album
     // as `album_space_asset` bookmarks, exactly as in the single-album `addAssets` path.
     const deniedAssetIds = [...new Set(dto.assetIds).difference(allowedAssetIds)];

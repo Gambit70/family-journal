@@ -415,7 +415,7 @@
             <!-- ALBUM TITLE (hidden on a calendar day — Phase E: the album description must not read
                  as that day's caption) -->
             <section class="pt-8 md:pt-24">
-              <AlbumTitle id={album.id} albumName={album.albumName} {isEditor} />
+              <AlbumTitle id={album.id} albumName={album.albumName} isEditor={isOwned} />
 
               {#if album.assetCount > 0}
                 <AlbumSummary {album} />
@@ -491,7 +491,7 @@
                 </div>
               {/if}
 
-              <AlbumDescription id={album.id} {isEditor} description={album.description} />
+              <AlbumDescription id={album.id} isEditor={isOwned} description={album.description} />
             </section>
           {/if}
 
@@ -557,7 +557,7 @@
             <SetVisibilityAction menuItem onVisibilitySet={handleSetVisibility} />
             {#if !filtered.showSearchResults}<AlbumStackBulkActions />{/if}
           {/if}
-          {#if isEditor && assetMultiSelectManager.assets.length === 1}
+          {#if isOwned && assetMultiSelectManager.assets.length === 1}
             <MenuOption
               text={$t('set_as_album_cover')}
               icon={mdiImageOutline}

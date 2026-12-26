@@ -266,13 +266,10 @@ const checkOtherAccess = async (access: AccessRepository, request: OtherAccessRe
     }
 
     case Permission.AlbumUpdate: {
-      const isOwner = await access.album.checkOwnerAccess(auth.user.id, ids);
-      const isShared = await access.album.checkSharedAlbumAccess(
-        auth.user.id,
-        ids.difference(isOwner),
-        AlbumUserRole.Editor,
-      );
-      return isOwner.union(isShared);
+      // Gallery fork (owner, 2026-12-25): album settings — name, description, created date, display
+      // order, comments toggle and cover — are the album OWNERS' to change. An editor (or viewer) of a
+      // shared album keeps adding/removing their own uploads and tagging people, and nothing more.
+      return await access.album.checkOwnerAccess(auth.user.id, ids);
     }
 
     case Permission.AlbumDelete: {
