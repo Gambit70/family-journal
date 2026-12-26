@@ -153,8 +153,10 @@ export function withTimeBucketAssetFilters<O>(
           // (line 253) flips `deletedAt IS NOT NULL` for the whole query, and the service-layer
           // guard (timeline.service.ts timeBucketChecks) already rejects isTrashed=true on an
           // album/space browse — but flat-gate here too so the album arm never surfaces a trashed
-          // asset even if that guard is bypassed.
-          .where('asset.deletedAt', 'is', null)
+          // asset even if that guard is bypassed. Exception (owner, 2026-12-26): an album OWNER's
+          // "Deleted from this album" list, flagged by `albumOwnerTrash` after the owner check in
+          // galleryTimeBucketOptions — there, the trashed rows ARE the result.
+          .$if(!options.albumOwnerTrash, (qb) => qb.where('asset.deletedAt', 'is', null))
           // #764: contributions come in only when the service resolved albumSpaceIds (the viewer's
           // live member-spaces linking this album); album_user shares and departed members resolve none.
           .innerJoin(

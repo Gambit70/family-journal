@@ -1320,8 +1320,12 @@ describe(TimelineService.name, () => {
     // Trash is an owner-private state; an album/space browse must never enumerate trashed
     // assets. The rejection is flat — even an elevated caller with resolved album access is
     // refused, matching the album-browse visibility guard above.
-    it('rejects isTrashed=true on an albumId browse for getTimeBuckets', async () => {
-      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set(['album-id']));
+    // Gallery fork (owner, 2026-12-26): the ONE exception is the album OWNER's "Deleted from this
+    // album" list (see the album-owner trash listing describe below) — so these refusals are now
+    // about an album the caller is a MEMBER of but does NOT own.
+    it('rejects isTrashed=true on an albumId browse for getTimeBuckets (non-owner member)', async () => {
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.album.checkSharedAlbumAccess.mockResolvedValue(new Set(['album-id']));
       mocks.asset.getTimeBuckets.mockResolvedValue([{ timeBucket: '2024-01-01', count: 1 }]);
 
       await expect(
@@ -1331,8 +1335,9 @@ describe(TimelineService.name, () => {
       expect(mocks.asset.getTimeBuckets).not.toHaveBeenCalled();
     });
 
-    it('rejects isTrashed=true on an albumId browse for getTimeBucket', async () => {
-      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set(['album-id']));
+    it('rejects isTrashed=true on an albumId browse for getTimeBucket (non-owner member)', async () => {
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.album.checkSharedAlbumAccess.mockResolvedValue(new Set(['album-id']));
       mocks.asset.getTimeBucket.mockResolvedValue({ assets: `[{ id: ['asset-id'] }]` });
 
       await expect(
@@ -1499,6 +1504,62 @@ describe(TimelineService.name, () => {
       expect(mocks.asset.getTimeBucket).toHaveBeenCalledWith(
         '2023-08-01',
         expect.objectContaining({ isInAlbum: true }),
+        authStub.admin,
+      );
+    });
+  });
+
+  // Gallery fork (owner, 2026-12-26): the album OWNER's "Deleted from this album" list — the ONE
+  // way a trashed browse may be album-scoped.
+  describe('album-owner trash listing', () => {
+    it('should list trashed assets of an album the caller owns', async () => {
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set(['album-1']));
+      mocks.sharedSpace.getMemberSpaceIdsLinkingAlbum.mockResolvedValue([]);
+      mocks.asset.getTimeBuckets.mockResolvedValue([{ timeBucket: '2024-01-01', count: 1 }]);
+
+      await expect(sut.getTimeBuckets(authStub.admin, { albumId: 'album-1', isTrashed: true })).resolves.toEqual([
+        { timeBucket: '2024-01-01', count: 1 },
+      ]);
+
+      expect(mocks.asset.getTimeBuckets).toHaveBeenCalledWith(
+        expect.objectContaining({ albumId: 'album-1', isTrashed: true, albumOwnerTrash: true }),
+        authStub.admin,
+      );
+    });
+
+    it('should refuse trashed assets of an album the caller does not own', async () => {
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set(['album-1']));
+
+      await expect(sut.getTimeBuckets(authStub.admin, { albumId: 'album-2', isTrashed: true })).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(mocks.asset.getTimeBuckets).not.toHaveBeenCalled();
+    });
+
+    it('should refuse trashed assets when the album browse is mixed with a space', async () => {
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set(['album-1']));
+      mocks.access.sharedSpace.checkMemberAccess.mockResolvedValue(new Set(['space-1']));
+
+      await expect(
+        sut.getTimeBucket(authStub.admin, {
+          timeBucket: '2024-01-01',
+          albumId: 'album-1',
+          spaceId: 'space-1',
+          isTrashed: true,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should not flag albumOwnerTrash on an ordinary album browse', async () => {
+      mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set(['album-1']));
+      mocks.sharedSpace.getMemberSpaceIdsLinkingAlbum.mockResolvedValue([]);
+      mocks.asset.getTimeBuckets.mockResolvedValue([]);
+
+      await sut.getTimeBuckets(authStub.admin, { albumId: 'album-1' });
+
+      expect(mocks.asset.getTimeBuckets).toHaveBeenCalledWith(
+        expect.not.objectContaining({ albumOwnerTrash: true }),
         authStub.admin,
       );
     });

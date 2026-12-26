@@ -188,6 +188,14 @@ export interface TimeBucketOptions extends AssetBuilderOptions, LibraryViewOptio
   `withTimeBucketAssetFilters` can resolve the `asset_favorite` overlay for the right user.
   */
   authUserId?: string;
+  /**
+   * Gallery fork (owner, 2026-12-26): the album OWNER's "Deleted from this album" list — an
+   * album-scoped, `isTrashed: true` browse of an album the CALLER OWNS. Set by
+   * `galleryTimeBucketOptions` after the owner check; relaxes the album arm's
+   * `asset.deletedAt IS NULL` gate so exactly the trashed rows of that album come back (whoever
+   * uploaded them). Never set from request input.
+   */
+  albumOwnerTrash?: boolean;
 }
 
 export interface TimeBucketItem {

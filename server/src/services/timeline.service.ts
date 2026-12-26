@@ -59,7 +59,11 @@ export class TimelineService extends BaseService {
       }
     }
 
-    return { ...options, userIds, ...(await galleryTimeBucketOptions(this, this.sharedSpaceRepository, auth, dto)) };
+    return {
+      ...options,
+      userIds,
+      ...(await galleryTimeBucketOptions(this, this.sharedSpaceRepository, this.accessRepository, auth, dto)),
+    };
   }
 
   private async timeBucketChecks(auth: AuthDto, dto: Partial<TimeBucketDto>) {

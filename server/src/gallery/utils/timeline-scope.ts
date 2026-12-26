@@ -40,7 +40,17 @@ export const galleryTimeBucketChecks = async (access: AccessRepository, auth: Au
   // never enumerate trashed assets. Closes the timeline vector before it reaches the repo
   // (belt-and-suspenders data-layer gate also lives in the album arm of
   // withTimeBucketAssetFilters in gallery/utils/time-bucket-filter.ts, applied by getTimeBucket).
-  if (spaceBrowse && dto.isTrashed === true) {
+  //
+  // Gallery fork (owner, 2026-12-26): the ONE exception is an album OWNER's "Deleted from this
+  // album" list — an album-scoped (albumId, no space) trashed browse of an album the CALLER OWNS.
+  // Shared-space mixes and every non-owner album still refuse.
+  const albumOwnerTrash =
+    dto.albumId !== undefined &&
+    !dto.spaceId &&
+    !dto.spacePersonId &&
+    dto.isTrashed === true &&
+    (await access.album.checkOwnerAccess(auth.user.id, new Set([dto.albumId]))).has(dto.albumId);
+  if (spaceBrowse && dto.isTrashed === true && !albumOwnerTrash) {
     throw new BadRequestException('Trashed assets are not available when browsing a shared space or album');
   }
 
@@ -106,6 +116,7 @@ export const galleryTimeBucketChecks = async (access: AccessRepository, auth: Au
 export const galleryTimeBucketOptions = async (
   service: Pick<GalleryBaseService, 'resolveViewerScope'>,
   sharedSpaceRepository: SharedSpaceRepository,
+  access: AccessRepository,
   auth: AuthDto,
   dto: Partial<TimeBucketDto>,
 ) => {
@@ -116,10 +127,22 @@ export const galleryTimeBucketOptions = async (
     ? await getAlbumSpaceIds({ auth, albumId: dto.albumId, repository: sharedSpaceRepository })
     : undefined;
 
+  // Gallery fork (owner, 2026-12-26): the album OWNER's "Deleted from this album" list — an
+  // album-scoped trashed browse of an album the caller owns. Resolved here (from the caller, never
+  // from the request) so the repo arm can relax its deletedAt gate; galleryTimeBucketChecks refuses
+  // everything else that tries to mix trash with an album.
+  const albumOwnerTrash =
+    !!dto.albumId &&
+    !dto.spaceId &&
+    !dto.spacePersonId &&
+    dto.isTrashed === true &&
+    (await access.album.checkOwnerAccess(auth.user.id, new Set([dto.albumId]))).has(dto.albumId);
+
   return {
     ...(await service.resolveViewerScope(auth, 'timeline', { ...dto })),
     bucketSize: dto.bucketSize ?? TimeBucketSize.Month,
     albumSpaceIds,
+    ...(albumOwnerTrash ? { albumOwnerTrash: true } : {}),
     // #1041: the REQUESTING user's own id, distinct from `userIds` (which also carries partner ids).
     // See TimeBucketOptions.callerId — the hidden-scope subtraction attaches ONLY here.
     callerId: dto.userId ? auth.user.id : undefined,
