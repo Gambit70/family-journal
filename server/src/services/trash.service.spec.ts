@@ -49,6 +49,19 @@ describe(TrashService.name, () => {
       expect(mocks.job.queue.mock.calls).toEqual([]);
     });
 
+    // Gallery fork (owner, 2026-12-26): an album OWNER may restore a photo deleted from their album
+    // ("Deleted from this album") — restoring only hands it back to its uploader.
+    it('should let an album owner restore a photo deleted from their album', async () => {
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set(['asset1']));
+      mocks.trash.restoreAll.mockResolvedValue(0);
+
+      await sut.restoreAssets(authStub.user1, { ids: ['asset1'] });
+
+      expect(mocks.access.asset.checkAlbumOwnerAccess).toHaveBeenCalledWith('user-id', new Set(['asset1']));
+      expect(mocks.trash.restoreAll).toHaveBeenCalledWith(['asset1']);
+    });
+
     it('should clean up conflicting tombstones on restore', async () => {
       mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set(['asset1', 'asset2']));
       mocks.trash.restoreAll.mockResolvedValue(0);

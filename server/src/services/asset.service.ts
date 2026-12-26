@@ -38,7 +38,11 @@ import {
   Permission,
   QueueName,
 } from 'src/enum.js';
-import { requireAssetEditAccess } from 'src/gallery/utils/access-grants.js';
+import {
+  checkAssetEditAccess,
+  requireAlbumOwnerMetadataEdit,
+  requireAssetEditAccess,
+} from 'src/gallery/utils/access-grants.js';
 import { applyAssetResponseOverlay } from 'src/gallery/utils/asset-response-overlay.js';
 import { afterAssetUpdate, beforeAssetUpdate, beforeAssetUpdateAll } from 'src/gallery/utils/asset-update-hooks.js';
 import { logCrossOwnerEdit } from 'src/gallery/utils/cross-owner-edit.js';
@@ -115,7 +119,12 @@ export class AssetService extends BaseService {
   }
 
   async update(auth: AuthDto, id: string, dto: UpdateAssetDto): Promise<AssetResponseDto> {
-    await requireAssetEditAccess(this.accessRepository, { auth, ids: [id] });
+    const editAccess = await checkAssetEditAccess(this.accessRepository, { auth, ids: [id] });
+    if (!editAccess.has(id)) {
+      // Gallery fork (owner, 2026-12-26): an album OWNER may correct the description, taken date and
+      // location of any photo in their album — and nothing else on someone else's photo.
+      await requireAlbumOwnerMetadataEdit(this.accessRepository, { auth, ids: [id], fields: Object.keys(dto) });
+    }
 
     // rbac-3: visibility AND livePhotoVideoId are owner-only structural writes (see updateAll). A space editor
     // holds edit access over other members' assets via checkSpaceEditAccess, but must not flip their visibility
@@ -188,7 +197,18 @@ export class AssetService extends BaseService {
       dateTimeRelative,
       timeZone,
     } = dto;
-    await requireAssetEditAccess(this.accessRepository, { auth, ids });
+    const editAccess = await checkAssetEditAccess(this.accessRepository, { auth, ids });
+    const uneditableIds = ids.filter((id) => !editAccess.has(id));
+    if (uneditableIds.length > 0) {
+      // Gallery fork (owner, 2026-12-26): an album OWNER may correct description / taken date /
+      // location in bulk on any photo in their album; any other field, or a photo outside the
+      // caller's albums, falls back to the ordinary owner / space-editor rule.
+      await requireAlbumOwnerMetadataEdit(this.accessRepository, {
+        auth,
+        ids: uneditableIds,
+        fields: Object.keys(dto).filter((key) => key !== 'ids'),
+      });
+    }
 
     // rbac-3: `visibility` is destructive — flipping an asset to Locked/Hidden strips it from the owner's
     // albums (removeAssetsFromAll) and #757-tombstones it off every member device. Edit access grants a space
@@ -487,7 +507,18 @@ export class AssetService extends BaseService {
   async deleteAll(auth: AuthDto, dto: AssetBulkDeleteDto): Promise<void> {
     const { ids, force } = dto;
 
-    await this.requireAccess({ auth, permission: Permission.AssetDelete, ids });
+    const owned = await this.checkAccess({ auth, permission: Permission.AssetDelete, ids });
+    // Gallery fork (owner, 2026-12-26): an album OWNER may trash any photo in their album — soft only.
+    // Ownership never moves: the photo lands in the UPLOADER's Trash and is purged from there. A
+    // permanent delete (`force`) stays the uploader's alone.
+    const allowed = force
+      ? owned
+      : owned.union(
+          await this.accessRepository.asset.checkAlbumOwnerAccess(auth.user.id, new Set(ids).difference(owned)),
+        );
+    if (allowed.size !== new Set(ids).size) {
+      throw new BadRequestException(`Not found or no ${Permission.AssetDelete} access`);
+    }
     await this.assetRepository.updateAll(ids, {
       deletedAt: new Date(),
       status: force ? AssetStatus.Deleted : AssetStatus.Trashed,

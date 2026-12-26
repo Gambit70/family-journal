@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { OnEvent, OnJob } from 'src/decorators.js';
 import { BulkIdsDto } from 'src/dtos/asset-ids.response.dto.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
@@ -15,7 +15,15 @@ export class TrashService extends BaseService {
       return { count: 0 };
     }
 
-    await this.requireAccess({ auth, permission: Permission.AssetDelete, ids });
+    const owned = await this.checkAccess({ auth, permission: Permission.AssetDelete, ids });
+    // Gallery fork (owner, 2026-12-26): an album OWNER may restore a photo deleted from their album
+    // ("Deleted from this album"). Restoring only hands it back to its uploader — nothing destructive.
+    const allowed = owned.union(
+      await this.accessRepository.asset.checkAlbumOwnerAccess(auth.user.id, new Set(ids).difference(owned)),
+    );
+    if (allowed.size !== new Set(ids).size) {
+      throw new BadRequestException(`Not found or no ${Permission.AssetDelete} access`);
+    }
     await this.trashRepository.restoreAll(ids);
     await this.galleryDuplicateRepository.deleteConflictingTombstones(auth.user.id, ids);
     await this.eventRepository.emit('AssetRestoreAll', { assetIds: ids, userId: auth.user.id });

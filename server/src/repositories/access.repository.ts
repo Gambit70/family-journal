@@ -196,6 +196,55 @@ class AssetAccess {
       });
   }
 
+  /**
+   * Gallery fork (owner, 2026-12-26): album-owner powers — the assets that sit in an album the
+   * caller OWNS (`album_user.role = owner`). Deliberately NO `asset.deletedAt` filter: a trashed
+   * photo keeps its `album_asset` row, which is what lets an owner see it under "Deleted from this
+   * album" and restore it. Soft-deleted albums never count; live-photo pairs resolve like
+   * checkAlbumAccess above.
+   */
+  @GenerateSql({ params: [DummyValue.UUID, DummyValue.UUID_SET] })
+  @ChunkedSet({ paramIndex: 1 })
+  async checkAlbumOwnerAccess(userId: string, assetIds: Set<string>) {
+    if (assetIds.size === 0) {
+      return new Set<string>();
+    }
+
+    return this.db
+      .with('target', (qb) => qb.selectNoFrom(sql`array[${sql.join([...assetIds])}]::uuid[]`.as('ids')))
+      .selectFrom('album')
+      .innerJoin('album_asset as albumAssets', 'album.id', 'albumAssets.albumId')
+      .innerJoin('asset', (join) => join.onRef('asset.id', '=', 'albumAssets.assetId'))
+      .innerJoin('album_user as albumOwners', (join) =>
+        join
+          .onRef('album.id', '=', 'albumOwners.albumId')
+          .on('albumOwners.role', '=', sql.lit(AlbumUserRole.Owner))
+          .on('albumOwners.userId', '=', asUuid(userId)),
+      )
+      .crossJoin('target')
+      .select(['asset.id', 'asset.livePhotoVideoId'])
+      .where((eb) =>
+        eb.or([
+          eb('asset.id', '=', sql<string>`any(target.ids)`),
+          eb('asset.livePhotoVideoId', '=', sql<string>`any(target.ids)`),
+        ]),
+      )
+      .where('album.deletedAt', 'is', null)
+      .execute()
+      .then((assets) => {
+        const allowedIds = new Set<string>();
+        for (const asset of assets) {
+          if (asset.id && assetIds.has(asset.id)) {
+            allowedIds.add(asset.id);
+          }
+          if (asset.livePhotoVideoId && assetIds.has(asset.livePhotoVideoId)) {
+            allowedIds.add(asset.livePhotoVideoId);
+          }
+        }
+        return allowedIds;
+      });
+  }
+
   @GenerateSql({ params: [DummyValue.UUID, DummyValue.UUID_SET] })
   @ChunkedSet({ paramIndex: 1 })
   async checkOwnerAccess(userId: string, assetIds: Set<string>, hasElevatedPermission: boolean | undefined) {

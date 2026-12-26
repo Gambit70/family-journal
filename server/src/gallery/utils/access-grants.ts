@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { AuthDto } from 'src/dtos/auth.dto.js';
 import { AlbumUserRole, Permission } from 'src/enum.js';
 import { AccessRepository } from 'src/repositories/access.repository.js';
@@ -71,6 +71,44 @@ export const requireAssetEditAccess = async (access: AccessRepository, request: 
   const allowed = await checkAssetEditAccess(access, request);
   if (request.ids.some((id) => !allowed.has(id))) {
     throw new BadRequestException(`Not found or no ${Permission.AssetUpdate} access`);
+  }
+};
+
+/**
+ * Gallery fork (owner, 2026-12-26): album-owner powers. An album OWNER holds the album's memories, so
+ * on any photo in their album — whoever uploaded it — they may:
+ *  - trash it (soft only; ownership never moves, the photo lands in the UPLOADER's Trash and is
+ *    purged from there) and restore it;
+ *  - correct its description, taken date and location — the fields the album's Change date /
+ *    Change description / Change location actions send.
+ * Everything else (visibility, archive, rating, duplicate grouping, permanent delete) stays the
+ * uploader's alone. The ids come from `access.asset.checkAlbumOwnerAccess`, which resolves
+ * `album_user.role = owner` and deliberately includes trashed photos.
+ */
+export const ALBUM_OWNER_EDITABLE_FIELDS: readonly string[] = [
+  'description',
+  'dateTimeOriginal',
+  'dateTimeRelative',
+  'timeZone',
+  'latitude',
+  'longitude',
+];
+
+export const requireAlbumOwnerMetadataEdit = async (
+  access: AccessRepository,
+  { auth, ids, fields }: { auth: AuthDto; ids: string[]; fields: string[] },
+): Promise<void> => {
+  const albumOwned = await access.asset.checkAlbumOwnerAccess(auth.user.id, new Set(ids));
+  if (ids.some((id) => !albumOwned.has(id))) {
+    // Same message as the ordinary edit gate: never say whether a foreign id exists.
+    throw new BadRequestException(`Not found or no ${Permission.AssetUpdate} access`);
+  }
+
+  const disallowed = fields.filter((field) => !ALBUM_OWNER_EDITABLE_FIELDS.includes(field));
+  if (disallowed.length > 0) {
+    throw new ForbiddenException(
+      `An album owner may only change the description, date and location of another member's photo (not: ${disallowed.join(', ')})`,
+    );
   }
 };
 

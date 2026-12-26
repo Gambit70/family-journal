@@ -744,6 +744,44 @@ describe(AssetService.name, () => {
       );
     });
 
+    // Gallery fork (owner, 2026-12-26): an album OWNER may correct description / date / location on
+    // any photo in their album — and nothing else.
+    it('should let an album owner change the description of another member’s photo', async () => {
+      const asset = AssetFactory.create();
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set([asset.id]));
+      // the album member's read access, for the trailing `this.get(auth, id)`
+      mocks.access.asset.checkAlbumAccess.mockResolvedValue(new Set([asset.id]));
+      mocks.sharedSpace.findSpaceForAssetAndUser.mockResolvedValue(void 0 as any);
+      mocks.asset.getById.mockResolvedValue(getForAsset(asset));
+      mocks.asset.update.mockResolvedValue(getForAsset(asset));
+
+      await sut.update(authStub.admin, asset.id, { description: 'From the album owner' });
+
+      expect(mocks.access.asset.checkAlbumOwnerAccess).toHaveBeenCalledWith(
+        authStub.admin.user.id,
+        new Set([asset.id]),
+      );
+      expect(mocks.asset.upsertExif).toHaveBeenCalledWith(
+        expect.objectContaining({
+          exif: { assetId: asset.id, description: 'From the album owner', lockedProperties: ['description'] },
+          lockedPropertiesBehavior: 'append',
+        }),
+      );
+    });
+
+    it('should refuse an album owner changing another member’s visibility', async () => {
+      const asset = AssetFactory.create();
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set([asset.id]));
+
+      await expect(
+        sut.update(authStub.admin, asset.id, { visibility: AssetVisibility.Archive }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(mocks.asset.update).not.toHaveBeenCalled();
+    });
+
     it('should update the exif rating', async () => {
       const asset = AssetFactory.create();
       mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set([asset.id]));
@@ -1191,6 +1229,31 @@ describe(AssetService.name, () => {
 
       // No owner-only field → the owner-split guard never runs → editor keeps their metadata-edit capability.
       expect(mocks.asset.updateAllExif).toHaveBeenCalledWith(['asset-2'], { rating: 3 });
+    });
+
+    // Gallery fork (owner, 2026-12-26): an album OWNER may correct description / taken date / location
+    // in bulk on any photo in their album; anything else stays the uploader's call.
+    it('should let an album owner change the taken date of another member’s photo', async () => {
+      const auth = AuthFactory.create();
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set(['asset-2']));
+
+      await sut.updateAll(auth, { ids: ['asset-2'], dateTimeOriginal: '2020-01-01T10:00:00.000Z' });
+
+      expect(mocks.access.asset.checkAlbumOwnerAccess).toHaveBeenCalledWith(auth.user.id, new Set(['asset-2']));
+      expect(mocks.asset.updateAllExif).toHaveBeenCalledWith(['asset-2'], {
+        dateTimeOriginal: '2020-01-01T10:00:00.000Z',
+      });
+    });
+
+    it('should refuse an album owner changing another member’s rating in bulk', async () => {
+      const auth = AuthFactory.create();
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set(['asset-2']));
+
+      await expect(sut.updateAll(auth, { ids: ['asset-2'], rating: 3 })).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(mocks.asset.updateAllExif).not.toHaveBeenCalled();
     });
 
     // duplicateId is the owner's duplicate clean-up — not part of the space-editor grant.
@@ -1698,6 +1761,32 @@ describe(AssetService.name, () => {
         assetIds: ['asset1'],
         userId: authStub.user1.user.id,
       });
+    });
+
+    // Gallery fork (owner, 2026-12-26): an album OWNER may trash any photo in their album — soft only.
+    it('should let an album owner trash another member’s asset', async () => {
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set(['asset1']));
+
+      await sut.deleteAll(authStub.user1, { ids: ['asset1'], force: false });
+
+      expect(mocks.access.asset.checkAlbumOwnerAccess).toHaveBeenCalledWith('user-id', new Set(['asset1']));
+      expect(mocks.asset.updateAll).toHaveBeenCalledWith(['asset1'], {
+        deletedAt: expect.any(Date),
+        status: AssetStatus.Trashed,
+      });
+    });
+
+    it('should not let an album owner permanently delete another member’s asset', async () => {
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      mocks.access.asset.checkAlbumOwnerAccess.mockResolvedValue(new Set(['asset1']));
+
+      await expect(sut.deleteAll(authStub.user1, { ids: ['asset1'], force: true })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+
+      expect(mocks.access.asset.checkAlbumOwnerAccess).not.toHaveBeenCalled();
+      expect(mocks.asset.updateAll).not.toHaveBeenCalled();
     });
   });
 
