@@ -7,6 +7,8 @@
   "add_to_album_toggle": "Toggle selection for {album}",
   "add_to_collection_non_owned_space_albums_only": "Your selection includes photos owned by other people. Those can only be added to albums in a space where you are an owner or editor.",
   "add_to_collection_restricted_to_space": "Your selection includes photos owned by other members, so only albums in this space can accept them.",
+  "deleted_from_this_album": "Deleted from this album",
+  "deleted_from_this_album_empty": "Nothing deleted from this album",
   "add_to_collections_count": "Add to {count}",
   "add_to_shared_album": "Add to shared album",
   "add_to_space": "Add to space",

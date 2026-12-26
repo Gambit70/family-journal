@@ -31,6 +31,7 @@
   import AlbumAddMenu from '#lib/gallery/album-add/AlbumAddMenu.svelte';
   import AlbumPeopleBulkOption from '#lib/gallery/album-people/AlbumPeopleBulkOption.svelte';
   import AlbumPeopleMenuOption from '#lib/gallery/album-people/AlbumPeopleMenuOption.svelte';
+  import AlbumDeletedPhotosModal from '#lib/gallery/album/AlbumDeletedPhotosModal.svelte';
   import { monthKey, monthKeyOfDate, parseMonthParam } from '#lib/gallery/calendar/calendar-month.ts';
   import FilteredTimeline from '#lib/gallery/filtered-timeline/FilteredTimeline.svelte';
   import {
@@ -67,7 +68,15 @@
   import { handleError } from '#lib/utils/handle-error.ts';
   import { isAlbumsRoute, navigate, type AssetGridRouteSearchParams } from '#lib/utils/navigation.ts';
   import { AlbumUserRole } from '@immich/sdk';
-  import { ActionButton, Button, CommandPaletteDefaultProvider, Icon, IconButton, Link } from '@immich/ui';
+  import {
+    ActionButton,
+    Button,
+    CommandPaletteDefaultProvider,
+    Icon,
+    IconButton,
+    Link,
+    modalManager,
+  } from '@immich/ui';
   import {
     mdiAccountEye,
     mdiAccountEyeOutline,
@@ -80,6 +89,7 @@
     mdiLink,
     mdiPlus,
     mdiPresentationPlay,
+    mdiTrashCanOutline,
   } from '@mdi/js';
   import { onDestroy, onMount } from 'svelte';
   import { t } from 'svelte-i18n';
@@ -650,6 +660,15 @@
                     icon={mdiImageOutline}
                     text={$t('select_album_cover')}
                     onClick={() => (viewMode = AlbumPageViewMode.SELECT_THUMBNAIL)}
+                  />
+                {/if}
+                {#if isOwned}
+                  <!-- Gallery fork (owner, 2026-12-26): the album owner's "Deleted from this album" —
+                       trashed photos still in the album, with Restore / Remove from album. -->
+                  <MenuOption
+                    icon={mdiTrashCanOutline}
+                    text={$t('deleted_from_this_album')}
+                    onClick={() => modalManager.show(AlbumDeletedPhotosModal, { album })}
                   />
                 {/if}
 

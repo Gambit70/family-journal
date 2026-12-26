@@ -7,6 +7,12 @@ import { checkAccess } from 'src/utils/access.js';
 type Grant = (access: AccessRepository, userId: string, ids: Set<string>) => Promise<Set<string>>;
 
 const spaceAssetRead: Grant = (access, userId, ids) => access.spaceAsset.checkSpaceAccess(userId, ids);
+// Gallery fork (owner, 2026-12-26): read/view also cover any photo in an album the caller OWNS. That
+// adds exactly the TRASHED photos of that album (a member can already read the live ones —
+// checkAlbumAccess filters deletedAt), which is what lets the owner's "Deleted from this album" list
+// show thumbnails of another member's deleted photo. Download is deliberately not widened.
+const assetReadWithAlbumOwner: Grant = async (access, userId, ids) =>
+  (await spaceAssetRead(access, userId, ids)).union(await access.asset.checkAlbumOwnerAccess(userId, ids));
 const spaceAssetEdit: Grant = (access, userId, ids) => access.spaceAsset.checkSpaceEditAccess(userId, ids);
 const spaceStackRead: Grant = (access, userId, ids) => access.spaceAsset.checkSpaceStackAccess(userId, ids);
 const spaceAlbumRead: Grant = (access, userId, ids) => access.spaceAlbum.checkSpaceLinkedAlbumReadAccess(userId, ids);
@@ -18,8 +24,8 @@ once, after upstream's grants, over the ids upstream did not grant. Shared-link 
 checkSharedLinkAccess narrows inline, and the Person* replacement stays inline because it removes upstream grants.
 */
 export const galleryAccessGrants: Partial<Record<Permission, Grant>> = {
-  [Permission.AssetRead]: spaceAssetRead,
-  [Permission.AssetView]: spaceAssetRead,
+  [Permission.AssetRead]: assetReadWithAlbumOwner,
+  [Permission.AssetView]: assetReadWithAlbumOwner,
   [Permission.AssetDownload]: spaceAssetRead,
 
   // #734: asset edits (rotate/crop/trim and revert): owner OR space Owner/Editor over a member's asset, the same rule
