@@ -33,9 +33,8 @@
     <Field label={$t('include_shared_partner_assets')}>
       <Switch bind:checked={settings.withPartners} />
     </Field>
-    <Field label={$t('include_shared_albums')}>
-      <Switch bind:checked={settings.withSharedAlbums} />
-    </Field>
+    <!-- Gallery fork (owner, 2026-12-25): the pins of every album you can open are always on the map
+         now (album access is the default scope, server-side), so there is no "shared albums" switch. -->
     <Field label={$t('show_asset_panel_on_map')}>
       <Switch bind:checked={settings.showAssetPanel} />
     </Field>

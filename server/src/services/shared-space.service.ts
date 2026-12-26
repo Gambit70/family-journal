@@ -99,6 +99,7 @@ import { createCrossOwnerMergeAuthorizer } from 'src/utils/merge-policy.js';
 import { mimeTypes } from 'src/utils/mime-types.js';
 import { isFaceSuggestionEnabled } from 'src/utils/misc.js';
 import { transformFaceBoundingBox } from 'src/utils/transform.js';
+import { albumAccessPredicate } from 'src/utils/viewer-scope.js';
 
 const ROLE_HIERARCHY: Record<SharedSpaceRole, number> = {
   [SharedSpaceRole.Viewer]: 0,
@@ -1731,6 +1732,9 @@ export class SharedSpaceService extends BaseService {
       // albumConfinedToViewer's shared-space re-gate: album membership is already the
       // boundary here, matching the grid and the old map endpoint — see the comment above.
       userIds: dto.spaceId || dto.albumId ? undefined : [auth.user.id],
+      // Gallery fork (owner, 2026-12-25): the unfiltered map spans the Search universe — own (and
+      // partner) pins PLUS every pin in an album the caller can access.
+      ownershipPredicate: dto.spaceId || dto.albumId ? undefined : albumAccessPredicate(auth),
       // #763: the favourite overlay resolves against the CALLER, which userIds no longer names on
       // the space/album arms above.
       authUserId: auth.user.id,

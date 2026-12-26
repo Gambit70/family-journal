@@ -14,7 +14,10 @@ export class MapService extends BaseService {
       userIds.push(...partnerIds);
     }
 
-    const albumIds = options.withSharedAlbums ? await this.albumRepository.getAllIds(auth.user.id) : [];
+    // Gallery fork (owner, 2026-12-25): album access is the map's default scope, not an opt-in — the
+    // pins of every album the caller can open are included whatever `withSharedAlbums` says (the
+    // flag stays in the API for compatibility; the web toggle is gone).
+    const albumIds = await this.albumRepository.getAllIds(auth.user.id);
 
     const { timelineSpaceIds } = await this.resolveViewerScope(auth, 'map', options);
     const searchOptions: MapMarkerSearchOptions = {

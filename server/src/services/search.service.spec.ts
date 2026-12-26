@@ -835,6 +835,8 @@ describe(SearchService.name, () => {
           size: 100,
           embedding: '[1, 2, 3]',
           userIds: [authStub.user1.user.id],
+          // Gallery fork (owner, 2026-12-25): album membership widens the search universe.
+          ownershipPredicate: expect.any(Function),
           viewingUserId: authStub.user1.user.id,
           callerId: authStub.user1.user.id,
           authUserId: authStub.user1.user.id,

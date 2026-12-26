@@ -17,6 +17,7 @@ import { DummyValue, GenerateSql } from 'src/decorators.js';
 import { MapAsset } from 'src/dtos/asset-response.dto.js';
 import { SearchFilter, SearchOrder } from 'src/dtos/search.dto.js';
 import { AssetStatus, AssetType, AssetVisibility, VectorIndex } from 'src/enum.js';
+import { inAccessibleAlbumTimeline } from 'src/gallery/utils/favorites-scope.js';
 import type { LibraryViewOptions } from 'src/gallery/utils/library-view.js';
 import { buildSearchSmartQueries } from 'src/gallery/utils/smart-search.js';
 import { notOtherFaceOfSameVideo } from 'src/gallery/utils/video-face-search.js';
@@ -160,6 +161,9 @@ export interface SearchTagOptions {
   tagMatchAny?: boolean;
 }
 
+/** Gallery fork (owner, 2026-12-25): the album-membership arm of a search universe. */
+export type OwnershipPredicate = (eb: ExpressionBuilder<DB, keyof DB>) => Expression<SqlBool>;
+
 export interface SearchAlbumOptions {
   albumIds?: string[];
   /**
@@ -170,6 +174,14 @@ export interface SearchAlbumOptions {
   SearchService queries (database.ts:600-607) — do not flip this default.
   */
   albumAccessIsBoundary?: boolean;
+  /**
+   * Gallery fork (owner, 2026-12-25): album membership is the centre of the app, so the search
+   * universe is the caller's (and partners') own photos PLUS every photo in an album the caller can
+   * access. Built by the service from the AUTHENTICATED caller (albumAccessPredicate in
+   * src/utils/viewer-scope.ts), OR'd with the owner arm; the timeline-space arm still ORs on top.
+   * Absent = upstream behaviour (own + partner photos only).
+   */
+  ownershipPredicate?: OwnershipPredicate;
 }
 
 export interface SearchSpaceOptions extends LibraryViewOptions {
@@ -594,9 +606,12 @@ export class SearchRepository {
     // predicate only ever references `asset.*`, so the emitted SQL is unaffected.
     const viewerScope = () => {
       const eb = expressionBuilder<DB, 'asset'>();
+      const ownerArm = eb('asset.ownerId', '=', anyUuid(userIds));
       return ownedOrSharedWithViewer(
         eb,
-        eb('asset.ownerId', '=', anyUuid(userIds)),
+        // Gallery fork (owner, 2026-12-25): Places spans the same universe as Search — own (and
+        // partner) photos plus every photo in an album the caller can access.
+        authUserId ? eb.or([ownerArm, inAccessibleAlbumTimeline(eb, authUserId)]) : ownerArm,
         timelineSpaceIds?.length
           ? { scope: { spaceIds: timelineSpaceIds }, albumTimelineGate: 'space-tab' }
           : undefined,

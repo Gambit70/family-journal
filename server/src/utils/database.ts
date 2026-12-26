@@ -623,16 +623,19 @@ export function searchAssetBuilderLegacy(kysely: Kysely<DB>, options: AssetSearc
     .$if(!!options.libraryId, (qb) => qb.where('asset.libraryId', '=', asUuid(options.libraryId!)))
     .$if(!!options.userIds && (!options.spaceId || !!options.timelineSpaceIds), (qb) =>
       // A space-confined search (spaceId, no timeline spaces) scopes ownership in its own arm above.
-      qb.where((eb) =>
-        ownedOrSharedWithViewer(
+      qb.where((eb) => {
+        const ownerArm = eb('asset.ownerId', '=', anyUuid(options.userIds!));
+        return ownedOrSharedWithViewer(
           eb,
-          eb('asset.ownerId', '=', anyUuid(options.userIds!)),
+          // Gallery fork (owner, 2026-12-25): the caller's album membership widens the universe —
+          // see SearchAlbumOptions.ownershipPredicate (built by SearchService from the caller only).
+          options.ownershipPredicate ? eb.or([ownerArm, options.ownershipPredicate(eb)]) : ownerArm,
           options.timelineSpaceIds && {
             scope: { spaceIds: options.timelineSpaceIds },
             albumTimelineGate: 'space-tab',
           },
-        ),
-      ),
+        );
+      }),
     )
     .$if(!!options.encodedVideoPath, (qb) =>
       qb

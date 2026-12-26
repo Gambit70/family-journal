@@ -4,10 +4,11 @@
 // per-surface difference is a row in `surfaceRule` below, not a comment at a call site. Sits above
 // `shared-space-album-scope.ts`, which turns these ids into SQL.
 import { BadRequestException } from '@nestjs/common';
-import { Kysely, SqlBool, Transaction, sql } from 'kysely';
+import { Expression, ExpressionBuilder, Kysely, SqlBool, Transaction, sql } from 'kysely';
 import { AuthDto } from 'src/dtos/auth.dto.js';
 import { SearchFilter } from 'src/dtos/search.dto.js';
 import { AssetVisibility } from 'src/enum.js';
+import { inAccessibleAlbumTimeline } from 'src/gallery/utils/favorites-scope.js';
 import { checkLibraryView, type LibraryViewOptions } from 'src/gallery/utils/library-view.js';
 import { FaceIdentityRepository } from 'src/repositories/face-identity.repository.js';
 import type { AssetSearchScope } from 'src/repositories/search.repository.js';
@@ -295,6 +296,20 @@ export const structuredSearchViewerRequest = (dto: StructuredSearchRequest, albu
 };
 
 /**
+ * Gallery fork (owner, 2026-12-25): album membership is the centre of the app. The search universe
+ * is therefore "my photos (and my partners') PLUS every photo in an album I can access" — the album
+ * arm is `inAccessibleAlbum` for the AUTHENTICATED caller. Services hand this to the flat search /
+ * filtered-map options (`ownershipPredicate`) and OR it into the V3 scope; `getAssetsByCity` (Places)
+ * builds the same arm inline.
+ */
+export const albumAccessPredicate =
+  (auth: AuthDto) =>
+  (eb: ExpressionBuilder<DB, keyof DB>): Expression<SqlBool> =>
+    inAccessibleAlbumTimeline(eb, auth.user.id);
+
+/**
+ * Gallery's hooks on upstream's structured-search scope, from the resolved viewer scope. They give search V3 the
+/**
 Gallery's hooks on upstream's structured-search scope, from the resolved viewer scope. They give search V3 the
 flat search's rules: the universe is the viewer and partners plus, on a `withSharedSpaces` request, what their
 timeline spaces share with them; album-confined parts get the album re-gate and count contributions made through
@@ -324,7 +339,9 @@ export const searchScopeV3 = (
     ownershipPredicate: (eb) =>
       ownedOrSharedWithViewer(
         eb,
-        eb('asset.ownerId', '=', anyUuid(userIds)),
+        // Gallery fork (owner, 2026-12-25): the caller's album membership widens the universe, as on
+        // the flat search — album-confined filters still search their albums alone.
+        eb.or([eb('asset.ownerId', '=', anyUuid(userIds)), inAccessibleAlbumTimeline(eb, auth.user.id)]),
         dto.withSharedSpaces && spaceIds ? { scope: { spaceIds }, albumTimelineGate: 'space-tab' } : undefined,
       ),
     albumConfinedPredicate: (eb) => albumConfinedToViewer(eb, spaceIds),

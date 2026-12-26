@@ -32,7 +32,7 @@ import {
   TagSuggestionResponseDto,
 } from 'src/gallery/dtos/search.dto.js';
 import { assertGallerySearchScope } from 'src/gallery/utils/search-scope.js';
-import { AssetSearchScope } from 'src/repositories/search.repository.js';
+import { AssetSearchScope, type OwnershipPredicate } from 'src/repositories/search.repository.js';
 import { BaseService } from 'src/services/base.service.js';
 import { requireElevatedPermission } from 'src/utils/access.js';
 import { getMyPartnerIds } from 'src/utils/asset.util.js';
@@ -43,6 +43,7 @@ import { applyLockedVisibilityPolicy, collectFilterIds } from 'src/utils/search-
 import {
   StructuredSearchRequest,
   ViewerScope,
+  albumAccessPredicate,
   searchScopeV3,
   structuredSearchViewerRequest,
 } from 'src/utils/viewer-scope.js';
@@ -60,6 +61,9 @@ type ResolvedSmartSearch = {
     // Optional: an `albumIds` scope deliberately leaves this unset so the album access check is the
     // boundary and `albumConfinedToViewer` re-gates; see resolveSmartSearch.
     userIds?: string[];
+    // Gallery fork (owner, 2026-12-25): album membership widens the universe — see
+    // albumAccessPredicate in src/utils/viewer-scope.ts.
+    ownershipPredicate?: OwnershipPredicate;
     callerId?: string;
     authUserId: string;
     timelineSpaceIds?: string[];
@@ -181,6 +185,9 @@ export class SearchService extends BaseService {
         checksum,
         visibility: dto.visibility ?? (auth.session?.hasElevatedPermission ? undefined : 'not-locked'),
         userIds,
+        // Gallery fork (owner, 2026-12-25): album membership widens the search universe (see
+        // albumAccessPredicate in src/utils/viewer-scope.ts).
+        ownershipPredicate: albumAccessPredicate(auth),
         viewingUserId: auth.user.id,
         authUserId: favoriteViewerId(auth),
         orderDirection: dto.order ?? AssetOrder.Desc,
@@ -210,6 +217,7 @@ export class SearchService extends BaseService {
       ...resolvedDto,
       visibility: dto.visibility ?? (auth.session?.hasElevatedPermission ? undefined : 'not-locked'),
       userIds,
+      ownershipPredicate: albumAccessPredicate(auth),
       viewingUserId: auth.user.id,
       authUserId: auth.user.id,
     });
@@ -236,6 +244,7 @@ export class SearchService extends BaseService {
       authUserId: auth.user.id,
       visibility: dto.visibility ?? (auth.session?.hasElevatedPermission ? undefined : 'not-locked'),
       userIds,
+      ownershipPredicate: albumAccessPredicate(auth),
       viewingUserId: auth.user.id,
     });
     return items.map((item) => mapAsset(item, { auth }));
@@ -257,6 +266,7 @@ export class SearchService extends BaseService {
       ...resolvedDto,
       visibility: dto.visibility ?? (auth.session?.hasElevatedPermission ? undefined : 'not-locked'),
       userIds,
+      ownershipPredicate: albumAccessPredicate(auth),
       viewingUserId: auth.user.id,
       authUserId: auth.user.id,
     });
@@ -634,6 +644,9 @@ export class SearchService extends BaseService {
       // Undefined under an album scope — the AlbumRead check above is the boundary there, and
       // `albumConfinedToViewer` in the query builder is what re-gates visibility and trash.
       userIds: albumScoped ? undefined : await this.getUserIdsToSearch(auth, visibility),
+      // Gallery fork (owner, 2026-12-25): album membership widens the smart-search universe too;
+      // under an album scope the album is the whole universe, so no arm is added.
+      ownershipPredicate: albumScoped ? undefined : albumAccessPredicate(auth),
       // Always set, unlike userIds: the facets' people list needs the viewer even when nothing is
       // owner-scoped. See SearchEmbeddingOptions.callerId.
       callerId: auth.user.id,

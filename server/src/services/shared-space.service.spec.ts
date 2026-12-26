@@ -10987,7 +10987,7 @@ describe(SharedSpaceService.name, () => {
       });
     });
 
-    it('should link album when actor is album_user editor (not owner)', async () => {
+    it('should refuse to link an album when the actor is only an album editor (album settings are owner-only)', async () => {
       const auth = factory.auth({ user: { isAdmin: false } });
       const space = factory.sharedSpace({ faceRecognitionEnabled: false });
       const albumId = newUuid();
@@ -10998,32 +10998,14 @@ describe(SharedSpaceService.name, () => {
       });
 
       mocks.sharedSpace.getMember.mockResolvedValue(member);
-      // Actor is not the album owner but is a shared-album editor
+      // Gallery fork (owner, 2026-12-25): Permission.AlbumUpdate is owner-only now, so an album
+      // editor can no longer link the album into a space (an album setting).
       mocks.access.album.checkOwnerAccess.mockResolvedValue(new Set());
       mocks.access.album.checkSharedAlbumAccess.mockResolvedValue(new Set([albumId]));
-      mocks.sharedSpace.addAlbum.mockResolvedValue({
-        spaceId: space.id,
-        albumId,
-        addedById: auth.user.id,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        createId: newUuid(),
-        updateId: newUuid(),
-      } as any);
-      mocks.sharedSpace.getById.mockResolvedValue(space);
-      mocks.sharedSpace.update.mockResolvedValue(space);
-      mocks.album.getById.mockResolvedValue({ albumName: 'Test Album' } as any);
-      mocks.sharedSpace.logActivity.mockResolvedValue(void 0);
 
-      await sut.linkAlbum(auth, space.id, albumId);
+      await expect(sut.linkAlbum(auth, space.id, albumId)).rejects.toThrow('Not found or no album.update access');
 
-      expect(mocks.sharedSpace.addAlbum).toHaveBeenCalledWith({
-        spaceId: space.id,
-        albumId,
-        addedById: auth.user.id,
-        // No folder requested, so the link lands at the space root.
-        folderId: null,
-      });
+      expect(mocks.sharedSpace.addAlbum).not.toHaveBeenCalled();
     });
 
     it('should link an album when non-admin spaceEditor who owns the album (no admin gate)', async () => {

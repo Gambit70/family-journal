@@ -68,6 +68,22 @@ export function inAccessibleAlbum(eb: ExpressionBuilder<DB, keyof DB>, viewerId:
 }
 
 /**
+ * The album-membership arm of a SEARCH universe (owner, 2026-12-25): the albums the viewer can open,
+ * at the visibilities an album actually shows — Timeline and Archive. Hidden and Locked stay the
+ * owner's private state, exactly as on the album grid; the viewer's OWN photos come in through the
+ * ownership arm whatever their visibility, so nothing of the caller's is lost by this gate.
+ */
+export function inAccessibleAlbumTimeline(
+  eb: ExpressionBuilder<DB, keyof DB>,
+  viewerId: string,
+): Expression<SqlBool> {
+  return eb.and([
+    inAccessibleAlbum(eb, viewerId),
+    eb('asset.visibility', 'in', [AssetVisibility.Timeline, AssetVisibility.Archive]),
+  ]);
+}
+
+/**
 The timeline-bucket half of {@link isFavoritesAcrossScope}: on a widened browse with visibility unset (which the
 services accept only for favourites), an archived photo comes in only when it is the caller's own. Keyed on the
 widening flags, not on `isFavorite`, so a facet that drops its own favourite filter still keeps the gate.
