@@ -556,6 +556,13 @@
             <ArchiveAction menuItem unarchive={assetMultiSelectManager.isAllArchived} onArchive={filtered.onArchive} />
             <SetVisibilityAction menuItem onVisibilitySet={handleSetVisibility} />
             {#if !filtered.showSearchResults}<AlbumStackBulkActions />{/if}
+          {:else if isOwned}
+            <!-- Gallery fork (owner, 2026-12-26): an album OWNER may correct the description, taken
+                 date and location of any photo in the album — the rest (rotate, archive, visibility,
+                 stacks) stays the uploader's call. All selected ids are editable here. -->
+            <ChangeDate menuItem editableSelectedAssetIds={assetMultiSelectManager.assets.map(({ id }) => id)} />
+            <ChangeDescription menuItem editableSelectedAssetIds={assetMultiSelectManager.assets.map(({ id }) => id)} />
+            <ChangeLocation menuItem editableSelectedAssetIds={assetMultiSelectManager.assets.map(({ id }) => id)} />
           {/if}
           {#if isOwned && assetMultiSelectManager.assets.length === 1}
             <MenuOption

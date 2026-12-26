@@ -13,7 +13,7 @@
   import { assetViewerManager } from '#lib/managers/asset-viewer-manager.svelte.ts';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { languageManager } from '#lib/managers/language-manager.svelte.ts';
-  import { getAlbumAssetActions } from '#lib/services/album.service.ts';
+  import { getAlbumAssetActions, isAlbumOwner } from '#lib/services/album.service.ts';
   import { getGlobalActions } from '#lib/services/app.service.ts';
   import { getAssetActions } from '#lib/services/asset.service.ts';
   import { getPersonAssetActions } from '#lib/services/person.service.ts';
@@ -62,6 +62,12 @@
 
   const { space } = $derived.by(getViewerSpace());
   const isOwner = $derived(authManager.authenticated && asset.ownerId === authManager.user.id);
+  // Gallery fork (owner, 2026-12-26): an album OWNER may trash any photo in their album — the photo
+  // lands in its uploader's Trash. Only when this viewer was opened from an album the caller owns.
+  const isViewingAlbumOwner = $derived(!!album && isAlbumOwner(album));
+  // A trashed photo's delete button is the permanent one (uploader only), so an album owner sees it
+  // only while the photo is still live.
+  const canTrash = $derived(isOwner || (isViewingAlbumOwner && !asset.isTrashed));
   const isLocked = $derived(asset.visibility === AssetVisibility.Locked);
   // #734: a space Owner/Editor may edit a member's asset. Server-authoritative via `asset.canEdit`
   // on a single-asset read; falls back to ownership otherwise (see `canEditAsset`).
@@ -141,7 +147,7 @@
     <ActionButton action={Actions.RotateRight} />
     <ActionButton action={Actions.Edit} />
 
-    {#if isOwner}
+    {#if canTrash}
       <DeleteAction {asset} {onAction} {preAction} {onUndoDelete} />
     {/if}
 

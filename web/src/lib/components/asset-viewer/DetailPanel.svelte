@@ -25,6 +25,7 @@
   import { createPreloadedQuery, queryClient } from '#lib/queries/client.ts';
   import { getPublicConfigQuery } from '#lib/queries/config-public.query.ts';
   import { Route } from '#lib/route.ts';
+  import { isAlbumOwner } from '#lib/services/album.service.ts';
   import { locale } from '#lib/stores/preferences.store.ts';
   import { truncateMiddle } from '#lib/utils.ts';
   import { canEditAsset } from '#lib/utils/asset-editability.ts';
@@ -57,6 +58,10 @@
   let isOwner = $derived(authManager.authenticated && authManager.user.id === asset.ownerId);
   // #734: a space Owner/Editor may edit a member's asset (server-authoritative `asset.canEdit`).
   let canEdit = $derived(canEditAsset(asset, { userId: authManager.authenticated ? authManager.user.id : undefined }));
+  // Gallery fork (owner, 2026-12-26): an album OWNER may correct the description, taken date and
+  // location of any photo in their album — those three fields only (rating, tags, people stay the
+  // uploader's / the album editor's call, as on the server).
+  const canEditMetadata = $derived(canEdit || (!!currentAlbum && isAlbumOwner(currentAlbum)));
   // R4/E2 — shared links get NO filter affordance at all (they have no timeline to land on).
   let canFilter = $derived(!authManager.isSharedLink);
 
@@ -154,7 +159,7 @@
       </section>
     {/if}
 
-    <DetailPanelDescription {asset} isOwner={canEdit} {canFilter} />
+    <DetailPanelDescription {asset} isOwner={canEditMetadata} {canFilter} />
     <DetailPanelRating {asset} isOwner={canEdit} {canFilter} />
     <DetailPanelPeople
       {asset}
@@ -176,7 +181,7 @@
         <Text size="small" color="muted">{$t('no_exif_info_available')}</Text>
       {/if}
 
-      <DetailPanelDate {asset} isOwner={canEdit} {canFilter} />
+      <DetailPanelDate {asset} isOwner={canEditMetadata} {canFilter} />
 
       <div class="flex gap-4 py-4" data-testid="detail-panel-filename">
         <div><Icon icon={mdiImageOutline} size="24" /></div>
@@ -287,7 +292,7 @@
         </div>
       {/if}
 
-      <DetailPanelLocation isOwner={canEdit} {canFilter} {asset} />
+      <DetailPanelLocation isOwner={canEditMetadata} {canFilter} {asset} />
     </div>
   </section>
 
