@@ -218,7 +218,6 @@ describe(ServerService.name, () => {
         maintenanceMode: false,
         minFaces: 3,
         availableMemoryTypes: [
-          'on_this_day',
           'recent_trip',
           'month_recap',
           'favorites_throwback',
@@ -258,7 +257,6 @@ describe(ServerService.name, () => {
       const result = await sut.getSystemConfig();
 
       expect(result.availableMemoryTypes).toEqual([
-        'on_this_day',
         'month_recap',
         'favorites_throwback',
         'on_this_day_place',

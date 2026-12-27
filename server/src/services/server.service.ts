@@ -17,7 +17,7 @@ import {
 } from 'src/dtos/server.dto.js';
 import { StorageFolder, SyncRequestType, SystemMetadataKey } from 'src/enum.js';
 import {
-  MEMORY_TYPE_KEYS,
+  USER_MEMORY_TYPE_KEYS,
   getAdminAvailableMemoryTypeKeys,
 } from 'src/gallery/services/memory-rules/memory-type.metadata.js';
 import { isActiveDistanceThreshold } from 'src/gallery/utils/smart-search.js';
@@ -199,7 +199,11 @@ export class ServerService extends BaseService {
       mapLightStyleUrl: config.map.lightStyle,
       maintenanceMode: false,
       minFaces: config.machineLearning.facialRecognition.minFaces,
-      availableMemoryTypes: MEMORY_TYPE_KEYS.filter((key) => getAdminAvailableMemoryTypeKeys(config.memories).has(key)),
+      // Gallery fork (owner, 2026-12-28): the keys a client offers as per-user memory switches. `on_this_day`
+      // is an album memory and has no personal switch, so it is not in this list.
+      availableMemoryTypes: USER_MEMORY_TYPE_KEYS.filter((key) =>
+        getAdminAvailableMemoryTypeKeys(config.memories).has(key),
+      ),
     };
   }
 

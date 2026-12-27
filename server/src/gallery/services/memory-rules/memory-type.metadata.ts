@@ -36,6 +36,17 @@ export const MEMORY_TYPE_METADATA: MemoryTypeMetadata[] = [
 
 export const MEMORY_TYPE_KEYS = MEMORY_TYPE_METADATA.map((m) => m.key);
 
+/**
+Gallery fork (owner, 2026-12-28): the keys a user may switch on or off for themselves. `on_this_day` is an
+album memory — "on this day should relate to album, not user" — so it has no personal switch: only the admin
+toggle (`getAdminAvailableMemoryTypeKeys`) and the per-album generation pass decide it. Every `kind: 'rule'`
+key keeps its per-user toggle.
+*/
+const isUserConfigurable = (meta: MemoryTypeMetadata) => meta.kind === 'rule';
+
+/** keys offered as per-user switches (`availableMemoryTypes` on the server config) */
+export const USER_MEMORY_TYPE_KEYS = MEMORY_TYPE_METADATA.filter((m) => isUserConfigurable(m)).map((m) => m.key);
+
 /** legacy SystemConfig.memories boolean field name per type key, for back-compat folding */
 export const LEGACY_MEMORY_CONFIG_KEYS: Record<string, 'recentTrips'> = {
   recent_trip: 'recentTrips',
@@ -44,9 +55,9 @@ export const LEGACY_MEMORY_CONFIG_KEYS: Record<string, 'recentTrips'> = {
 export const getMemoryTypeMetadata = (key: string): MemoryTypeMetadata | undefined =>
   MEMORY_TYPE_METADATA.find((m) => m.key === key);
 
-/** full map of key -> defaultEnabled; used as the per-user preferences default */
+/** full map of user-configurable key -> defaultEnabled; used as the per-user preferences default */
 export const buildDefaultMemoryTypeMap = (): Record<string, boolean> =>
-  Object.fromEntries(MEMORY_TYPE_METADATA.map((m) => [m.key, m.defaultEnabled]));
+  Object.fromEntries(MEMORY_TYPE_METADATA.filter((m) => isUserConfigurable(m)).map((m) => [m.key, m.defaultEnabled]));
 
 /** derive the config key of a persisted memory record */
 export const getMemoryTypeKeyForMemory = (type: MemoryType, data: unknown): string | undefined => {
@@ -116,6 +127,10 @@ A memory is visible unless its type maps to a KNOWN registry key that is current
 unavailable (admin) or disabled (user). Saved memories and memories whose type key is
 unknown/underivable are always shown, including upstream's `birthday` type (OD-3) and the
 `rule`/`birthday` rows Gallery's retired birthday rule left behind.
+
+Gallery fork (owner, 2026-12-28): `on_this_day` (kind `'on_this_day'`) is an album memory with no personal
+switch, so a user's `types.on_this_day` is ignored — only the admin toggle can hide it. A stale `false` from
+before that decision must not keep a user's album memories hidden.
 */
 export const isMemoryTypeVisible = (
   memory: { type: MemoryType; data: unknown; isSaved: boolean },
@@ -126,8 +141,12 @@ export const isMemoryTypeVisible = (
     return true;
   }
   const key = getMemoryTypeKeyForMemory(memory.type, memory.data);
-  if (key === undefined || getMemoryTypeMetadata(key) === undefined) {
+  if (key === undefined) {
     return true;
   }
-  return availableTypes.has(key) && isMemoryTypeEnabledForUser(userTypes, key);
+  const meta = getMemoryTypeMetadata(key);
+  if (meta === undefined) {
+    return true;
+  }
+  return availableTypes.has(key) && (meta.kind === 'on_this_day' || isMemoryTypeEnabledForUser(userTypes, key));
 };

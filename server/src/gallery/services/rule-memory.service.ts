@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { DateTime } from 'luxon';
-import { UserAdmin } from 'src/database.js';
 import { OnJob } from 'src/decorators.js';
 import type { SystemConfig } from 'src/dtos/config.dto.js';
 import { DatabaseLock, JobName, MemoryType, QueueName, SystemMetadataKey } from 'src/enum.js';
@@ -56,21 +55,6 @@ const isVisibleOn = (row: Pick<MemoryOverlapRow, 'showAt' | 'hideAt'>, target: D
   const start = target.startOf('day').toJSDate();
   const end = target.endOf('day').toJSDate();
   return (row.showAt === null || row.showAt <= end) && (row.hideAt === null || row.hideAt >= start);
-};
-
-/**
-Gallery hook in upstream's MemoryGenerate: on-this-day is generated only for users who have the type enabled,
-and only while an admin has not disabled it.
-*/
-export const getOnThisDayUsers = <T extends Pick<UserAdmin, 'id' | 'metadata'>>(
-  users: T[],
-  memories: SystemConfig['memories'],
-): T[] => {
-  const availableTypes = getAdminAvailableMemoryTypeKeys(memories);
-  const userTypesById = new Map(users.map((user) => [user.id, getPreferences(user.metadata ?? []).memories.types]));
-  return availableTypes.has('on_this_day')
-    ? users.filter((user) => isMemoryTypeEnabledForUser(userTypesById.get(user.id), 'on_this_day'))
-    : [];
 };
 
 /**

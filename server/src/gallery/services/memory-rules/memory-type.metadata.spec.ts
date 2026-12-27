@@ -3,12 +3,14 @@ import * as favoritesThrowback from 'src/gallery/services/memory-rules/favorites
 import {
   MEMORY_TYPE_KEYS,
   MEMORY_TYPE_METADATA,
+  USER_MEMORY_TYPE_KEYS,
   buildDefaultMemoryTypeMap,
   getAdminAvailableMemoryTypeKeys,
   getMemoryTypeFloor,
   getMemoryTypeKeyForMemory,
   getMemoryTypeMetadata,
   isMemoryTypeEnabledForUser,
+  isMemoryTypeVisible,
 } from 'src/gallery/services/memory-rules/memory-type.metadata.js';
 import * as monthRecap from 'src/gallery/services/memory-rules/month-recap.rule.js';
 import * as onThisDayPlace from 'src/gallery/services/memory-rules/on-this-day-place.rule.js';
@@ -93,10 +95,28 @@ describe('memory-type.metadata', () => {
     });
   });
 
+  describe('USER_MEMORY_TYPE_KEYS', () => {
+    // Owner decision 2026-12-28: "on this day should relate to album, not user" — no personal switch.
+    it('lists every rule key and never on_this_day', () => {
+      expect(USER_MEMORY_TYPE_KEYS).toEqual([
+        'recent_trip',
+        'month_recap',
+        'favorites_throwback',
+        'on_this_day_place',
+        'season_recap',
+        'people_together',
+        'video_moments',
+        'trip_anniversary',
+        'themed',
+        'person_throwback',
+      ]);
+      expect(USER_MEMORY_TYPE_KEYS).not.toContain('on_this_day');
+    });
+  });
+
   describe('buildDefaultMemoryTypeMap', () => {
-    it('returns all keys enabled', () => {
+    it('returns every user-configurable key enabled, and no on_this_day', () => {
       expect(buildDefaultMemoryTypeMap()).toEqual({
-        on_this_day: true,
         recent_trip: true,
         month_recap: true,
         favorites_throwback: true,
@@ -108,6 +128,7 @@ describe('memory-type.metadata', () => {
         themed: true,
         person_throwback: true,
       });
+      expect(buildDefaultMemoryTypeMap()).not.toHaveProperty('on_this_day');
     });
   });
 
@@ -232,6 +253,27 @@ describe('memory-type.metadata', () => {
 
     it('returns false for an unknown key', () => {
       expect(isMemoryTypeEnabledForUser(undefined, 'unknown_key')).toBe(false);
+    });
+  });
+
+  describe('isMemoryTypeVisible', () => {
+    const adminEverything = new Set(MEMORY_TYPE_KEYS);
+
+    // Owner decision 2026-12-28: on_this_day is an album memory with no personal switch, so a stale
+    // `types.on_this_day: false` in a user's preferences must not hide it.
+    it('ignores a user preference for on_this_day, including a stale false', () => {
+      const memory = { type: MemoryType.OnThisDay, data: { year: 2020 }, isSaved: false };
+      expect(isMemoryTypeVisible(memory, adminEverything, { on_this_day: false })).toBe(true);
+    });
+
+    it('still hides an on_this_day memory the admin disabled', () => {
+      const memory = { type: MemoryType.OnThisDay, data: { year: 2020 }, isSaved: false };
+      expect(isMemoryTypeVisible(memory, new Set(USER_MEMORY_TYPE_KEYS), {})).toBe(false);
+    });
+
+    it('keeps honouring a user preference for a rule memory', () => {
+      const memory = { type: MemoryType.Rule, data: { ruleId: 'month_recap' }, isSaved: false };
+      expect(isMemoryTypeVisible(memory, adminEverything, { month_recap: false })).toBe(false);
     });
   });
 

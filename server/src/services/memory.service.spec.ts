@@ -262,7 +262,9 @@ describe(MemoryService.name, () => {
       ]);
     });
 
-    it('should hide an on-this-day memory when the user disabled that type', async () => {
+    // Owner decision 2026-12-28: on_this_day is an album memory with no personal switch, so a stale
+    // `types.on_this_day: false` left in the user's preferences must not hide it.
+    it('should keep an on-this-day memory when the user disabled that type', async () => {
       const userId = newUuid();
       const asset = AssetFactory.create();
       const memory = MemoryFactory.from({ ownerId: userId, type: MemoryType.OnThisDay, data: { year: 2020 } })
@@ -274,7 +276,9 @@ describe(MemoryService.name, () => {
         { key: UserMetadataKey.Preferences, value: { memories: { types: { on_this_day: false } } } },
       ]);
 
-      await expect(sut.search(factory.auth({ user: { id: userId } }), {})).resolves.toEqual([]);
+      await expect(sut.search(factory.auth({ user: { id: userId } }), {})).resolves.toEqual([
+        expect.objectContaining({ id: memory.id }),
+      ]);
     });
 
     it('should return an on-this-day memory when the type is enabled', async () => {
