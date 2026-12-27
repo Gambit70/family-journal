@@ -1,5 +1,4 @@
 import { MemoryType } from 'src/enum.js';
-import * as favoritesThrowback from 'src/gallery/services/memory-rules/favorites-throwback.rule.js';
 import {
   MEMORY_TYPE_KEYS,
   MEMORY_TYPE_METADATA,
@@ -31,7 +30,6 @@ const SMALLEST_EMITTED_SAMPLE: Record<string, number> = {
   on_this_day: 1, // no gate at all — the defect in spec §2.3
   recent_trip: 2, // burst-collapsed, see the dedicated test below
   month_recap: monthRecap.MIN_ASSETS,
-  favorites_throwback: favoritesThrowback.MIN_FAVORITES,
   on_this_day_place: onThisDayPlace.MIN_ASSETS,
   season_recap: seasonRecap.MIN_ASSETS,
   people_together: peopleTogether.MIN_ASSETS,
@@ -59,7 +57,6 @@ describe('memory-type.metadata', () => {
         { key: 'on_this_day', kind: 'on_this_day', defaultEnabled: true, adminConfigurable: true, minAssets: 3 },
         { key: 'recent_trip', kind: 'rule', defaultEnabled: true, adminConfigurable: true, minAssets: 2 },
         { key: 'month_recap', kind: 'rule', defaultEnabled: true, adminConfigurable: true, minAssets: 8 },
-        { key: 'favorites_throwback', kind: 'rule', defaultEnabled: true, adminConfigurable: true, minAssets: 3 },
         { key: 'on_this_day_place', kind: 'rule', defaultEnabled: true, adminConfigurable: true, minAssets: 3 },
         { key: 'season_recap', kind: 'rule', defaultEnabled: true, adminConfigurable: true, minAssets: 10 },
         { key: 'people_together', kind: 'rule', defaultEnabled: true, adminConfigurable: true, minAssets: 4 },
@@ -83,7 +80,6 @@ describe('memory-type.metadata', () => {
         'on_this_day',
         'recent_trip',
         'month_recap',
-        'favorites_throwback',
         'on_this_day_place',
         'season_recap',
         'people_together',
@@ -101,7 +97,6 @@ describe('memory-type.metadata', () => {
       expect(USER_MEMORY_TYPE_KEYS).toEqual([
         'recent_trip',
         'month_recap',
-        'favorites_throwback',
         'on_this_day_place',
         'season_recap',
         'people_together',
@@ -119,7 +114,6 @@ describe('memory-type.metadata', () => {
       expect(buildDefaultMemoryTypeMap()).toEqual({
         recent_trip: true,
         month_recap: true,
-        favorites_throwback: true,
         on_this_day_place: true,
         season_recap: true,
         people_together: true,
@@ -174,7 +168,6 @@ describe('memory-type.metadata', () => {
           'on_this_day',
           'recent_trip',
           'month_recap',
-          'favorites_throwback',
           'on_this_day_place',
           'season_recap',
           'people_together',
@@ -221,7 +214,6 @@ describe('memory-type.metadata', () => {
           'on_this_day',
           'recent_trip',
           'month_recap',
-          'favorites_throwback',
           'on_this_day_place',
           'season_recap',
           'people_together',
@@ -304,7 +296,6 @@ describe('memory-type.metadata', () => {
       const caps: Record<string, number> = {
         recent_trip: recentTrip.ASSET_CAP,
         month_recap: monthRecap.ASSET_CAP,
-        favorites_throwback: favoritesThrowback.ASSET_CAP,
         on_this_day_place: onThisDayPlace.ASSET_CAP,
         season_recap: seasonRecap.ASSET_CAP,
         people_together: peopleTogether.ASSET_CAP,

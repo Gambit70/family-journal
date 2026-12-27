@@ -82,13 +82,6 @@ const TITLE_BUILDERS: Record<string, Builder> = {
   // The whole title is the month and year, so there is no message to wrap it in.
   month_recap: (context, _translate, locale) => monthYearOf(context, locale),
 
-  favorites_throwback: (context, translate, locale) => {
-    const monthYear = monthYearOf(context, locale);
-    return monthYear === undefined
-      ? undefined
-      : translate('memory_favorites_throwback_title', { values: { monthYear } });
-  },
-
   video_moments: (context, translate, locale) => {
     const monthYear = monthYearOf(context, locale);
     return monthYear === undefined ? undefined : translate('memory_video_moments_title', { values: { monthYear } });
@@ -168,11 +161,6 @@ const SUBTITLE_BUILDERS: Record<string, Builder> = {
   month_recap: assetCountSubtitle,
   season_recap: assetCountSubtitle,
   themed: assetCountSubtitle,
-
-  favorites_throwback: (context, translate) => {
-    const count = asNumber(context, 'count');
-    return count === undefined ? undefined : translate('memory_favorites_throwback_subtitle', { values: { count } });
-  },
 
   video_moments: (context, translate) => {
     const count = asNumber(context, 'count');

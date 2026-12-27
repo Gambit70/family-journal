@@ -162,7 +162,6 @@ describe('/server', () => {
           'on_this_day',
           'recent_trip',
           'month_recap',
-          'favorites_throwback',
           'on_this_day_place',
           'season_recap',
           'people_together',

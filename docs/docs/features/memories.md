@@ -80,7 +80,6 @@ The built-in types each have a stable key used in configuration:
 | `on_this_day`         | On this day             | "N years ago" photo memories                                                  |
 | `recent_trip`         | Recent trips            | Recent trip rule memories                                                     |
 | `month_recap`         | This month              | A past year's photos from this calendar month, shown early in the month       |
-| `favorites_throwback` | Favorite moments        | Your favorite photos from this calendar month in a past year                  |
 | `on_this_day_place`   | On this day, in a place | This date across two or more past years, when those days cluster in one place |
 | `season_recap`        | Season recap            | A past meteorological season, shown when the new season begins                |
 | `people_together`     | People together         | Two people or pets often photographed together in a past year                 |
@@ -113,7 +112,6 @@ Once created, a memory stays in the memory lane on the home page for its visibil
 | `month_recap`         | the 1st                                            | 7 days                       |
 | `video_moments`       | the 8th                                            | 5 days                       |
 | `person_throwback`    | the 13th                                           | 7 days                       |
-| `favorites_throwback` | the 15th                                           | 7 days                       |
 | `people_together`     | the 20th                                           | 7 days                       |
 | `themed`              | the 22nd                                           | 5 days                       |
 | `season_recap`        | the 1st of March, June, September, and December    | 10 days                      |

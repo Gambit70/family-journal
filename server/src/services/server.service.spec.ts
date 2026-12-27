@@ -220,7 +220,6 @@ describe(ServerService.name, () => {
         availableMemoryTypes: [
           'recent_trip',
           'month_recap',
-          'favorites_throwback',
           'on_this_day_place',
           'season_recap',
           'people_together',
@@ -258,7 +257,6 @@ describe(ServerService.name, () => {
 
       expect(result.availableMemoryTypes).toEqual([
         'month_recap',
-        'favorites_throwback',
         'on_this_day_place',
         'season_recap',
         'people_together',

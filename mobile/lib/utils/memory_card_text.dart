@@ -75,10 +75,6 @@ String? _buildTitle(String ruleId, Map<String, dynamic> context, Translate trans
     case 'month_recap':
       return _monthYearOf(context, locale);
 
-    case 'favorites_throwback':
-      final monthYear = _monthYearOf(context, locale);
-      return monthYear == null ? null : translate('memory_favorites_throwback_title', args: {'monthYear': monthYear});
-
     case 'video_moments':
       final monthYear = _monthYearOf(context, locale);
       return monthYear == null ? null : translate('memory_video_moments_title', args: {'monthYear': monthYear});

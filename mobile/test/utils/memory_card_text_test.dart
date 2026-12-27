@@ -86,13 +86,6 @@ void main() {
       expect(_titleOf('birthday', {'personName': 'Alice', 'variant': 'across_years'}), 'Happy birthday, Alice');
     });
 
-    test('builds a favorites throwback title from the month and year', () {
-      expect(
-        _titleOf('favorites_throwback', {'year': 2023, 'month': 7, 'count': 6}),
-        'Favorite moments from July 2023',
-      );
-    });
-
     test('builds an on-this-day-in-a-place title from the city', () {
       expect(
         _titleOf('on_this_day_place', {

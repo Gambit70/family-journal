@@ -19,7 +19,6 @@ const getDefaultPreferences = (): UserPreferences => ({
     types: {
       recent_trip: true,
       month_recap: true,
-      favorites_throwback: true,
       on_this_day_place: true,
       season_recap: true,
       people_together: true,
@@ -193,7 +192,6 @@ describe('getPreferences', () => {
     expect(result.memories.types).toEqual({
       recent_trip: true,
       month_recap: true,
-      favorites_throwback: true,
       on_this_day_place: true,
       season_recap: true,
       people_together: true,

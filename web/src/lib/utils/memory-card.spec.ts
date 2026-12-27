@@ -75,12 +75,6 @@ describe('memory card text', () => {
       expect(titleOf('birthday', { personName: 'Alice', variant: 'across_years' })).toBe('Happy birthday, Alice');
     });
 
-    it('builds a favorites throwback title from the month and year', () => {
-      expect(titleOf('favorites_throwback', { year: 2023, month: 7, count: 6 })).toBe(
-        'Favorite moments from July 2023',
-      );
-    });
-
     it('builds an on-this-day-in-a-place title from the city', () => {
       expect(titleOf('on_this_day_place', { city: 'Lisbon', count: 11, years: [2021, 2023] })).toBe(
         'On this day in Lisbon',
@@ -126,10 +120,6 @@ describe('memory card text', () => {
 
     it('counts the photos in a season recap', () => {
       expect(subtitleOf('season_recap', { seasonYear: 2025, season: 'autumn', count: 20 })).toBe('20 photos');
-    });
-
-    it('counts favorites, not photos, in a favorites throwback', () => {
-      expect(subtitleOf('favorites_throwback', { year: 2023, month: 7, count: 6 })).toBe('6 favorites');
     });
 
     it('counts videos, not photos, in a video moments memory', () => {

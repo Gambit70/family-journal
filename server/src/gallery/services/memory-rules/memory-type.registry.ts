@@ -1,7 +1,6 @@
 import { SystemConfig } from 'src/dtos/config.dto.js';
 import { GalleryPersonRepository } from 'src/gallery/repositories/gallery-person.repository.js';
 import { MemoryRuleAssetRepository } from 'src/gallery/repositories/memory-rule-asset.repository.js';
-import { FavoritesThrowbackMemoryRule } from 'src/gallery/services/memory-rules/favorites-throwback.rule.js';
 import { MemoryRule } from 'src/gallery/services/memory-rules/memory-rule.interface.js';
 import { MEMORY_TYPE_METADATA } from 'src/gallery/services/memory-rules/memory-type.metadata.js';
 import { MonthRecapMemoryRule } from 'src/gallery/services/memory-rules/month-recap.rule.js';
@@ -35,7 +34,6 @@ export interface MemoryRuleDeps {
 const RULE_FACTORIES: Record<string, (deps: MemoryRuleDeps) => MemoryRule> = {
   recent_trip: (deps) => new RecentTripMemoryRule(deps.memoryRuleAssetRepository, deps.memoryRepository),
   month_recap: (deps) => new MonthRecapMemoryRule(deps.memoryRuleAssetRepository),
-  favorites_throwback: (deps) => new FavoritesThrowbackMemoryRule(deps.memoryRuleAssetRepository),
   on_this_day_place: (deps) => new OnThisDayPlaceMemoryRule(deps.memoryRuleAssetRepository),
   season_recap: (deps) => new SeasonRecapMemoryRule(deps.memoryRuleAssetRepository),
   people_together: (deps) => new PeopleTogetherMemoryRule(deps.memoryRuleAssetRepository),
