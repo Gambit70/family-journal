@@ -62,14 +62,14 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const before = DateTime.fromISO('2026-08-12', { zone: 'utc' });
     const after = DateTime.fromISO('2026-08-14', { zone: 'utc' });
 
-    await expect(rule.evaluate({ ownerId: 'user-1', target: before })).resolves.toEqual([]);
-    await expect(rule.evaluate({ ownerId: 'user-1', target: after })).resolves.toEqual([]);
+    await expect(rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: before })).resolves.toEqual([]);
+    await expect(rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: after })).resolves.toEqual([]);
     expect(personRepository.getDormantPeople).not.toHaveBeenCalled();
   });
 
   it('given an empty dormant-person pool, then returns [] and never queries daily counts', async () => {
     const { rule, assetRepository } = ruleWith([], [], []);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toEqual([]);
     expect(assetRepository.getMemoryPersonDailyCounts).not.toHaveBeenCalled();
   });
@@ -80,7 +80,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const assets = buildAssets('2023-08-01', counts);
     const { rule } = ruleWith([person('p1', 'Anna')], days, assets);
 
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
@@ -95,7 +95,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
 
   it('given any run reaching the dormant-person query, then lastSeenBefore is exactly the default 6 months before the trigger day', async () => {
     const { rule, personRepository } = ruleWith([], [], []);
-    await rule.evaluate({ ownerId: 'user-1', target });
+    await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     const [, options] = personRepository.getDormantPeople.mock.calls[0]!;
     expect((options as { lastSeenBefore: Date }).lastSeenBefore).toEqual(
       target.startOf('day').minus({ months: DEFAULT_DORMANCY_MONTHS }).toJSDate(),
@@ -104,7 +104,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
 
   it('given a configured dormancy window, then lastSeenBefore honours it instead of the default', async () => {
     const { rule, personRepository } = ruleWith([], [], [], 18);
-    await rule.evaluate({ ownerId: 'user-1', target });
+    await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     const [, options] = personRepository.getDormantPeople.mock.calls[0]!;
     expect((options as { lastSeenBefore: Date }).lastSeenBefore).toEqual(
       target.startOf('day').minus({ months: 18 }).toJSDate(),
@@ -116,7 +116,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2024-05-01', counts);
     const assets = buildAssets('2024-05-01', counts);
     const { rule } = ruleWith([person('p1', 'Ben')], days, assets);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(1);
   });
 
@@ -124,14 +124,14 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const counts = [5];
     const days = dailyCounts('p1', '2024-05-01', counts);
     const { rule } = ruleWith([person('p1', 'Cara')], days, []);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toEqual([]);
   });
 
   it('given any run reaching the dormant-person query, then it is called with minAssets 10, limit 10 and the exact cutoff', async () => {
     const { rule, personRepository } = ruleWith([], [], []);
-    await rule.evaluate({ ownerId: 'user-1', target });
-    expect(personRepository.getDormantPeople).toHaveBeenCalledWith('user-1', {
+    await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
+    expect(personRepository.getDormantPeople).toHaveBeenCalledWith('album-1', {
       lastSeenBefore: target.startOf('day').minus({ months: DEFAULT_DORMANCY_MONTHS }).toJSDate(),
       minAssets: 10,
       limit: 10,
@@ -146,7 +146,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const assetsByPerson = new Map(ids.map((id, index) => [id, buildAssets('2024-01-10', [counts[index]!])]));
     const { rule } = ruleWith(people, days, (personId) => Promise.resolve(assetsByPerson.get(personId) ?? []));
 
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
     expect(result).toHaveLength(5);
     const scores = result.map((c) => c.score);
@@ -161,7 +161,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const { rule } = ruleWith([person('pB', 'Bea'), person('pA', 'Adam')], days, (personId) =>
       Promise.resolve(personId === 'pA' ? assetsA : assetsB),
     );
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(2);
     expect(result[0].score).toBe(result[1].score);
     expect(result.map((c) => c.context?.personId)).toEqual(['pA', 'pB']);
@@ -172,7 +172,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2019-07-29', counts);
     const assets = buildAssets('2019-07-29', counts);
     const { rule } = ruleWith([person('p1', 'Dana')], days, assets);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate.context).toMatchObject({ count: 11, month: 8, year: 2019 });
   });
 
@@ -181,7 +181,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2024-02-01', counts);
     const assets = buildAssets('2024-02-01', counts);
     const { rule } = ruleWith([person('p1', 'Eve')], days, assets);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(1);
   });
 
@@ -190,7 +190,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2022-03-01', counts);
     const assets = buildAssets('2022-03-01', counts);
     const { rule } = ruleWith([person('p1', 'Finn')], days, assets);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate.score).toBe(146); // 110 + min(10,30)*3 + recencyBonus(2022,2026)=6 -> 110+30+6
   });
 
@@ -205,7 +205,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
       [...recentDays, ...oldDays],
       (personId) => Promise.resolve(personId === 'pRecent' ? recentAssets : oldAssets),
     );
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     const recent = result.find((c) => c.context?.personId === 'pRecent')!;
     const old = result.find((c) => c.context?.personId === 'pOld')!;
     expect(recent.score).toBeGreaterThan(old.score);
@@ -218,7 +218,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2019-05-01', counts);
     const assets = buildAssets('2019-05-01', counts);
     const { rule } = ruleWith([person('p1', 'Ivy')], days, assets);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate.assetIds).toHaveLength(8);
     const indices = candidate.assetIds.map((id) => Number(id.replace('asset-', '')));
     expect(indices).toEqual([...indices].sort((a, b) => a - b));
@@ -229,7 +229,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2024-04-01', counts);
     const assets = buildAssets('2024-04-01', counts);
     const { rule } = ruleWith([person('p1', 'Jo')], days, assets);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate.visibleForDays).toBe(7);
     expect(candidate.dedupeKey).not.toMatch(/\d{4}/);
   });
@@ -241,7 +241,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
       ...dailyCounts('p3', '2024-01-01', [5]),
     ];
     const { rule, assetRepository } = ruleWith([person('p1', 'A'), person('p2', 'B'), person('p3', 'C')], days, []);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toEqual([]);
     expect(assetRepository.getMemoryAssetsForPersonWindow).not.toHaveBeenCalled();
   });
@@ -251,7 +251,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2023-08-01', counts);
     const fewerAssets = buildAssets('2023-08-01', [10]); // only 10, all still within August 2023
     const { rule } = ruleWith([person('p1', 'Anna')], days, fewerAssets);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate.context).toMatchObject({ count: 23, month: 8, year: 2023 });
   });
 
@@ -260,7 +260,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const days = dailyCounts('p1', '2023-08-01', counts);
     const fewAssets = buildAssets('2023-08-01', [4]);
     const { rule } = ruleWith([person('p1', 'Anna')], days, fewAssets);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toEqual([]);
   });
 
@@ -268,7 +268,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
     const counts = [3, 3, 3, 2, 2, 2, 2, 2, 2, 2]; // 23
     const days = dailyCounts('p1', '2023-08-01', counts);
     const { rule } = ruleWith([person('p1', 'Anna')], days, []);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toEqual([]);
   });
 
@@ -282,7 +282,7 @@ describe(PersonThrowbackMemoryRule.name, () => {
       }
       return Promise.resolve(goodAssets);
     });
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(1);
     expect(result[0].context?.personId).toBe('pGood');
   });

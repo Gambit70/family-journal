@@ -2,24 +2,9 @@ import { Reflector } from '@nestjs/core';
 import { DateTime, Settings } from 'luxon';
 import { JobName, MemoryType, MetadataKey, QueueName, SystemMetadataKey, UserMetadataKey } from 'src/enum.js';
 import { RULE_DAILY_LIMIT, RuleMemoryService } from 'src/gallery/services/rule-memory.service.js';
-import { RuleMemoryData } from 'src/types.js';
 import { MemoryFactory } from 'test/factories/memory.factory.js';
-import { getForMemory } from 'test/mappers.js';
 import { factory } from 'test/small.factory.js';
 import { ServiceMocks, newTestService } from 'test/utils.js';
-
-/** `count` rule memories already visible on `memoryAt`, shaped as `memory.search` returns them. */
-const visibleRuleMemories = (ownerId: string, memoryAt: string, count: number) =>
-  Array.from({ length: count }, (_, index) =>
-    getForMemory(
-      MemoryFactory.create({
-        ownerId,
-        type: MemoryType.Rule,
-        memoryAt: new Date(memoryAt),
-        data: { ruleId: 'existing', dedupeKey: `existing-${index}`, title: 'Existing' } satisfies RuleMemoryData,
-      }),
-    ),
-  );
 
 const day = (iso: string) => new Date(iso);
 
@@ -66,7 +51,7 @@ describe(RuleMemoryService.name, () => {
   // Both cursors sit in the future so the two generation loops no-op and only reconciliation runs.
   const runJob = async () => {
     const user = factory.userAdmin();
-    mocks.user.getList.mockResolvedValue([user]);
+    mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
     stubMetadata();
     await sut.onRuleMemoriesCreate();
     return user;
@@ -77,7 +62,7 @@ describe(RuleMemoryService.name, () => {
   // by the 'overlap backfill' tests, which each need a different starting MemoriesState.
   const runWithState = async (state: Record<string, unknown>) => {
     const user = factory.userAdmin();
-    mocks.user.getList.mockResolvedValue([user]);
+    mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
     mocks.systemMetadata.get.mockImplementation((key: SystemMetadataKey) =>
       Promise.resolve(
         key === SystemMetadataKey.MemoriesState
@@ -95,13 +80,12 @@ describe(RuleMemoryService.name, () => {
 
   beforeEach(() => {
     ({ sut, mocks } = newTestService(RuleMemoryService));
-    mocks.memory.search.mockResolvedValue([]);
+    mocks.memoryRuleAsset.countRuleMemories.mockResolvedValue(0);
     mocks.memoryRuleAsset.deleteOnThisDay.mockResolvedValue(void 0);
     mocks.memoryRuleAsset.getMemoryAssetsForPeriod.mockResolvedValue([]);
     mocks.memoryRuleAsset.getMemoryFacesForPeriod.mockResolvedValue([]);
     mocks.memoryRuleAsset.getMemoryPersonDailyCounts.mockResolvedValue([]);
     mocks.memoryRuleAsset.getMemoryAssetsForPersonWindow.mockResolvedValue([]);
-    mocks.user.getMetadata.mockResolvedValue([]);
     // Without these, every `onMemoriesCreate` test outside the `reconcileMemoryOverlap` /
     // `overlap backfill` describe blocks hits an unstubbed mock, `rows.length` throws a
     // TypeError inside the reconcile try/catch, and the whole reconcile+backfill code path runs
@@ -122,7 +106,9 @@ describe(RuleMemoryService.name, () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
-      mocks.user.getList.mockResolvedValue([factory.userAdmin()]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([
+        { albumId: 'album-1', ownerId: factory.userAdmin().id },
+      ]);
       mocks.systemMetadata.get.mockResolvedValue(null);
       mocks.asset.getByDayOfYear.mockResolvedValue([]);
 
@@ -142,7 +128,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockImplementation((key) =>
         Promise.resolve(
           key === SystemMetadataKey.SystemConfig
@@ -167,7 +153,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockImplementation((key) =>
         Promise.resolve(
           key === SystemMetadataKey.SystemConfig
@@ -193,7 +179,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-20T00:00:00.000Z',
@@ -219,7 +205,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
@@ -268,9 +254,9 @@ describe(RuleMemoryService.name, () => {
 
       expect(mocks.memory.create).toHaveBeenCalledTimes(2);
       expect(mocks.memoryRuleAsset.hasRuleMemory.mock.calls).toEqual([
-        [user.id, 'birthday', 'k-1'],
-        [user.id, 'birthday', 'k-2'],
-        [user.id, 'birthday', 'k-3'],
+        ['album-1', 'birthday', 'k-1'],
+        ['album-1', 'birthday', 'k-2'],
+        ['album-1', 'birthday', 'k-3'],
       ]);
       expect(mocks.memory.create.mock.calls[0]?.[0].data).toMatchObject({ title: 'First', dedupeKey: 'k-1' });
       expect(mocks.memory.create.mock.calls[1]?.[0].data).toMatchObject({ title: 'Third', dedupeKey: 'k-3' });
@@ -283,7 +269,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
@@ -324,8 +310,8 @@ describe(RuleMemoryService.name, () => {
       // Every year the candidate declared is removed, and only those years — the second
       // candidate declared none, so it removes nothing. All on the one trigger day.
       expect(mocks.memoryRuleAsset.deleteOnThisDay.mock.calls).toEqual([
-        [{ ownerId: user.id, year: 2021, showAt: new Date('2026-04-23T00:00:00.000Z') }],
-        [{ ownerId: user.id, year: 2023, showAt: new Date('2026-04-23T00:00:00.000Z') }],
+        [{ albumId: 'album-1', year: 2021, showAt: new Date('2026-04-23T00:00:00.000Z') }],
+        [{ albumId: 'album-1', year: 2023, showAt: new Date('2026-04-23T00:00:00.000Z') }],
       ]);
 
       vi.useRealTimers();
@@ -336,7 +322,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
@@ -375,14 +361,14 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
       });
       mocks.asset.getByDayOfYear.mockResolvedValue([]);
       // every slot but one is already taken by memories still visible today
-      mocks.memory.search.mockResolvedValue(visibleRuleMemories(user.id, '2026-04-23T00:00:00Z', RULE_DAILY_LIMIT - 1));
+      mocks.memoryRuleAsset.countRuleMemories.mockResolvedValue(RULE_DAILY_LIMIT - 1);
       mocks.memoryRuleAsset.hasRuleMemory.mockResolvedValue(false);
       mocks.memory.create.mockResolvedValue(MemoryFactory.create() as any);
 
@@ -412,10 +398,7 @@ describe(RuleMemoryService.name, () => {
 
       await sut.onRuleMemoriesCreate();
 
-      expect(mocks.memory.search).toHaveBeenCalledWith(user.id, {
-        type: MemoryType.Rule,
-        for: new Date('2026-04-23T00:00:00Z'),
-      });
+      expect(mocks.memoryRuleAsset.countRuleMemories).toHaveBeenCalledWith('album-1', new Date('2026-04-23T00:00:00Z'));
       expect(mocks.memory.create).toHaveBeenCalledTimes(1);
       expect(mocks.memory.create.mock.calls[0]?.[0].data).toMatchObject({ title: 'First', dedupeKey: 'k-1' });
 
@@ -427,14 +410,14 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-24T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-26T00:00:00.000Z',
         lastRuleDate: '2026-04-23T00:00:00.000Z',
       });
       mocks.asset.getByDayOfYear.mockResolvedValue([]);
       // every slot but one is already taken by memories still visible today
-      mocks.memory.search.mockResolvedValue(visibleRuleMemories(user.id, '2026-04-24T00:00:00Z', RULE_DAILY_LIMIT - 1));
+      mocks.memoryRuleAsset.countRuleMemories.mockResolvedValue(RULE_DAILY_LIMIT - 1);
       mocks.memoryRuleAsset.hasRuleMemory.mockResolvedValue(false);
       mocks.memory.create.mockResolvedValue(MemoryFactory.create() as any);
 
@@ -489,13 +472,16 @@ describe(RuleMemoryService.name, () => {
       vi.useRealTimers();
     });
 
-    it('should not advance the rule cursor when any owner run fails', async () => {
+    it('should not advance the rule cursor when any album run fails', async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const userA = factory.userAdmin();
       const userB = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([userA, userB]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([
+        { albumId: 'album-1', ownerId: userA.id },
+        { albumId: 'album-2', ownerId: userB.id },
+      ]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
@@ -516,15 +502,16 @@ describe(RuleMemoryService.name, () => {
       vi.useRealTimers();
     });
 
-    it('should evaluate a rule only for users who enabled it', async () => {
+    // Owner decision 2026-12-28: a user's rule-type toggles are visibility filters on the read path; the
+    // generation pass loops albums and only the ADMIN toggle can disable a type.
+    it('should evaluate a rule for an album even when a user disabled that type', async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
-      const userA = factory.userAdmin();
-      const userB = factory.userAdmin({
+      const user = factory.userAdmin({
         metadata: [{ key: UserMetadataKey.Preferences, value: { memories: { types: { recent_trip: false } } } }],
       });
-      mocks.user.getList.mockResolvedValue([userA, userB]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
@@ -534,9 +521,8 @@ describe(RuleMemoryService.name, () => {
 
       await sut.onRuleMemoriesCreate();
 
-      // recent-trip runs only for userA
-      expect(mocks.memoryRuleAsset.getMemoryLocationClusters).toHaveBeenCalledWith(userA.id, expect.anything());
-      expect(mocks.memoryRuleAsset.getMemoryLocationClusters).not.toHaveBeenCalledWith(userB.id, expect.anything());
+      expect(mocks.memoryRuleAsset.getMemoryLocationClusters).toHaveBeenCalledWith('album-1', expect.anything());
+      expect(mocks.user.getMetadata).not.toHaveBeenCalled();
 
       vi.useRealTimers();
     });
@@ -546,7 +532,7 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockImplementation((key) =>
         Promise.resolve(
           key === SystemMetadataKey.SystemConfig
@@ -570,7 +556,7 @@ describe(RuleMemoryService.name, () => {
       const user = factory.userAdmin({
         metadata: [{ key: UserMetadataKey.Preferences, value: { memories: { enabled: false } } }],
       });
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-04-25T00:00:00.000Z',
         lastRuleDate: '2026-04-22T00:00:00.000Z',
@@ -603,13 +589,13 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-07-01T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-07-03T00:00:00.000Z',
         lastRuleDate: '2026-06-30T00:00:00.000Z',
       });
       mocks.asset.getByDayOfYear.mockResolvedValue([]);
-      mocks.memory.search.mockResolvedValue([]);
+      mocks.memoryRuleAsset.countRuleMemories.mockResolvedValue(0);
       mocks.memoryRuleAsset.hasRuleMemory.mockResolvedValue(false);
       mocks.memory.create.mockResolvedValue(MemoryFactory.create() as any);
 
@@ -642,13 +628,13 @@ describe(RuleMemoryService.name, () => {
       vi.setSystemTime(new Date('2026-07-01T12:00:00Z'));
 
       const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: '2026-07-03T00:00:00.000Z',
         lastRuleDate: '2026-06-30T00:00:00.000Z',
       });
       mocks.asset.getByDayOfYear.mockResolvedValue([]);
-      mocks.memory.search.mockResolvedValue([]);
+      mocks.memoryRuleAsset.countRuleMemories.mockResolvedValue(0);
       mocks.memoryRuleAsset.hasRuleMemory.mockResolvedValue(false);
       mocks.memory.create.mockResolvedValue(MemoryFactory.create() as any);
 
@@ -855,7 +841,7 @@ describe(RuleMemoryService.name, () => {
       user.metadata = [
         { key: UserMetadataKey.Preferences, value: { memories: { types: { on_this_day: false } } } },
       ] as any;
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
       stubMetadata();
 
       const shared = 'shared-0';
@@ -997,7 +983,7 @@ describe(RuleMemoryService.name, () => {
       expect(mocks.memory.delete).not.toHaveBeenCalled();
     });
 
-    it('S11: logs and continues when reconciliation fails for one user', async () => {
+    it('S11: logs and continues when reconciliation fails for one album', async () => {
       mocks.memoryRuleAsset.getForOverlapReconcile.mockRejectedValue(new Error('boom'));
 
       await expect(runJob()).resolves.not.toThrow();
@@ -1009,10 +995,13 @@ describe(RuleMemoryService.name, () => {
       expect(mocks.logger.error).toHaveBeenCalledWith(expect.stringContaining('Failed to reconcile memory overlap'));
     });
 
-    it('S12: reserves strictly per owner', async () => {
+    it('S12: reserves strictly per album', async () => {
       const first = factory.userAdmin();
       const second = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([first, second]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([
+        { albumId: 'album-1', ownerId: first.id },
+        { albumId: 'album-2', ownerId: second.id },
+      ]);
       stubMetadata();
       mocks.memoryRuleAsset.getForOverlapReconcile.mockResolvedValue([
         overlapRow({ id: 'season', assets: ids('s', 12), data: { ruleId: 'season_recap', score: 130 } }),
@@ -1020,9 +1009,9 @@ describe(RuleMemoryService.name, () => {
 
       await sut.onRuleMemoriesCreate();
 
-      expect(mocks.memoryRuleAsset.getForOverlapReconcile).toHaveBeenCalledWith(first.id, expect.anything());
-      expect(mocks.memoryRuleAsset.getForOverlapReconcile).toHaveBeenCalledWith(second.id, expect.anything());
-      // The same rows came back for both owners and neither stripped the other.
+      expect(mocks.memoryRuleAsset.getForOverlapReconcile).toHaveBeenCalledWith('album-1', expect.anything());
+      expect(mocks.memoryRuleAsset.getForOverlapReconcile).toHaveBeenCalledWith('album-2', expect.anything());
+      // The same rows came back for both albums and neither stripped the other.
       expect(mocks.memory.removeAssetIds).not.toHaveBeenCalled();
     });
 
@@ -1037,20 +1026,24 @@ describe(RuleMemoryService.name, () => {
       expect(mocks.memory.removeAssetIds).not.toHaveBeenCalled();
     });
 
-    // F1: a memory whose type the owner has DISABLED is invisible in `search` (memory.service.ts
+    // F1: a memory whose type is DISABLED is invisible in `search` (memory.service.ts
     // isMemoryTypeVisible), but before this fix nothing stopped it from claiming assets in the
     // sweep — including outranking and sinking a lower-ranked, VISIBLE card below its floor. This
-    // reproduces the exact concrete failure from the review finding: the user disables
-    // `month_recap` (the reporter's own workaround), the existing month_recap memory stays in the
-    // table invisibly, and the nightly sweep still let it claim shared assets from the `on_this_day`
-    // card, deleting a card the user could actually see. Must fail against pre-fix code.
-    it('F1: a memory whose type is disabled for the owner does not claim, and does not sink a visible lower-ranked card below its floor', async () => {
+    // reproduces the exact concrete failure from the review finding: the admin disables
+    // `month_recap`, the existing month_recap memory stays in the table invisibly, and the nightly
+    // sweep still let it claim shared assets from the `on_this_day` card, deleting a card nobody
+    // could actually see. Must fail against pre-fix code. (Gallery fork 2026-12-28: reconciliation
+    // runs per ALBUM with no user preferences, so the admin toggle is the only invisibility left.)
+    it('F1: a memory whose type the admin disabled does not claim, and does not sink a visible lower-ranked card below its floor', async () => {
       const user = factory.userAdmin();
-      user.metadata = [
-        { key: UserMetadataKey.Preferences, value: { memories: { types: { month_recap: false } } } },
-      ] as any;
-      mocks.user.getList.mockResolvedValue([user]);
-      stubMetadata();
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId: 'album-1', ownerId: user.id }]);
+      mocks.systemMetadata.get.mockImplementation((key: SystemMetadataKey) =>
+        Promise.resolve(
+          key === SystemMetadataKey.SystemConfig
+            ? { memories: { types: { month_recap: false } } }
+            : { lastOnThisDayDate: '2026-09-30T00:00:00.000Z', lastRuleDate: '2026-09-30T00:00:00.000Z' },
+        ),
+      );
 
       const shared = ids('x', 2);
       mocks.memoryRuleAsset.getForOverlapReconcile.mockResolvedValue([
@@ -1188,7 +1181,7 @@ describe(RuleMemoryService.name, () => {
     it('B5: runs the backfill before the nightly window pass', async () => {
       mocks.memoryRuleAsset.getOldestMemoryDate.mockResolvedValue(new Date('2026-09-03T00:00:00Z'));
       const windows: { from: Date; to: Date }[] = [];
-      mocks.memoryRuleAsset.getForOverlapReconcile.mockImplementation((_ownerId: string, window: any) => {
+      mocks.memoryRuleAsset.getForOverlapReconcile.mockImplementation((_albumId: string, window: any) => {
         windows.push(window);
         return Promise.resolve([]);
       });

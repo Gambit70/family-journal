@@ -129,7 +129,7 @@ describe(MemoryThemeSearchAdapter.name, () => {
       const takenBefore = new Date('2023-12-31T23:59:59.999Z');
 
       await adapter.searchByEmbedding({
-        ownerId: 'owner-1',
+        albumId: 'album-1',
         embedding: 'embedding-string',
         takenAfter,
         takenBefore,
@@ -142,7 +142,8 @@ describe(MemoryThemeSearchAdapter.name, () => {
         { page: 1, size: 40 },
         {
           embedding: 'embedding-string',
-          userIds: ['owner-1'],
+          albumIds: ['album-1'],
+          albumAccessIsBoundary: true,
           type: AssetType.Image,
           visibility: AssetVisibility.Timeline,
           maxDistance: 0.75,
@@ -161,7 +162,7 @@ describe(MemoryThemeSearchAdapter.name, () => {
       });
 
       const result = await adapter.searchByEmbedding({
-        ownerId: 'owner-1',
+        albumId: 'album-1',
         embedding: 'embedding-string',
         takenAfter: new Date('2023-01-01T00:00:00.000Z'),
         takenBefore: new Date('2023-12-31T23:59:59.999Z'),

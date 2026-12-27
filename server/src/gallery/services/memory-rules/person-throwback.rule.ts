@@ -52,14 +52,14 @@ export class PersonThrowbackMemoryRule implements MemoryRule {
     private dormancyMonths: number = DEFAULT_DORMANCY_MONTHS,
   ) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+  async evaluate({ albumId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
     if (target.day !== TRIGGER_DAY) {
       return [];
     }
 
     const lastSeenBefore = target.startOf('day').minus({ months: this.dormancyMonths }).toJSDate();
 
-    const people = await this.personRepository.getDormantPeople(ownerId, {
+    const people = await this.personRepository.getDormantPeople(albumId, {
       lastSeenBefore,
       minAssets: MIN_TOTAL_ASSETS,
       limit: CANDIDATE_POOL,
@@ -71,7 +71,7 @@ export class PersonThrowbackMemoryRule implements MemoryRule {
     }
 
     const dayCounts = await this.assetRepository.getMemoryPersonDailyCounts(
-      ownerId,
+      albumId,
       people.map((person) => person.id),
       { takenBefore: lastSeenBefore },
     );
@@ -111,7 +111,7 @@ export class PersonThrowbackMemoryRule implements MemoryRule {
     for (const candidate of survivors) {
       let assets: MemoryAsset[];
       try {
-        assets = await this.assetRepository.getMemoryAssetsForPersonWindow(ownerId, candidate.personId, {
+        assets = await this.assetRepository.getMemoryAssetsForPersonWindow(albumId, candidate.personId, {
           from: candidate.chapter.from,
           to: candidate.chapter.to,
         });

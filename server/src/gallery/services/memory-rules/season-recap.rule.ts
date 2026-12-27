@@ -19,14 +19,14 @@ export class SeasonRecapMemoryRule implements MemoryRule {
 
   constructor(private assetRepository: Pick<MemoryRuleAssetRepository, 'getMemoryAssetsForPeriod'>) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+  async evaluate({ albumId, ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
     const season = seasonStartingOn(target);
     if (season === null) {
       return [];
     }
 
     const currentSeasonYear = seasonYearOf(target.month, target.year);
-    const assets = await this.assetRepository.getMemoryAssetsForPeriod(ownerId, {
+    const assets = await this.assetRepository.getMemoryAssetsForPeriod(albumId, ownerId, {
       months: SEASON_MONTHS[season],
       takenBefore: target.endOf('day').toJSDate(),
     });

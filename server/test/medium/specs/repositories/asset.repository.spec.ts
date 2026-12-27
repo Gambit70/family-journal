@@ -46,6 +46,27 @@ const setup = (db?: Kysely<DB>) => {
   };
 };
 
+/**
+Gallery fork (owner, 2026-12-28, album memories B2): a memory rule's pool is ALBUM membership, so every asset
+seeded for the memory-rule repository tests also joins one album per owner (created on first use, cached per
+test context).
+*/
+const albumsByOwner = new WeakMap<object, Map<string, string>>();
+const albumForOwner = async (ctx: ReturnType<typeof setup>['ctx'], ownerId: string) => {
+  let albums = albumsByOwner.get(ctx);
+  if (!albums) {
+    albums = new Map();
+    albumsByOwner.set(ctx, albums);
+  }
+  let albumId = albums.get(ownerId);
+  if (!albumId) {
+    const { result: album } = await ctx.newAlbum({ ownerId, albumName: 'Memory rule pool' });
+    albumId = album.id;
+    albums.set(ownerId, albumId);
+  }
+  return albumId;
+};
+
 const seedPeriodAsset = async (
   ctx: ReturnType<typeof setup>['ctx'],
   ownerId: string,
@@ -53,7 +74,6 @@ const seedPeriodAsset = async (
     localDateTime,
     country = null,
     city = null,
-    isFavorite = false,
     withPreview = true,
     visibility = AssetVisibility.Timeline,
     deleted = false,
@@ -63,7 +83,6 @@ const seedPeriodAsset = async (
     localDateTime: Date;
     country?: string | null;
     city?: string | null;
-    isFavorite?: boolean;
     withPreview?: boolean;
     visibility?: AssetVisibility;
     deleted?: boolean;
@@ -75,15 +94,16 @@ const seedPeriodAsset = async (
     ownerId,
     visibility,
     localDateTime,
-    isFavorite,
     deletedAt: deleted ? new Date() : null,
     type,
     duration,
   });
+  const albumId = await albumForOwner(ctx, ownerId);
   await Promise.all([
     ctx.newExif({ assetId: asset.id, country, city }),
     ctx.newJobStatus({ assetId: asset.id }),
     withPreview ? ctx.newAssetFile({ assetId: asset.id, type: AssetFileType.Preview, path: `${asset.id}.jpg` }) : null,
+    ctx.newAlbumAsset({ albumId, assetId: asset.id }),
   ]);
   return asset;
 };
@@ -953,12 +973,14 @@ describe(AssetRepository.name, () => {
         withPreview?: boolean;
       }) => {
         const { asset } = await ctx.newAsset({ ownerId: user.id, visibility: AssetVisibility.Timeline, localDateTime });
+        const albumId = await albumForOwner(ctx, user.id);
         await Promise.all([
           ctx.newExif({ assetId: asset.id, country, city }),
           ctx.newJobStatus({ assetId: asset.id }),
           withPreview
             ? ctx.newAssetFile({ assetId: asset.id, type: AssetFileType.Preview, path: `${asset.id}.jpg` })
             : null,
+          ctx.newAlbumAsset({ albumId, assetId: asset.id }),
         ]);
       };
 
@@ -973,7 +995,7 @@ describe(AssetRepository.name, () => {
         withPreview: false,
       });
 
-      const result = await memoryRuleAsset.getMemoryLocationClusters(user.id, {
+      const result = await memoryRuleAsset.getMemoryLocationClusters(await albumForOwner(ctx, user.id), {
         takenAfter: new Date('2026-04-01T00:00:00Z'),
         takenBefore: new Date('2026-04-30T23:59:59Z'),
       });
@@ -1011,6 +1033,7 @@ describe(AssetRepository.name, () => {
         localDateTime: new Date('2026-04-17T10:00:00Z'),
       });
 
+      const albumId = await albumForOwner(ctx, user.id);
       await Promise.all([
         ctx.newExif({ assetId: parisAsset.id, country: 'France', city: 'Paris' }),
         ctx.newExif({ assetId: countryOnlyAsset.id, country: 'France', city: null }),
@@ -1018,10 +1041,13 @@ describe(AssetRepository.name, () => {
         ctx.newAssetFile({ assetId: parisAsset.id, type: AssetFileType.Preview, path: 'paris.jpg' }),
         ctx.newAssetFile({ assetId: countryOnlyAsset.id, type: AssetFileType.Preview, path: 'france.jpg' }),
         ctx.newAssetFile({ assetId: berlinAsset.id, type: AssetFileType.Preview, path: 'berlin.jpg' }),
+        ctx.newAlbumAsset({ albumId, assetId: parisAsset.id }),
+        ctx.newAlbumAsset({ albumId, assetId: countryOnlyAsset.id }),
+        ctx.newAlbumAsset({ albumId, assetId: berlinAsset.id }),
       ]);
 
       await expect(
-        memoryRuleAsset.getMemoryAssetsForLocation(user.id, {
+        memoryRuleAsset.getMemoryAssetsForLocation(await albumForOwner(ctx, user.id), {
           country: 'France',
           city: 'Paris',
           takenAfter,
@@ -1030,7 +1056,7 @@ describe(AssetRepository.name, () => {
       ).resolves.toEqual([expect.objectContaining({ id: parisAsset.id })]);
 
       await expect(
-        memoryRuleAsset.getMemoryAssetsForLocation(user.id, {
+        memoryRuleAsset.getMemoryAssetsForLocation(await albumForOwner(ctx, user.id), {
           country: 'France',
           city: null,
           takenAfter,
@@ -1048,7 +1074,7 @@ describe(AssetRepository.name, () => {
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2022-07-20T12:00:00Z') });
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-06-10T12:00:00Z') }); // wrong month
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1065,7 +1091,7 @@ describe(AssetRepository.name, () => {
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-08-10T12:00:00Z') });
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-09-10T12:00:00Z') }); // excluded
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [6, 7, 8],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1080,7 +1106,7 @@ describe(AssetRepository.name, () => {
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2022-07-15T12:00:00Z') });
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-07-16T12:00:00Z') }); // wrong day
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         day: 15,
         takenBefore: new Date('2026-01-01T00:00:00Z'),
@@ -1089,32 +1115,16 @@ describe(AssetRepository.name, () => {
       expect(result).toHaveLength(2);
     });
 
-    it('returns only favorites when favoritesOnly is set', async () => {
-      const { ctx, memoryRuleAsset } = setup();
-      const { user } = await ctx.newUser();
-      const fav = await seedPeriodAsset(ctx, user.id, {
-        localDateTime: new Date('2023-07-10T12:00:00Z'),
-        isFavorite: true,
-      });
-      await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-07-11T12:00:00Z'), isFavorite: false });
-
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
-        months: [7],
-        favoritesOnly: true,
-        takenBefore: new Date('2026-01-01T00:00:00Z'),
-      });
-
-      expect(result.map((r) => r.id)).toEqual([fav.id]);
-      expect(result[0].isFavorite).toBe(true);
-    });
-
+    // The `favoritesOnly` filter went away with `favorites_throwback` (album memories B1/B2): the pool is
+    // album membership and `isFavorite` projects the album's first owner's overlay for `video_moments`
+    // ordering only.
     it('excludes assets taken after takenBefore', async () => {
       const { ctx, memoryRuleAsset } = setup();
       const { user } = await ctx.newUser();
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-07-10T12:00:00Z') });
       await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2025-07-10T12:00:00Z') }); // after cutoff
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2024-01-01T00:00:00Z'),
       });
@@ -1137,7 +1147,7 @@ describe(AssetRepository.name, () => {
         city: null,
       });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1164,7 +1174,7 @@ describe(AssetRepository.name, () => {
       });
       await seedPeriodAsset(ctx, other.id, { localDateTime: new Date('2023-07-10T12:00:00Z') });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1186,7 +1196,7 @@ describe(AssetRepository.name, () => {
         duration: 5000,
       });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1218,7 +1228,7 @@ describe(AssetRepository.name, () => {
         duration: 8000,
       });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         type: AssetType.Video,
         takenBefore: new Date('2026-01-01T00:00:00Z'),
@@ -1250,7 +1260,7 @@ describe(AssetRepository.name, () => {
         duration: 8000,
       });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1267,7 +1277,7 @@ describe(AssetRepository.name, () => {
         duration: null,
       });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore: new Date('2026-01-01T00:00:00Z'),
       });
@@ -1283,7 +1293,7 @@ describe(AssetRepository.name, () => {
       const takenBefore = new Date('2023-07-10T12:00:00Z');
       const asset = await seedPeriodAsset(ctx, user.id, { localDateTime: takenBefore });
 
-      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(user.id, {
+      const result = await memoryRuleAsset.getMemoryAssetsForPeriod(await albumForOwner(ctx, user.id), user.id, {
         months: [7],
         takenBefore,
       });
@@ -1308,7 +1318,7 @@ describe(AssetRepository.name, () => {
         const september = await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-09-10T12:00:00Z') });
         await seedFace(ctx, september.id, person.personGroupId); // excluded — wrong month
 
-        const result = await memoryRuleAsset.getMemoryFacesForPeriod(user.id, {
+        const result = await memoryRuleAsset.getMemoryFacesForPeriod(await albumForOwner(ctx, user.id), {
           months: [6, 7, 8],
           takenBefore: new Date('2026-01-01T00:00:00Z'),
         });
@@ -1327,7 +1337,7 @@ describe(AssetRepository.name, () => {
         await seedFace(ctx, asset.id, anna.personGroupId);
         await seedFace(ctx, asset.id, ben.personGroupId);
 
-        const result = await memoryRuleAsset.getMemoryFacesForPeriod(user.id, {
+        const result = await memoryRuleAsset.getMemoryFacesForPeriod(await albumForOwner(ctx, user.id), {
           months: [6],
           takenBefore: new Date('2026-01-01T00:00:00Z'),
         });
@@ -1348,7 +1358,7 @@ describe(AssetRepository.name, () => {
         const late = await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2025-06-10T12:00:00Z') });
         await seedFace(ctx, late.id, person.personGroupId);
 
-        const result = await memoryRuleAsset.getMemoryFacesForPeriod(user.id, {
+        const result = await memoryRuleAsset.getMemoryFacesForPeriod(await albumForOwner(ctx, user.id), {
           months: [6],
           takenBefore: new Date('2024-01-01T00:00:00Z'),
         });
@@ -1368,7 +1378,7 @@ describe(AssetRepository.name, () => {
         const asset = await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2024-01-01T00:30:00Z') });
         await seedFace(ctx, asset.id, person.personGroupId);
 
-        const result = await memoryRuleAsset.getMemoryFacesForPeriod(user.id, {
+        const result = await memoryRuleAsset.getMemoryFacesForPeriod(await albumForOwner(ctx, user.id), {
           months: [1],
           takenBefore: new Date('2026-01-01T00:00:00Z'),
         });
@@ -1442,7 +1452,7 @@ describe(AssetRepository.name, () => {
         const petAsset = await seedPeriodAsset(ctx, user.id, { localDateTime: new Date('2023-06-16T12:00:00Z') });
         await seedFace(ctx, petAsset.id, pet.personGroupId);
 
-        const result = await memoryRuleAsset.getMemoryFacesForPeriod(user.id, {
+        const result = await memoryRuleAsset.getMemoryFacesForPeriod(await albumForOwner(ctx, user.id), {
           months: [6],
           takenBefore: new Date('2026-01-01T00:00:00Z'),
         });

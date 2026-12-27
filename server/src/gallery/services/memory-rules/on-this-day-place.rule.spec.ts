@@ -56,9 +56,9 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
       ...cityAssets(2023, 'Porto', 2),
       ...otherYear('Lisbon', 5),
     ]);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
-    expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith('user-1', {
+    expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith('album-1', 'user-1', {
       months: [6],
       day: 10,
       takenBefore: target.endOf('day').toJSDate(),
@@ -83,18 +83,18 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
     it('emits nothing for a place that only appears in one past year', async () => {
       // Exactly what the plain "3 years ago" memory already shows — naming the city adds nothing.
       const { rule } = ruleWith(cityAssets(2023, 'Lisbon', 8));
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('emits nothing when two years each dominate a DIFFERENT place', async () => {
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 6), ...cityAssets(2021, 'Rome', 6, 'Italy')]);
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('counts a year towards the span only when that year qualifies on its own', async () => {
       // 2021 has Lisbon photos, but only 2 — below MIN_ASSETS — so 2023 is left standing alone.
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 6), ...cityAssets(2021, 'Lisbon', 2)]);
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('does not count a year where the place fails the dominance gate', async () => {
@@ -104,7 +104,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2021, 'Lisbon', 4),
         ...cityAssets(2021, 'Porto', 4),
       ]);
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('emits a separate candidate per place when two places each span two years', async () => {
@@ -114,7 +114,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2021, 'Rome', 6, 'Italy'),
         ...cityAssets(2020, 'Rome', 5, 'Italy'),
       ]);
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result.map((candidate) => cityOf(candidate)).toSorted((left, right) => left.localeCompare(right))).toEqual(
         ['Lisbon', 'Rome'],
       );
@@ -124,7 +124,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
   describe('the subtitle context', () => {
     it('lists two years', async () => {
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 6), ...otherYear('Lisbon', 5)]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.context).toMatchObject({ count: 11, years: [2021, 2023] });
     });
 
@@ -134,7 +134,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2021, 'Lisbon', 4),
         ...cityAssets(2019, 'Lisbon', 4),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.context).toMatchObject({ count: 12, years: [2019, 2021, 2023] });
     });
 
@@ -145,13 +145,13 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2021, 'Lisbon', 4),
         ...cityAssets(2020, 'Lisbon', 4),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.context).toMatchObject({ count: 16, years: [2020, 2021, 2022, 2023] });
     });
 
     it('keeps the full count even when the attached assets are capped', async () => {
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 40), ...otherYear('Lisbon', 5)]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.assetIds).toHaveLength(ASSET_CAP);
       expect(candidate.context).toMatchObject({ count: 45, years: [2021, 2023] });
     });
@@ -164,7 +164,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, 'Porto', 2),
         ...otherYear('Lisbon', 5),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.assetIds.every((id) => id.startsWith('Lisbon-'))).toBe(true);
       expect(candidate.assetIds).toHaveLength(10);
     });
@@ -172,7 +172,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
     it('spreads the cap across the years rather than filling it from the busiest', async () => {
       // 40 photos in 2023 and 5 in 2021: a plain chronological cap would show 2023 only.
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 40), ...otherYear('Lisbon', 5)]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       const perYear = (year: number) => candidate.assetIds.filter((id) => id.includes(`-${year}-`)).length;
       expect(candidate.assetIds).toHaveLength(ASSET_CAP);
       expect(perYear(2021)).toBe(5); // everything it has
@@ -184,7 +184,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
       // gets to lean on the other. Sampling the years as one flat timeline would hand 2021 the
       // 12 slots its bulk earns and leave 2023 with 4.
       const { rule } = ruleWith([...cityAssets(2021, 'Lisbon', 30), ...cityAssets(2023, 'Lisbon', 10)]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       const perYear = (year: number) => candidate.assetIds.filter((id) => id.includes(`-${year}-`)).length;
       expect(perYear(2021)).toBe(ASSET_CAP / 2);
       expect(perYear(2023)).toBe(ASSET_CAP / 2);
@@ -200,7 +200,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, null, 4, null),
         ...otherYear('Lisbon', 5),
       ]);
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toHaveLength(1);
       expect(result[0]).toMatchObject({ context: { city: 'Lisbon', count: 9, years: [2021, 2023] } });
     });
@@ -212,7 +212,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, '', 4),
         ...otherYear('Lisbon', 5),
       ]);
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toHaveLength(1);
       expect(result[0].context).toMatchObject({ city: 'Lisbon' });
     });
@@ -223,7 +223,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, 'Porto', 4),
         ...otherYear('Lisbon', 5),
       ]);
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toHaveLength(1);
       expect(result[0].context).toMatchObject({ count: 11, years: [2021, 2023] });
     });
@@ -234,7 +234,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, 'Porto', 5),
         ...otherYear('Lisbon', 5),
       ]);
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('drops a year with fewer than 4 photos even at high dominance', async () => {
@@ -243,17 +243,17 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, 'Porto', 1),
         ...otherYear('Lisbon', 5),
       ]);
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('emits no candidate when all photos are ungeotagged', async () => {
       const { rule } = ruleWith([...cityAssets(2023, null, 8, null), ...cityAssets(2021, null, 8, null)]);
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
 
     it('emits nothing when only current-year photos exist', async () => {
       const { rule } = ruleWith(cityAssets(2026, 'Lisbon', 8));
-      expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+      expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
     });
   });
 
@@ -272,7 +272,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
           ...cityAssets((year as number) - 1, city as string, 5),
         ]),
       );
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toHaveLength(3);
       // equal sizes and spans, so the recency bonus orders them and the oldest (A) is dropped
       expect(result.map((candidate) => cityOf(candidate))).toEqual(['D', 'C', 'B']);
@@ -286,7 +286,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2025, 'Rome', 6, 'Italy'),
         ...cityAssets(2024, 'Rome', 6, 'Italy'),
       ]);
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       // Both hold 12 photos, and Rome is the more recent (+2 recency) — but Lisbon's third
       // year is worth YEAR_BONUS, which is decisive.
       expect(result.map((candidate) => cityOf(candidate))).toEqual(['Lisbon', 'Rome']);
@@ -298,7 +298,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
       // this rule's ceiling is load-bearing — see the invariant in trip-anniversary.rule.spec.
       const years = Array.from({ length: 9 }, (_, index) => cityAssets(2025 - index, 'Lisbon', 4)).flat();
       const { rule } = ruleWith(years);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate.context).toMatchObject({ count: 36 });
       expect(candidate.score).toBe(SCORE_BASE + MAX_COUNT_BONUS * 3 + recencyBonus(2025, 2026) + MAX_YEAR_BONUS);
@@ -308,8 +308,8 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
       const { rule: ruleAt40 } = ruleWith([...cityAssets(2023, 'Lisbon', 35), ...otherYear('Lisbon', 5)]);
       const { rule: ruleAt30 } = ruleWith([...cityAssets(2023, 'Lisbon', 25), ...otherYear('Lisbon', 5)]);
 
-      const [at40] = await ruleAt40.evaluate({ ownerId: 'user-1', target });
-      const [at30] = await ruleAt30.evaluate({ ownerId: 'user-1', target });
+      const [at40] = await ruleAt40.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
+      const [at30] = await ruleAt30.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       const expectedScore = SCORE_BASE + MAX_COUNT_BONUS * 3 + recencyBonus(2023, 2026) + YEAR_BONUS;
       expect(at40.score).toBe(expectedScore);
@@ -320,7 +320,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
   describe('superseding the plain "N years ago" memory', () => {
     it('supersedes every year the card holds outright', async () => {
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 8), ...cityAssets(2021, 'Lisbon', 6)]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.supersedesOnThisDayYears).toEqual([2021, 2023]);
     });
 
@@ -332,7 +332,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2021, 'Lisbon', 6),
         ...cityAssets(2021, null, 6, null),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.supersedesOnThisDayYears).toEqual([2023]);
     });
 
@@ -343,7 +343,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2021, 'Lisbon', 6),
         ...cityAssets(2021, null, 4, null),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.supersedesOnThisDayYears).toEqual([]);
     });
 
@@ -353,7 +353,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, null, 2, null),
         ...cityAssets(2021, 'Lisbon', 6),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.supersedesOnThisDayYears).toEqual([2021, 2023]);
     });
 
@@ -364,7 +364,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
         ...cityAssets(2023, null, 2, null),
         ...cityAssets(2021, 'Lisbon', 6),
       ]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.supersedesOnThisDayYears).toEqual([2021]);
     });
 
@@ -372,7 +372,7 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
       // 40 Lisbon photos in 2023: the card attaches ASSET_CAP overall but still stands in for
       // that whole day.
       const { rule } = ruleWith([...cityAssets(2023, 'Lisbon', 40), ...otherYear('Lisbon', 5)]);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.assetIds).toHaveLength(ASSET_CAP);
       expect(candidate.supersedesOnThisDayYears).toEqual([2021, 2023]);
     });
@@ -384,8 +384,8 @@ describe(OnThisDayPlaceMemoryRule.name, () => {
   it('handles a leap-day target without crashing', async () => {
     const leap = DateTime.fromISO('2028-02-29', { zone: 'utc' });
     const { rule, assetRepository } = ruleWith([...cityAssets(2024, 'Lisbon', 6), ...cityAssets(2020, 'Lisbon', 6)]);
-    await rule.evaluate({ ownerId: 'user-1', target: leap });
-    expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith('user-1', {
+    await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: leap });
+    expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith('album-1', 'user-1', {
       months: [2],
       day: 29,
       takenBefore: leap.endOf('day').toJSDate(),

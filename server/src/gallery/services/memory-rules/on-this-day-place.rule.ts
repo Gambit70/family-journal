@@ -72,8 +72,8 @@ export class OnThisDayPlaceMemoryRule implements MemoryRule {
 
   constructor(private assetRepository: Pick<MemoryRuleAssetRepository, 'getMemoryAssetsForPeriod'>) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
-    const assets = await this.assetRepository.getMemoryAssetsForPeriod(ownerId, {
+  async evaluate({ albumId, ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+    const assets = await this.assetRepository.getMemoryAssetsForPeriod(albumId, ownerId, {
       months: [target.month],
       day: target.day,
       takenBefore: target.endOf('day').toJSDate(),

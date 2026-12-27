@@ -40,6 +40,16 @@ export interface MemoryRuleCandidate {
 }
 
 export interface MemoryRuleContext {
+  /**
+  Gallery fork (owner, 2026-12-28, album memories B2): the album a memory is generated FOR — album
+  membership is a memory's visibility. Every rule pools the album's photos through `album_asset`.
+  */
+  albumId: string;
+  /**
+  The album's first owner (decision 1): the user a generated memory row is stamped with, because
+  `memory.ownerId` is NOT NULL. Also the user whose favourites overlay `getMemoryAssetsForPeriod`
+  projects — never a scope for the asset pool.
+  */
   ownerId: string;
   target: DateTime;
 }

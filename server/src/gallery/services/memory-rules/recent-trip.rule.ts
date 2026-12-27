@@ -1,5 +1,4 @@
 import { DateTime } from 'luxon';
-import { AssetOrderWithRandom, MemoryType } from 'src/enum.js';
 import {
   MemoryLocationCluster,
   MemoryRuleAssetRepository,
@@ -15,7 +14,6 @@ import {
   isAwayFromHome,
   placeKeyOf,
 } from 'src/gallery/services/memory-rules/trip.util.js';
-import { MemoryRepository } from 'src/repositories/memory.repository.js';
 
 export const ASSET_CAP = 10;
 
@@ -25,30 +23,27 @@ export class RecentTripMemoryRule implements MemoryRule {
   constructor(
     private assetRepository: Pick<
       MemoryRuleAssetRepository,
-      'getMemoryLocationClusters' | 'getMemoryAssetsForLocation'
+      'getMemoryLocationClusters' | 'getMemoryAssetsForLocation' | 'getRecentRuleMemories'
     >,
-    private memoryRepository: Pick<MemoryRepository, 'search'>,
   ) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+  async evaluate({ albumId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
     const recentFrom = target.minus({ days: 30 }).startOf('day');
     const baselineFrom = recentFrom.minus({ days: 90 });
     const baselineTo = recentFrom.minus({ days: 1 }).endOf('day');
 
     const [baseline, recent, recentRuleMemories] = await Promise.all([
-      this.assetRepository.getMemoryLocationClusters(ownerId, {
+      this.assetRepository.getMemoryLocationClusters(albumId, {
         takenAfter: baselineFrom.toJSDate(),
         takenBefore: baselineTo.toJSDate(),
       }),
-      this.assetRepository.getMemoryLocationClusters(ownerId, {
+      this.assetRepository.getMemoryLocationClusters(albumId, {
         takenAfter: recentFrom.toJSDate(),
         takenBefore: target.endOf('day').toJSDate(),
       }),
-      this.memoryRepository.search(ownerId, {
-        type: MemoryType.Rule,
-        size: 20,
-        order: AssetOrderWithRandom.Desc,
-      }),
+      // Gallery fork (2026-12-28, album memories B2): the cooldown reads the album's own rule memories
+      // (`getRecentRuleMemories`), where it used to read the owner's (`MemoryRepository.search`).
+      this.assetRepository.getRecentRuleMemories(albumId),
     ]);
 
     const home = inferHome(baseline);
@@ -81,7 +76,7 @@ export class RecentTripMemoryRule implements MemoryRule {
       return [];
     }
 
-    const locationAssets = await this.assetRepository.getMemoryAssetsForLocation(ownerId, {
+    const locationAssets = await this.assetRepository.getMemoryAssetsForLocation(albumId, {
       country: candidate.country,
       city: candidate.city,
       takenAfter: recentFrom.toJSDate(),

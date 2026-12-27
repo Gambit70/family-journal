@@ -118,7 +118,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         locationAsset('rome-3', '2023-06-12T09:00:00Z'),
       ]);
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(result).toHaveLength(1);
       const [candidate] = result;
@@ -145,15 +145,15 @@ describe(TripAnniversaryMemoryRule.name, () => {
         tripEnd: new Date('2023-06-12T09:00:00Z').toISOString(),
       });
 
-      expect(assetRepository.getMemoryLocationClusters).toHaveBeenNthCalledWith(1, 'user-1', {
+      expect(assetRepository.getMemoryLocationClusters).toHaveBeenNthCalledWith(1, 'album-1', {
         takenAfter: new Date('2023-03-12T00:00:00.000Z'),
         takenBefore: new Date('2023-06-04T23:59:59.999Z'),
       });
-      expect(assetRepository.getMemoryLocationClusters).toHaveBeenNthCalledWith(2, 'user-1', {
+      expect(assetRepository.getMemoryLocationClusters).toHaveBeenNthCalledWith(2, 'album-1', {
         takenAfter: new Date('2023-06-05T00:00:00.000Z'),
         takenBefore: new Date('2023-07-01T23:59:59.999Z'),
       });
-      expect(assetRepository.getMemoryAssetsForLocation).toHaveBeenCalledWith('user-1', {
+      expect(assetRepository.getMemoryAssetsForLocation).toHaveBeenCalledWith('album-1', {
         country: 'Italy',
         city: 'Rome',
         takenAfter: new Date('2023-06-10T09:00:00Z'),
@@ -172,7 +172,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
       const placeRule = new OnThisDayPlaceMemoryRule({
         getMemoryAssetsForPeriod: vi.fn().mockResolvedValue(probeAssets),
       } as never);
-      const [placeCandidate] = await placeRule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [placeCandidate] = await placeRule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       const { rule: tripRule, assetRepository } = ruleWith(probeAssets);
       assetRepository.getMemoryLocationClusters
@@ -181,7 +181,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         // The probe now yields 2021 as well (newest first), which needs its own home lookup;
         // returning nothing leaves 2023 as the only trip candidate.
         .mockResolvedValue([]);
-      const [tripCandidate] = await tripRule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [tripCandidate] = await tripRule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(placeCandidate.dedupeKey).toBe('place_day:2023-06-10:italy:rome');
       expect(tripCandidate.dedupeKey).toBe(placeCandidate.dedupeKey);
@@ -198,7 +198,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
       tripRepo.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(tripYear, { assetCount: MIN_TRIP_ASSETS, dayCount: MIN_TRIP_DAYS })]);
-      const [tripCandidate] = await tripRule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [tripCandidate] = await tripRule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       // on_this_day_place maximum: count >= 30 (capped), most recent past year (recencyBonus -> 9),
       // and enough recurring years to saturate MAX_YEAR_BONUS.
@@ -212,7 +212,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
           ).flat(),
         ]),
       } as never);
-      const [placeCandidate] = await placeRule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [placeCandidate] = await placeRule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       const expectedTripMinScore =
         TRIP_SCORE_BASE + MIN_TRIP_DAYS * 4 + Math.min(MIN_TRIP_ASSETS, 20) + recencyBonus(tripYear, TARGET.year);
@@ -232,7 +232,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         ...probeCityAssets(TARGET, 2023, 'Paris', 2, 'France'),
       ]);
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(result).toEqual([]);
       expect(assetRepository.getMemoryLocationClusters).not.toHaveBeenCalled();
@@ -248,7 +248,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         .mockResolvedValueOnce([ambiguousHome, ambiguousRunnerUp])
         .mockResolvedValueOnce([romeTrip(2023)]); // would otherwise qualify -- must never be consumed
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(result).toEqual([]);
       expect(assetRepository.getMemoryLocationClusters).toHaveBeenCalledTimes(1);
@@ -264,7 +264,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([midStayTrip]);
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(result).toEqual([]);
       expect(assetRepository.getMemoryAssetsForLocation).not.toHaveBeenCalled();
@@ -277,14 +277,14 @@ describe(TripAnniversaryMemoryRule.name, () => {
       rejected.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023, { assetCount: MIN_TRIP_ASSETS, dayCount: 1 })]);
-      expect(await rejected.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toEqual([]);
+      expect(await rejected.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toEqual([]);
       expect(rejected.assetRepository.getMemoryAssetsForLocation).not.toHaveBeenCalled();
 
       const accepted = ruleWith(probeCityAssets(TARGET, 2023, 'Rome', 6));
       accepted.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023, { assetCount: MIN_TRIP_ASSETS, dayCount: 2 })]);
-      expect(await accepted.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toHaveLength(1);
+      expect(await accepted.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toHaveLength(1);
     });
 
     it('rejects assetCount 6 and accepts assetCount 7 (dayCount fixed at MIN_TRIP_DAYS)', async () => {
@@ -292,14 +292,14 @@ describe(TripAnniversaryMemoryRule.name, () => {
       rejected.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023, { assetCount: 6, dayCount: MIN_TRIP_DAYS })]);
-      expect(await rejected.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toEqual([]);
+      expect(await rejected.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toEqual([]);
       expect(rejected.assetRepository.getMemoryAssetsForLocation).not.toHaveBeenCalled();
 
       const accepted = ruleWith(probeCityAssets(TARGET, 2023, 'Rome', 6));
       accepted.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023, { assetCount: 7, dayCount: MIN_TRIP_DAYS })]);
-      expect(await accepted.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toHaveLength(1);
+      expect(await accepted.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toHaveLength(1);
     });
 
     it('rejects a probe dominance ratio of 0.5 and accepts exactly MIN_PROBE_DOMINANCE (0.6), without ever calling downstream queries on rejection', async () => {
@@ -309,7 +309,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         ...probeCityAssets(TARGET, 2023, 'Rome', 5, 'Italy'),
         ...probeCityAssets(TARGET, 2023, 'Paris', 5, 'France'),
       ]);
-      expect(await rejected.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toEqual([]);
+      expect(await rejected.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toEqual([]);
       expect(rejected.assetRepository.getMemoryLocationClusters).not.toHaveBeenCalled();
 
       const accepted = ruleWith([
@@ -319,21 +319,21 @@ describe(TripAnniversaryMemoryRule.name, () => {
       accepted.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023)]);
-      expect(await accepted.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toHaveLength(1);
+      expect(await accepted.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toHaveLength(1);
     });
 
     it('rejects a probe items.length of 2 and accepts exactly MIN_PROBE_ASSETS (3), without ever calling downstream queries on rejection', async () => {
       expect(MIN_PROBE_ASSETS).toBe(3);
 
       const rejected = ruleWith(probeCityAssets(TARGET, 2023, 'Rome', 2));
-      expect(await rejected.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toEqual([]);
+      expect(await rejected.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toEqual([]);
       expect(rejected.assetRepository.getMemoryLocationClusters).not.toHaveBeenCalled();
 
       const accepted = ruleWith(probeCityAssets(TARGET, 2023, 'Rome', 3));
       accepted.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023)]);
-      expect(await accepted.rule.evaluate({ ownerId: 'user-1', target: TARGET })).toHaveLength(1);
+      expect(await accepted.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).toHaveLength(1);
     });
   });
 
@@ -351,7 +351,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([cluster('Italy', 'Rome', 8, 3, '2020-02-29T09:00:00Z', '2020-03-02T09:00:00Z')]);
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: leapTarget });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: leapTarget });
 
       expect(result).toHaveLength(1);
       expect(result[0].context).toMatchObject({ year: 2020 });
@@ -370,7 +370,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023)]);
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(result).toHaveLength(1);
       expect(result[0].context).toMatchObject({ year: 2023 });
@@ -398,7 +398,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         .mockResolvedValueOnce([germanyHome()]) // 2020 home
         .mockResolvedValueOnce([romeTrip(2020, { assetCount: 7, dayCount: 2 })]); // 2020 trip -> score 279
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(result).toHaveLength(2);
       expect(result.map((c) => c.context?.year)).toEqual([2023, 2024]); // sorted desc by score: 289, 283 (2020's 279 dropped)
@@ -421,7 +421,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
       }
       assetRepository.getMemoryAssetsForLocation.mockResolvedValue(bigAssetList);
 
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(candidate.assetIds).toHaveLength(10);
       expect(new Set(candidate.assetIds).size).toBe(10);
@@ -449,7 +449,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         return Promise.resolve(isHomeCall ? [germanyHome()] : []); // trip window always empty -> just counting calls
       });
 
-      await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       // 6 qualifying probe years exist, but only the most recent 4 are evaluated -> 2 cluster calls each = 8.
       expect(assetRepository.getMemoryLocationClusters).toHaveBeenCalledTimes(8);
@@ -462,14 +462,14 @@ describe(TripAnniversaryMemoryRule.name, () => {
       oneYearAgo.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2025)]);
-      const [candidate1] = await oneYearAgo.rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [candidate1] = await oneYearAgo.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
       expect(candidate1.context).toMatchObject({ yearsAgo: 1, assetCount: 8, dayCount: 3 });
 
       const threeYearsAgo = ruleWith(probeCityAssets(TARGET, 2023, 'Rome', 6));
       threeYearsAgo.assetRepository.getMemoryLocationClusters
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([romeTrip(2023)]);
-      const [candidate3] = await threeYearsAgo.rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [candidate3] = await threeYearsAgo.rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
       expect(candidate3.context).toMatchObject({ yearsAgo: 3, assetCount: 8, dayCount: 3 });
     });
   });
@@ -481,7 +481,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
         .mockResolvedValueOnce([germanyHome()])
         .mockResolvedValueOnce([cluster('Italy', null, 8, 3, '2023-06-10T09:00:00Z', '2023-06-12T09:00:00Z')]);
 
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target: TARGET });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET });
 
       expect(candidate.title).toBeUndefined();
       expect(candidate.context).toMatchObject({ placeLabel: 'Italy', city: null });
@@ -493,7 +493,7 @@ describe(TripAnniversaryMemoryRule.name, () => {
     it('returns [] without throwing when the probe returns no assets', async () => {
       const { rule, assetRepository } = ruleWith([]);
 
-      await expect(rule.evaluate({ ownerId: 'user-1', target: TARGET })).resolves.toEqual([]);
+      await expect(rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: TARGET })).resolves.toEqual([]);
       expect(assetRepository.getMemoryLocationClusters).not.toHaveBeenCalled();
     });
   });

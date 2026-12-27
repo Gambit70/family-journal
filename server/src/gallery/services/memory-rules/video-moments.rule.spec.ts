@@ -41,6 +41,7 @@ describe(VideoMomentsMemoryRule.name, () => {
       for (const day of [1, 7, 9, 15, 22]) {
         const { rule, assetRepository } = ruleWith([]);
         const result = await rule.evaluate({
+          albumId: 'album-1',
           ownerId: 'user-1',
           target: DateTime.fromISO(`2026-07-${String(day).padStart(2, '0')}`, { zone: 'utc' }),
         });
@@ -51,7 +52,7 @@ describe(VideoMomentsMemoryRule.name, () => {
 
     it('fires on day 8', async () => {
       const { rule, assetRepository } = ruleWith(workedExampleAssets());
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toHaveLength(1);
       expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalled();
     });
@@ -60,9 +61,9 @@ describe(VideoMomentsMemoryRule.name, () => {
   describe('given the worked example (9 in-band videos, 3 favourites, year 2023)', () => {
     it('fires with the pinned title/subtitle/dedupeKey/visibleForDays/ruleId', async () => {
       const { rule, assetRepository } = ruleWith(workedExampleAssets());
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
-      expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith('user-1', {
+      expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith('album-1', 'user-1', {
         months: [7],
         type: AssetType.Video,
         takenBefore: target.endOf('day').toJSDate(),
@@ -80,7 +81,7 @@ describe(VideoMomentsMemoryRule.name, () => {
 
     it('computes the worked score: 60 + min(9,15)*2 + min(3,10)*3 + recencyBonus(2023,2026) = 94', async () => {
       const { rule } = ruleWith(workedExampleAssets());
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(candidate.score).toBe(94);
     });
   });
@@ -98,7 +99,7 @@ describe(VideoMomentsMemoryRule.name, () => {
         video('clear-3', 2023, 7),
       ];
       const { rule } = ruleWith(assets);
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate.context).toMatchObject({ count: 5 });
       expect(candidate.context).toMatchObject({ count: 5 });
@@ -109,12 +110,14 @@ describe(VideoMomentsMemoryRule.name, () => {
   describe('the MIN_ASSETS threshold boundary', () => {
     it('skips a year with 2 survivors but includes exactly 3', async () => {
       const two = await ruleWith([video('a', 2023, 0), video('b', 2023, 1)]).rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target,
       });
       expect(two).toEqual([]);
 
       const three = await ruleWith([video('a', 2023, 0), video('b', 2023, 1), video('c', 2023, 2)]).rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target,
       });
@@ -130,7 +133,7 @@ describe(VideoMomentsMemoryRule.name, () => {
       );
       const { rule } = ruleWith([...others, ...favourites]);
 
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate.assetIds).toEqual(['o0', 'o3', 'o6', 'o9', 'f0', 'f1', 'f2', 'f3']);
     });
@@ -143,7 +146,7 @@ describe(VideoMomentsMemoryRule.name, () => {
       );
       const { rule } = ruleWith(favourites);
 
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate.assetIds).toEqual(['f0', 'f2', 'f3', 'f5', 'f6', 'f8', 'f9', 'f11']);
     });
@@ -159,8 +162,8 @@ describe(VideoMomentsMemoryRule.name, () => {
         ...Array.from({ length: 10 }, (_, index) => video(`n${index}`, 2024, 10 + index)),
       ];
 
-      const [a] = await ruleWith(allFavourites).rule.evaluate({ ownerId: 'user-1', target });
-      const [b] = await ruleWith(mixed).rule.evaluate({ ownerId: 'user-1', target });
+      const [a] = await ruleWith(allFavourites).rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
+      const [b] = await ruleWith(mixed).rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       // 60 + min(20,15)*2=30 + min(favoriteCount,10)*3=30 + recencyBonus(2024,2026)=8 = 128, in both cases
       expect(a.score).toBe(128);
@@ -171,7 +174,7 @@ describe(VideoMomentsMemoryRule.name, () => {
   describe('given 12 in-band videos (exceeding ASSET_CAP)', () => {
     it('reports the true count in the subtitle while assetIds stays capped at 8', async () => {
       const assets = Array.from({ length: 12 }, (_, index) => video(`v${index}`, 2022, index));
-      const [candidate] = await ruleWith(assets).rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await ruleWith(assets).rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate.context).toMatchObject({ count: 12 });
       expect(candidate.assetIds).toHaveLength(8);
@@ -185,6 +188,7 @@ describe(VideoMomentsMemoryRule.name, () => {
     // and at a higher count (6) to lock down the exact interpolation.
     it('reads "3 videos" at the MIN_ASSETS boundary and "6 videos" at a higher count', async () => {
       const three = await ruleWith([video('a', 2023, 0), video('b', 2023, 1), video('c', 2023, 2)]).rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target,
       });
@@ -193,6 +197,7 @@ describe(VideoMomentsMemoryRule.name, () => {
       const six = await ruleWith(
         Array.from({ length: 6 }, (_, index) => video(`v${index}`, 2023, index)),
       ).rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target,
       });
@@ -210,7 +215,7 @@ describe(VideoMomentsMemoryRule.name, () => {
         ...videosForYear(2026),
       ]);
 
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(result).toHaveLength(3);
       expect(result.map((c) => c.context?.year)).toEqual([2024, 2023, 2022]);
@@ -220,8 +225,9 @@ describe(VideoMomentsMemoryRule.name, () => {
   describe('repository call', () => {
     it('passes type: AssetType.Video to getMemoryAssetsForPeriod', async () => {
       const { rule, assetRepository } = ruleWith([]);
-      await rule.evaluate({ ownerId: 'user-1', target });
+      await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(assetRepository.getMemoryAssetsForPeriod).toHaveBeenCalledWith(
+        'album-1',
         'user-1',
         expect.objectContaining({ type: AssetType.Video }),
       );
@@ -231,7 +237,7 @@ describe(VideoMomentsMemoryRule.name, () => {
   describe('given zero assets from the repository', () => {
     it('returns [] without throwing', async () => {
       const { rule } = ruleWith([]);
-      await expect(rule.evaluate({ ownerId: 'user-1', target })).resolves.toEqual([]);
+      await expect(rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).resolves.toEqual([]);
     });
   });
 });

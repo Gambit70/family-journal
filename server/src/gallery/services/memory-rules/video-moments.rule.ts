@@ -30,13 +30,13 @@ export class VideoMomentsMemoryRule implements MemoryRule {
 
   constructor(private assetRepository: Pick<MemoryRuleAssetRepository, 'getMemoryAssetsForPeriod'>) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+  async evaluate({ albumId, ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
     if (target.day !== TRIGGER_DAY) {
       return [];
     }
 
     const month = target.month;
-    const assets = await this.assetRepository.getMemoryAssetsForPeriod(ownerId, {
+    const assets = await this.assetRepository.getMemoryAssetsForPeriod(albumId, ownerId, {
       months: [month],
       type: AssetType.Video,
       takenBefore: target.endOf('day').toJSDate(),

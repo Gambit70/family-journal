@@ -16,12 +16,10 @@ import { ThemeSearchPort } from 'src/gallery/services/memory-rules/theme-search.
 import { ThemedMemoryRule } from 'src/gallery/services/memory-rules/themed.rule.js';
 import { TripAnniversaryMemoryRule } from 'src/gallery/services/memory-rules/trip-anniversary.rule.js';
 import { VideoMomentsMemoryRule } from 'src/gallery/services/memory-rules/video-moments.rule.js';
-import { MemoryRepository } from 'src/repositories/memory.repository.js';
 
 export interface MemoryRuleDeps {
   galleryPersonRepository: GalleryPersonRepository;
   memoryRuleAssetRepository: MemoryRuleAssetRepository;
-  memoryRepository: MemoryRepository;
   themeSearchPort: ThemeSearchPort;
   /**
   Admin-tunable knobs from `SystemConfig['memories']`. Optional so callers that construct rules
@@ -32,7 +30,7 @@ export interface MemoryRuleDeps {
 
 /** per rule-kind key, how to construct its MemoryRule */
 const RULE_FACTORIES: Record<string, (deps: MemoryRuleDeps) => MemoryRule> = {
-  recent_trip: (deps) => new RecentTripMemoryRule(deps.memoryRuleAssetRepository, deps.memoryRepository),
+  recent_trip: (deps) => new RecentTripMemoryRule(deps.memoryRuleAssetRepository),
   month_recap: (deps) => new MonthRecapMemoryRule(deps.memoryRuleAssetRepository),
   on_this_day_place: (deps) => new OnThisDayPlaceMemoryRule(deps.memoryRuleAssetRepository),
   season_recap: (deps) => new SeasonRecapMemoryRule(deps.memoryRuleAssetRepository),

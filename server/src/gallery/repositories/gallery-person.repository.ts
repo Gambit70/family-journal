@@ -670,12 +670,16 @@ export class GalleryPersonRepository {
   previewable asset predates `lastSeenBefore`, with at least `minAssets` such assets ever.
   The asset-side predicates mirror `MemoryRuleAssetRepository.getMemoryFacesForPeriod` exactly — a
   missing `Preview` file or an archived asset must not make a still-active person look dormant.
+
+  Gallery fork (owner, 2026-12-28, album memories B2): the pool is ONE ALBUM (`album_asset`, whoever
+  uploaded the photos) and a face person is paired with its uploader (`person.ownerId = asset.ownerId`),
+  matching `getMemoryFacesForPeriod`. Only `person_throwback` calls this.
   */
   @GenerateSql({
     params: [DummyValue.UUID, { lastSeenBefore: DummyValue.DATE, minAssets: 10, limit: 10 }],
   })
   getDormantPeople(
-    ownerId: string,
+    albumId: string,
     { lastSeenBefore, minAssets, limit }: { lastSeenBefore: Date; minAssets: number; limit: number },
   ): Promise<DormantPerson[]> {
     // Grouped by (personGroupId, name): `person`'s PK is the composite (ownerId, personGroupId),
@@ -685,13 +689,21 @@ export class GalleryPersonRepository {
       .select(['person.personGroupId as id', 'person.name'])
       .innerJoin('asset_face', 'asset_face.personGroupId', 'person.personGroupId')
       .innerJoin('asset', 'asset.id', 'asset_face.assetId')
-      .where('person.ownerId', '=', ownerId)
+      .whereRef('person.ownerId', '=', 'asset.ownerId')
       .where((eb) => eb.not(personIsPet()))
       .where('person.name', '!=', '')
       .where('person.isHidden', '=', false)
       .where('asset_face.deletedAt', 'is', null)
       .where('asset_face.isVisible', '=', true)
-      .where('asset.ownerId', '=', ownerId)
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('album_asset')
+            .select(eb.lit(1).as('exists'))
+            .whereRef('album_asset.assetId', '=', 'asset.id')
+            .where('album_asset.albumId', '=', albumId),
+        ),
+      )
       .where('asset.visibility', '=', AssetVisibility.Timeline)
       .where('asset.deletedAt', 'is', null)
       .where((eb) =>

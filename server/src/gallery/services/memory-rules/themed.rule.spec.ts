@@ -51,6 +51,7 @@ describe(ThemedMemoryRule.name, () => {
       for (const day of [1, 8, 15, 21, 23]) {
         const { rule, port } = ruleWith();
         const result = await rule.evaluate({
+          albumId: 'album-1',
           ownerId: 'user-1',
           target: DateTime.fromISO(`2026-07-${String(day).padStart(2, '0')}`, { zone: 'utc' }),
         });
@@ -61,7 +62,7 @@ describe(ThemedMemoryRule.name, () => {
 
     it('fires on day 22, resolving the sunset theme embedding for July', async () => {
       const { rule, port } = ruleWith({ 2023: yearAssets(2023, 18) });
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toHaveLength(1);
       expect(port.resolveEmbedding).toHaveBeenCalledWith('sunset', 'a beautiful sunset');
     });
@@ -70,7 +71,7 @@ describe(ThemedMemoryRule.name, () => {
   describe('given 18 qualifying assets in 2023 (theme sunset, target 2026-07-22)', () => {
     it('fires with the pinned dedupeKey/score/visibleForDays/ruleId and no baked-in English', async () => {
       const { rule } = ruleWith({ 2023: yearAssets(2023, 18) });
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate).toMatchObject({
         ruleId: 'themed',
@@ -89,7 +90,7 @@ describe(ThemedMemoryRule.name, () => {
   describe('disabled path', () => {
     it('returns [] and never calls searchByEmbedding when resolveEmbedding resolves null', async () => {
       const { rule, port } = ruleWith({}, { embedding: null });
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toEqual([]);
       expect(port.searchByEmbedding).not.toHaveBeenCalled();
     });
@@ -98,7 +99,7 @@ describe(ThemedMemoryRule.name, () => {
   describe('embedding resolution failure', () => {
     it('swallows a resolveEmbedding rejection, returning [] without throwing', async () => {
       const { rule, port } = ruleWith({}, { rejectEmbedding: true });
-      await expect(rule.evaluate({ ownerId: 'user-1', target })).resolves.toEqual([]);
+      await expect(rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).resolves.toEqual([]);
       expect(port.searchByEmbedding).not.toHaveBeenCalled();
     });
   });
@@ -111,7 +112,7 @@ describe(ThemedMemoryRule.name, () => {
         ...yearAssets(2024, 2, 'next'), // Y+1, widened-window spillover
       ];
       const { rule } = ruleWith({ 2023: raw });
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(candidate.context).toMatchObject({ year: 2023, count: 10 });
       expect(candidate.context).toMatchObject({ count: 10 });
@@ -120,17 +121,25 @@ describe(ThemedMemoryRule.name, () => {
     it('does not fire when 8 raw assets for the year include only 7 in-year (MIN_ASSETS applied after filtering)', async () => {
       const raw = [...yearAssets(2023, 7, 'cur'), ...yearAssets(2024, 1, 'next')];
       const { rule } = ruleWith({ 2023: raw });
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
       expect(result).toEqual([]);
     });
   });
 
   describe('the MIN_ASSETS threshold boundary', () => {
     it('skips a year with 7 in-year assets but fires with exactly 8', async () => {
-      const seven = await ruleWith({ 2023: yearAssets(2023, 7) }).rule.evaluate({ ownerId: 'user-1', target });
+      const seven = await ruleWith({ 2023: yearAssets(2023, 7) }).rule.evaluate({
+        albumId: 'album-1',
+        ownerId: 'user-1',
+        target,
+      });
       expect(seven).toEqual([]);
 
-      const eight = await ruleWith({ 2023: yearAssets(2023, 8) }).rule.evaluate({ ownerId: 'user-1', target });
+      const eight = await ruleWith({ 2023: yearAssets(2023, 8) }).rule.evaluate({
+        albumId: 'album-1',
+        ownerId: 'user-1',
+        target,
+      });
       expect(eight).toHaveLength(1);
     });
   });
@@ -138,25 +147,25 @@ describe(ThemedMemoryRule.name, () => {
   describe('search window', () => {
     it('searches exactly MAX_YEARS_BACK years, newest first, and never the current year', async () => {
       const { rule, port } = ruleWith();
-      await rule.evaluate({ ownerId: 'user-1', target });
+      await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(port.searchByEmbedding).toHaveBeenCalledTimes(MAX_YEARS_BACK);
       expect(port.searchByEmbedding).toHaveBeenNthCalledWith(1, {
-        ownerId: 'user-1',
+        albumId: 'album-1',
         embedding: 'embedding-string',
         takenAfter: new Date('2025-01-01T00:00:00.000Z'),
         takenBefore: new Date('2025-12-31T23:59:59.999Z'),
         size: FETCH_SIZE,
       });
       expect(port.searchByEmbedding).toHaveBeenNthCalledWith(2, {
-        ownerId: 'user-1',
+        albumId: 'album-1',
         embedding: 'embedding-string',
         takenAfter: new Date('2024-01-01T00:00:00.000Z'),
         takenBefore: new Date('2024-12-31T23:59:59.999Z'),
         size: FETCH_SIZE,
       });
       expect(port.searchByEmbedding).toHaveBeenNthCalledWith(3, {
-        ownerId: 'user-1',
+        albumId: 'album-1',
         embedding: 'embedding-string',
         takenAfter: new Date('2023-01-01T00:00:00.000Z'),
         takenBefore: new Date('2023-12-31T23:59:59.999Z'),
@@ -168,7 +177,7 @@ describe(ThemedMemoryRule.name, () => {
   describe('bounds passed to the port', () => {
     it('passes size: FETCH_SIZE and native Date bounds (not Luxon DateTime)', async () => {
       const { rule, port } = ruleWith();
-      await rule.evaluate({ ownerId: 'user-1', target });
+      await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       const firstCallArgs = port.searchByEmbedding.mock.calls[0]![0] as {
         size: number;
@@ -185,7 +194,7 @@ describe(ThemedMemoryRule.name, () => {
   describe('multi-year emission (regression guard: hasRuleMemory dedup happens in the engine, after the rule returns)', () => {
     it('returns candidates for BOTH qualifying years, sorted by score desc', async () => {
       const { rule } = ruleWith({ 2025: yearAssets(2025, 10, 'y25'), 2023: yearAssets(2023, 20, 'y23') });
-      const result = await rule.evaluate({ ownerId: 'user-1', target });
+      const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(result).toHaveLength(2);
       expect(result.map((candidate) => candidate.context?.year)).toEqual([2023, 2025]);
@@ -203,7 +212,7 @@ describe(ThemedMemoryRule.name, () => {
       const similarityOrder = chronological.toReversed(); // deliberately NOT chronological
       const { rule } = ruleWith({ 2023: similarityOrder });
 
-      const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+      const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
       expect(ASSET_CAP).toBe(16);
       expect(candidate.assetIds).toEqual([
@@ -230,7 +239,7 @@ describe(ThemedMemoryRule.name, () => {
   describe('given zero assets from the port across all years', () => {
     it('returns [] without throwing', async () => {
       const { rule } = ruleWith({});
-      await expect(rule.evaluate({ ownerId: 'user-1', target })).resolves.toEqual([]);
+      await expect(rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).resolves.toEqual([]);
     });
   });
 });

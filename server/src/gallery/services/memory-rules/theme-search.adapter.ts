@@ -56,13 +56,13 @@ export class MemoryThemeSearchAdapter implements ThemeSearchPort {
   }
 
   async searchByEmbedding({
-    ownerId,
+    albumId,
     embedding,
     takenAfter,
     takenBefore,
     size,
   }: {
-    ownerId: string;
+    albumId: string;
     embedding: string;
     takenAfter: Date;
     takenBefore: Date;
@@ -76,7 +76,11 @@ export class MemoryThemeSearchAdapter implements ThemeSearchPort {
       { page: 1, size },
       {
         embedding,
-        userIds: [ownerId],
+        // Gallery fork (2026-12-28, album memories B2): the album's photos, whoever uploaded them, with no
+        // viewer to re-gate them — this is the generation pass, so the album itself is the boundary
+        // (albumAccessIsBoundary, the shape the album grid's queries use).
+        albumIds: [albumId],
+        albumAccessIsBoundary: true,
         takenAfter: widenedAfter,
         takenBefore: widenedBefore,
         type: AssetType.Image,

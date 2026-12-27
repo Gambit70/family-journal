@@ -9,7 +9,6 @@ import {
   getMemoryTypeFloor,
   getMemoryTypeKeyForMemory,
   getMemoryTypeMetadata,
-  isMemoryTypeEnabledForUser,
   isMemoryTypeVisible,
 } from 'src/gallery/services/memory-rules/memory-type.metadata.js';
 import { createMemoryRules } from 'src/gallery/services/memory-rules/memory-type.registry.js';
@@ -18,7 +17,6 @@ import { MemoryThemeSearchAdapter } from 'src/gallery/services/memory-rules/them
 import type { ThemeSearchPort } from 'src/gallery/services/memory-rules/theme-search.port.js';
 import { BaseService } from 'src/services/base.service.js';
 import type { MemoriesState, RuleMemoryData } from 'src/types.js';
-import { getPreferences } from 'src/utils/preferences.js';
 
 /** Upstream's on-this-day look-ahead (`DAYS` in memory.service.ts); the nightly reconcile covers the same window. */
 const DAYS = 3;
@@ -65,20 +63,14 @@ can still supersede that day's on-this-day card and the overlap reconcile sees b
 export class RuleMemoryService extends BaseService {
   @OnJob({ name: JobName.MemoryRuleGenerate, queue: QueueName.BackgroundTask })
   async onRuleMemoriesCreate() {
-    const users = await this.userRepository.getList({ withDeleted: false });
+    // Gallery fork (owner, 2026-12-28, album memories B2): rule memories are generated PER ALBUM, the same
+    // shape as the on-this-day pass — a memory's visibility is album membership
+    // (album-memories-plan-2026-12-26). Only the ADMIN toggle gates generation (and picks the enabled rule
+    // kinds); a user's own rule-type toggles are visibility filters on the read path (`MemoryService.search`).
     const config = await this.getConfig({ withCache: false });
-
     const availableTypes = getAdminAvailableMemoryTypeKeys(config.memories);
-    const userTypesById = new Map(users.map((user) => [user.id, getPreferences(user.metadata ?? []).memories.types]));
-    const enabledRuleKeysById = new Map(
-      users.map((user) => [
-        user.id,
-        [...availableTypes].filter(
-          (key) =>
-            getMemoryTypeMetadata(key)?.kind === 'rule' && isMemoryTypeEnabledForUser(userTypesById.get(user.id), key),
-        ),
-      ]),
-    );
+    const enabledRuleKeys = [...availableTypes].filter((key) => getMemoryTypeMetadata(key)?.kind === 'rule');
+    const targets = await this.albumRepository.getMemoryGenerationTargets();
 
     await this.databaseRepository.withLock(DatabaseLock.MemoryCreation, async () => {
       const state = (await this.systemMetadataRepository.get(SystemMetadataKey.MemoriesState)) ?? {};
@@ -92,7 +84,7 @@ export class RuleMemoryService extends BaseService {
         this.logger.log(`Creating rule memories for ${target.toISO()}`);
         try {
           await Promise.all(
-            users.map((owner) => this.createRuleMemories(owner.id, target, enabledRuleKeysById.get(owner.id) ?? [])),
+            targets.map(({ albumId, ownerId }) => this.createRuleMemories(albumId, ownerId, target, enabledRuleKeys)),
           );
           nextState.lastRuleDate = target.toISO()!;
           await this.systemMetadataRepository.set(SystemMetadataKey.MemoriesState, {
@@ -108,28 +100,21 @@ export class RuleMemoryService extends BaseService {
       // phase in this method: a lookup error here must not block the nightly reconcile pass below.
       try {
         await this.backfillMemoryOverlap(
-          users.map(({ id }) => id),
+          targets.map(({ albumId }) => albumId),
           today,
           nextState,
           availableTypes,
-          userTypesById,
         );
       } catch (error) {
         this.logger.error(`Failed to backfill memory overlap: ${error}`);
       }
 
       const reconcileTo = today.plus({ days: DAYS });
-      for (const owner of users) {
+      for (const { albumId } of targets) {
         try {
-          await this.reconcileMemoryOverlap(
-            owner.id,
-            today,
-            reconcileTo,
-            availableTypes,
-            userTypesById.get(owner.id) ?? {},
-          );
+          await this.reconcileMemoryOverlap(albumId, today, reconcileTo, availableTypes);
         } catch (error) {
-          this.logger.error(`Failed to reconcile memory overlap for ${owner.id}: ${error}`);
+          this.logger.error(`Failed to reconcile memory overlap for ${albumId}: ${error}`);
         }
       }
     });
@@ -168,15 +153,14 @@ export class RuleMemoryService extends BaseService {
   /**
   Reconcile overlap across history, once. The nightly window only reaches `today + DAYS`, but
   the memories index lists a year of history, so without this the duplicates already on screen
-  would survive until retention expired them. Days outer / users inner, so one cursor makes it
-  resumable — the same shape as `lastOnThisDayDate`.
+  would survive until retention expired them. Days outer / albums inner (Gallery fork, 2026-12-28:
+  albums, not users), so one cursor makes it resumable — the same shape as `lastOnThisDayDate`.
   */
   private async backfillMemoryOverlap(
-    ownerIds: string[],
+    albumIds: string[],
     today: DateTime,
     state: MemoriesState,
     availableTypes: Set<string>,
-    userTypesById: Map<string, Record<string, boolean>>,
   ) {
     if (
       state.overlapBackfilledAt &&
@@ -200,11 +184,11 @@ export class RuleMemoryService extends BaseService {
       : DateTime.fromJSDate(oldest, { zone: 'utc' }).startOf('day');
 
     for (let target = start; target <= today; target = target.plus({ days: 1 })) {
-      for (const ownerId of ownerIds) {
+      for (const albumId of albumIds) {
         try {
-          await this.reconcileMemoryOverlap(ownerId, target, target, availableTypes, userTypesById.get(ownerId) ?? {});
+          await this.reconcileMemoryOverlap(albumId, target, target, availableTypes);
         } catch (error) {
-          this.logger.error(`Failed to backfill memory overlap for ${ownerId} on ${target.toISO()}: ${error}`);
+          this.logger.error(`Failed to backfill memory overlap for ${albumId} on ${target.toISO()}: ${error}`);
         }
       }
 
@@ -214,34 +198,29 @@ export class RuleMemoryService extends BaseService {
   }
 
   /**
-  Make every day in `[from, to]` non-overlapping for one owner: no photo appears in two of that
+  Make every day in `[from, to]` non-overlapping for one album: no photo appears in two of that
   day's memories, and a generated memory left under its floor is deleted. Resolving per day is
   what keeps it exact — two memories whose windows never overlap are never forced apart.
   */
-  private async reconcileMemoryOverlap(
-    ownerId: string,
-    from: DateTime,
-    to: DateTime,
-    availableTypes: Set<string>,
-    userTypes: Record<string, boolean>,
-  ) {
-    const allRows = (await this.memoryRuleAssetRepository.getForOverlapReconcile(ownerId, {
+  private async reconcileMemoryOverlap(albumId: string, from: DateTime, to: DateTime, availableTypes: Set<string>) {
+    const allRows = (await this.memoryRuleAssetRepository.getForOverlapReconcile(albumId, {
       from: from.startOf('day').toJSDate(),
       to: to.endOf('day').toJSDate(),
     })) as MemoryOverlapRow[];
 
-    // A memory whose type is currently invisible to this owner (admin-disabled or user-disabled)
-    // must be dropped from consideration entirely — it can neither claim assets nor be stripped
-    // or deleted itself. `search` hides these rows but nothing deletes them, so without this
-    // filter an invisible memory still ranks and claims, and can end up deleting a *visible*
-    // lower-ranked card that lost its assets to something the user can't even see. See spec F1.
-    // Reuses `isMemoryTypeVisible` (used by `search`) rather than a second copy that can drift.
+    // A memory whose type is currently invisible (admin-disabled) must be dropped from consideration
+    // entirely — it can neither claim assets nor be stripped or deleted itself. `search` hides these
+    // rows but nothing deletes them, so without this filter an invisible memory still ranks and
+    // claims, and can end up deleting a *visible* lower-ranked card that lost its assets to something
+    // nobody can even see. See spec F1. Reuses `isMemoryTypeVisible` (used by `search`) rather than a
+    // second copy that can drift.
+    //
+    // Gallery fork (owner, 2026-12-28, album memories B2): an album memory is generated and reconciled
+    // for every member at once, so there is no single user's preference to consult — the user-type map
+    // is empty and only the admin toggle can make a type invisible here. Per-user toggles still hide
+    // types on the read path (`MemoryService.search`).
     const rows = allRows.filter((row) =>
-      isMemoryTypeVisible(
-        { type: row.type as MemoryType, data: row.data, isSaved: row.isSaved },
-        availableTypes,
-        userTypes,
-      ),
+      isMemoryTypeVisible({ type: row.type as MemoryType, data: row.data, isSaved: row.isSaved }, availableTypes, {}),
     );
 
     if (rows.length === 0) {
@@ -307,18 +286,22 @@ export class RuleMemoryService extends BaseService {
     return createMemoryRules(enabledKeys, {
       galleryPersonRepository: this.galleryPersonRepository,
       memoryRuleAssetRepository: this.memoryRuleAssetRepository,
-      memoryRepository: this.memoryRepository,
       themeSearchPort: this.getThemeSearchPort(),
       memories,
     });
   }
 
-  private async createRuleMemories(ownerId: string, target: DateTime, enabledRuleKeys: Iterable<string>) {
-    const existingRuleMemories = await this.memoryRepository.search(ownerId, {
-      type: MemoryType.Rule,
-      for: target.toJSDate(),
-    });
-    const remainingSlots = Math.max(0, RULE_DAILY_LIMIT - existingRuleMemories.length);
+  private async createRuleMemories(
+    albumId: string,
+    ownerId: string,
+    target: DateTime,
+    enabledRuleKeys: Iterable<string>,
+  ) {
+    // Gallery fork (owner, 2026-12-28, album memories B2): the daily cap is per ALBUM (`countRuleMemories`
+    // replaces the owner-scoped `MemoryRepository.search`), and the memory row carries `albumId` plus the
+    // album's first owner.
+    const existingRuleMemories = await this.memoryRuleAssetRepository.countRuleMemories(albumId, target.toJSDate());
+    const remainingSlots = Math.max(0, RULE_DAILY_LIMIT - existingRuleMemories);
 
     if (remainingSlots === 0) {
       return;
@@ -332,7 +315,7 @@ export class RuleMemoryService extends BaseService {
     // hold them for its whole 7–10-day window, monthly starving the 1-day rules. 1-day rules
     // are unaffected and may still fill every remaining slot on their own day.
     const insertedMultiDayRuleIds = new Set<string>();
-    const evaluatedCandidates = await this.evaluateRuleCandidates(ownerId, target, enabledRuleKeys);
+    const evaluatedCandidates = await this.evaluateRuleCandidates(albumId, ownerId, target, enabledRuleKeys);
     const candidates = evaluatedCandidates.toSorted((left, right) => right.score - left.score);
     let inserted = 0;
 
@@ -352,7 +335,7 @@ export class RuleMemoryService extends BaseService {
         continue;
       }
 
-      if (await this.memoryRuleAssetRepository.hasRuleMemory(ownerId, candidate.ruleId, candidate.dedupeKey)) {
+      if (await this.memoryRuleAssetRepository.hasRuleMemory(albumId, candidate.ruleId, candidate.dedupeKey)) {
         continue;
       }
 
@@ -363,6 +346,7 @@ export class RuleMemoryService extends BaseService {
 
       await this.memoryRepository.create(
         {
+          albumId,
           ownerId,
           type: MemoryType.Rule,
           data: {
@@ -386,7 +370,7 @@ export class RuleMemoryService extends BaseService {
       // recreated afterwards. (Resetting MemoriesState can bring the pair back for a few days;
       // retention clears it.)
       for (const year of candidate.supersedesOnThisDayYears ?? []) {
-        await this.memoryRuleAssetRepository.deleteOnThisDay({ ownerId, year, showAt });
+        await this.memoryRuleAssetRepository.deleteOnThisDay({ albumId, year, showAt });
       }
       if (isMultiDay) {
         insertedMultiDayRuleIds.add(candidate.ruleId);
@@ -396,6 +380,7 @@ export class RuleMemoryService extends BaseService {
   }
 
   private async evaluateRuleCandidates(
+    albumId: string,
     ownerId: string,
     target: DateTime,
     enabledRuleKeys: Iterable<string>,
@@ -405,9 +390,11 @@ export class RuleMemoryService extends BaseService {
 
     for (const rule of this.getMemoryRules(enabledRuleKeys, memories)) {
       try {
-        candidates.push(...(await rule.evaluate({ ownerId, target })));
+        candidates.push(...(await rule.evaluate({ albumId, ownerId, target })));
       } catch (error) {
-        this.logger.error(`Failed to evaluate memory rule ${rule.id} for ${ownerId} on ${target.toISO()}: ${error}`);
+        this.logger.error(
+          `Failed to evaluate memory rule ${rule.id} for album ${albumId} on ${target.toISO()}: ${error}`,
+        );
       }
     }
 

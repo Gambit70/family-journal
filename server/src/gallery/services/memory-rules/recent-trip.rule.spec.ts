@@ -1,5 +1,4 @@
 import { DateTime } from 'luxon';
-import { AssetOrder, MemoryType } from 'src/enum.js';
 import { RecentTripMemoryRule } from 'src/gallery/services/memory-rules/recent-trip.rule.js';
 
 const makeAsset = (id: string, localDateTime: string) => ({
@@ -34,8 +33,8 @@ const ruleForTripOf = (dayCount: number) => {
       ]),
     getMemoryAssetsForLocation: vi.fn().mockResolvedValue([makeAsset('asset-1', '2026-04-15T09:00:00Z')]),
   };
-  const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
-  return new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+  const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
+  return new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
 };
 
 describe(RecentTripMemoryRule.name, () => {
@@ -76,20 +75,17 @@ describe(RecentTripMemoryRule.name, () => {
         ]),
     };
     const memoryRepository = {
-      search: vi.fn().mockResolvedValue([]),
+      getRecentRuleMemories: vi.fn().mockResolvedValue([]),
     };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     const [candidate] = await rule.evaluate({
+      albumId: 'album-1',
       ownerId: 'user-1',
       target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
     });
 
-    expect(memoryRepository.search).toHaveBeenCalledWith('user-1', {
-      type: MemoryType.Rule,
-      size: 20,
-      order: AssetOrder.Desc,
-    });
+    expect(memoryRepository.getRecentRuleMemories).toHaveBeenCalledWith('album-1');
     expect(candidate).toMatchObject({
       ruleId: 'recent_trip',
       dedupeKey: 'recent_trip:france:paris:2026-04-23',
@@ -111,8 +107,8 @@ describe(RecentTripMemoryRule.name, () => {
     const target = DateTime.fromISO('2026-04-23', { zone: 'utc' });
 
     // the shortest qualifying trip (2 days) is floored to 3, a long one is capped at 7
-    const [weekend] = await ruleForTripOf(2).evaluate({ ownerId: 'user-1', target });
-    const [holiday] = await ruleForTripOf(21).evaluate({ ownerId: 'user-1', target });
+    const [weekend] = await ruleForTripOf(2).evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
+    const [holiday] = await ruleForTripOf(21).evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
     expect(weekend.visibleForDays).toBe(3);
     expect(holiday.visibleForDays).toBe(7);
@@ -145,18 +141,18 @@ describe(RecentTripMemoryRule.name, () => {
       getMemoryAssetsForLocation: vi.fn(),
     };
     const memoryRepository = {
-      search: vi.fn().mockResolvedValue([
+      getRecentRuleMemories: vi.fn().mockResolvedValue([
         {
-          type: MemoryType.Rule,
           memoryAt: new Date('2026-04-10T00:00:00Z'),
           data: { ruleId: 'recent_trip', context: { placeKey: 'france:paris' } },
         },
       ]),
     };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     await expect(
       rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
       }),
@@ -199,10 +195,11 @@ describe(RecentTripMemoryRule.name, () => {
           makeAsset('asset-7', '2026-04-16T18:00:00Z'),
         ]),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     const [candidate] = await rule.evaluate({
+      albumId: 'album-1',
       ownerId: 'user-1',
       target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
     });
@@ -247,11 +244,12 @@ describe(RecentTripMemoryRule.name, () => {
         ]),
       getMemoryAssetsForLocation: vi.fn(),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     await expect(
       rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
       }),
@@ -292,11 +290,12 @@ describe(RecentTripMemoryRule.name, () => {
         ]),
       getMemoryAssetsForLocation: vi.fn(),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     await expect(
       rule.evaluate({
+        albumId: 'album-1',
         ownerId: 'user-1',
         target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
       }),
@@ -344,10 +343,11 @@ describe(RecentTripMemoryRule.name, () => {
           makeAsset('a-12', '2026-04-17T17:00:00Z'),
         ]),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     const [candidate] = await rule.evaluate({
+      albumId: 'album-1',
       ownerId: 'user-1',
       target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
     });
@@ -400,10 +400,11 @@ describe(RecentTripMemoryRule.name, () => {
           makeAsset('a-7', '2026-04-16T13:00:00Z'),
         ]),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     const [candidate] = await rule.evaluate({
+      albumId: 'album-1',
       ownerId: 'user-1',
       target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
     });
@@ -446,10 +447,11 @@ describe(RecentTripMemoryRule.name, () => {
           makeAsset('a-6', '2026-04-16T18:00:00Z'),
         ]),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     const [candidate] = await rule.evaluate({
+      albumId: 'album-1',
       ownerId: 'user-1',
       target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
     });
@@ -497,10 +499,11 @@ describe(RecentTripMemoryRule.name, () => {
           makeAsset('a-11', '2026-04-11T09:00:00Z'),
         ]),
     };
-    const memoryRepository = { search: vi.fn().mockResolvedValue([]) };
+    const memoryRepository = { getRecentRuleMemories: vi.fn().mockResolvedValue([]) };
 
-    const rule = new RecentTripMemoryRule(assetRepository as never, memoryRepository as never);
+    const rule = new RecentTripMemoryRule({ ...assetRepository, ...memoryRepository } as never);
     const [candidate] = await rule.evaluate({
+      albumId: 'album-1',
       ownerId: 'user-1',
       target: DateTime.fromISO('2026-04-23', { zone: 'utc' }),
     });

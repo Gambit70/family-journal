@@ -24,12 +24,12 @@ export class PeopleTogetherMemoryRule implements MemoryRule {
 
   constructor(private assetRepository: Pick<MemoryRuleAssetRepository, 'getMemoryFacesForPeriod'>) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+  async evaluate({ albumId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
     if (target.day !== TRIGGER_DAY) {
       return [];
     }
 
-    const rows = await this.assetRepository.getMemoryFacesForPeriod(ownerId, {
+    const rows = await this.assetRepository.getMemoryFacesForPeriod(albumId, {
       months: [target.month],
       takenBefore: target.endOf('day').toJSDate(),
     });

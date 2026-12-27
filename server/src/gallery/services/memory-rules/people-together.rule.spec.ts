@@ -47,7 +47,7 @@ describe(PeopleTogetherMemoryRule.name, () => {
   it('given target.day !== 20, then returns [] and does not call the repository', async () => {
     const wrongDay = DateTime.fromISO('2026-06-19', { zone: 'utc' });
     const { rule, assetRepository } = ruleWith([]);
-    const result = await rule.evaluate({ ownerId: 'user-1', target: wrongDay });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target: wrongDay });
     expect(result).toEqual([]);
     expect(assetRepository.getMemoryFacesForPeriod).not.toHaveBeenCalled();
   });
@@ -55,9 +55,9 @@ describe(PeopleTogetherMemoryRule.name, () => {
   it('given day 20 and a qualifying pair (6 photos, 2 days) in 2023, then emits one candidate matching the spec', async () => {
     const rows = pairRows(2023, anna, ben, ['10', '10', '10', '11', '11', '11']);
     const { rule, assetRepository } = ruleWith(rows);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
 
-    expect(assetRepository.getMemoryFacesForPeriod).toHaveBeenCalledWith('user-1', {
+    expect(assetRepository.getMemoryFacesForPeriod).toHaveBeenCalledWith('album-1', {
       months: [6],
       takenBefore: target.endOf('day').toJSDate(),
     });
@@ -86,20 +86,20 @@ describe(PeopleTogetherMemoryRule.name, () => {
   it('given exactly 6 photos across exactly 2 days, then the year qualifies (inclusive boundary)', async () => {
     const rows = pairRows(2023, anna, ben, ['10', '10', '10', '11', '11', '11']);
     const { rule } = ruleWith(rows);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(1);
   });
 
   it('given only 5 co-occurring photos, then that year is skipped (MIN_ASSETS)', async () => {
     const rows = pairRows(2023, anna, ben, ['10', '10', '10', '11', '11']);
     const { rule } = ruleWith(rows);
-    expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+    expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
   });
 
   it('given 6 photos all on one day, then that year is skipped (MIN_DISTINCT_DAYS)', async () => {
     const rows = pairRows(2023, anna, ben, ['10', '10', '10', '10', '10', '10']);
     const { rule } = ruleWith(rows);
-    expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+    expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
   });
 
   it('given two competing pairs in the same year, then the higher-count pair wins that year', async () => {
@@ -110,7 +110,7 @@ describe(PeopleTogetherMemoryRule.name, () => {
       ...pairRows(2023, carl, dana, ['12', '12', '12', '13', '13', '13', '14']), // 7 photos
     ];
     const { rule } = ruleWith(rows);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(1);
     expect(result[0].context).toMatchObject({ personAName: 'Carl', personBName: 'Dana' });
   });
@@ -122,7 +122,7 @@ describe(PeopleTogetherMemoryRule.name, () => {
       ...pairRows(2023, anna, ben, ['10', '10', '10', '11', '11', '11', '12', '12']), // 8 photos
     ];
     const { rule } = ruleWith(rows);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(2);
     expect(result.map((c) => c.context?.year)).toEqual([2023, 2022]);
   });
@@ -133,7 +133,7 @@ describe(PeopleTogetherMemoryRule.name, () => {
       ...pairRows(2027, anna, ben, ['10', '10', '10', '11', '11', '11']),
     ];
     const { rule } = ruleWith(rows);
-    expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+    expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
   });
 
   it('given a pet-pet pair and a person-pet pair each above threshold, then both qualify', async () => {
@@ -144,7 +144,7 @@ describe(PeopleTogetherMemoryRule.name, () => {
       ...pairRows(2023, anna, rex, ['10', '10', '10', '11', '11', '11']), // person-pet, 2023
     ];
     const { rule } = ruleWith(rows);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(2);
     expect(
       result
@@ -159,14 +159,14 @@ describe(PeopleTogetherMemoryRule.name, () => {
   it('given more than 8 co-occurring photos, then assetIds is capped at 8', async () => {
     const rows = pairRows(2023, anna, ben, ['10', '11', '12', '13', '14', '15', '16', '17', '18', '19']);
     const { rule } = ruleWith(rows);
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate.assetIds).toHaveLength(8);
   });
 
   it('given the pair rows in reversed input order, then the dedupeKey/person order are identical', async () => {
     const rows = pairRows(2023, anna, ben, ['10', '10', '10', '11', '11', '11']);
     const { rule } = ruleWith(rows.toReversed());
-    const [candidate] = await rule.evaluate({ ownerId: 'user-1', target });
+    const [candidate] = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(candidate).toMatchObject({
       dedupeKey: 'people_together:p1:p2:2023-06',
       context: { personAName: 'Anna', personBName: 'Ben' },
@@ -179,7 +179,7 @@ describe(PeopleTogetherMemoryRule.name, () => {
       ...pairRows(2023, anna, ben, ['10', '10', '10', '11', '11', '11']),
     ];
     const { rule } = ruleWith(rows);
-    const result = await rule.evaluate({ ownerId: 'user-1', target });
+    const result = await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target });
     expect(result).toHaveLength(2);
     expect(result[0].context).toMatchObject({ year: 2023 });
     expect(result[0].score).toBe(125); // 100 + 18 + recencyBonus(2023,2026)=7
@@ -190,6 +190,6 @@ describe(PeopleTogetherMemoryRule.name, () => {
 
   it('given no rows, then returns []', async () => {
     const { rule } = ruleWith([]);
-    expect(await rule.evaluate({ ownerId: 'user-1', target })).toEqual([]);
+    expect(await rule.evaluate({ albumId: 'album-1', ownerId: 'user-1', target })).toEqual([]);
   });
 });

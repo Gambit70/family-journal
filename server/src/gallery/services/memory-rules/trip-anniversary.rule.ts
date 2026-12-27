@@ -39,8 +39,8 @@ export class TripAnniversaryMemoryRule implements MemoryRule {
     >,
   ) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
-    const probeYears = await this.probeQualifyingYears(ownerId, target);
+  async evaluate({ albumId, ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+    const probeYears = await this.probeQualifyingYears(albumId, ownerId, target);
     if (probeYears.length === 0) {
       return [];
     }
@@ -57,7 +57,7 @@ export class TripAnniversaryMemoryRule implements MemoryRule {
         continue;
       }
 
-      const homeClusters = await this.assetRepository.getMemoryLocationClusters(ownerId, {
+      const homeClusters = await this.assetRepository.getMemoryLocationClusters(albumId, {
         takenAfter: anniversary.minus({ days: HOME_BASELINE_DAYS }).toJSDate(),
         takenBefore: anniversary
           .minus({ days: GAP_DAYS + 1 })
@@ -69,7 +69,7 @@ export class TripAnniversaryMemoryRule implements MemoryRule {
         continue;
       }
 
-      const tripClusters = await this.assetRepository.getMemoryLocationClusters(ownerId, {
+      const tripClusters = await this.assetRepository.getMemoryLocationClusters(albumId, {
         takenAfter: anniversary.minus({ days: GAP_DAYS }).toJSDate(),
         takenBefore: anniversary.plus({ days: TRIP_WINDOW_DAYS }).endOf('day').toJSDate(),
       });
@@ -81,7 +81,7 @@ export class TripAnniversaryMemoryRule implements MemoryRule {
         continue;
       }
 
-      const locationAssets = await this.assetRepository.getMemoryAssetsForLocation(ownerId, {
+      const locationAssets = await this.assetRepository.getMemoryAssetsForLocation(albumId, {
         country: cluster.country,
         city: cluster.city,
         takenAfter: cluster.firstDate,
@@ -119,8 +119,8 @@ export class TripAnniversaryMemoryRule implements MemoryRule {
   }
 
   /** The most recent `MAX_PROBE_YEARS` past years whose on-this-day photos are dominated by one place. */
-  private async probeQualifyingYears(ownerId: string, target: DateTime): Promise<number[]> {
-    const probeAssets = await this.assetRepository.getMemoryAssetsForPeriod(ownerId, {
+  private async probeQualifyingYears(albumId: string, ownerId: string, target: DateTime): Promise<number[]> {
+    const probeAssets = await this.assetRepository.getMemoryAssetsForPeriod(albumId, ownerId, {
       months: [target.month],
       day: target.day,
       takenBefore: target.endOf('day').toJSDate(),

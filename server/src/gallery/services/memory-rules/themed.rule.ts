@@ -26,7 +26,7 @@ export class ThemedMemoryRule implements MemoryRule {
 
   constructor(private themeSearchPort: ThemeSearchPort) {}
 
-  async evaluate({ ownerId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
+  async evaluate({ albumId, target }: MemoryRuleContext): Promise<MemoryRuleCandidate[]> {
     if (target.day !== TRIGGER_DAY) {
       return [];
     }
@@ -52,7 +52,7 @@ export class ThemedMemoryRule implements MemoryRule {
       const takenBefore = DateTime.utc(year, 12, 31).endOf('day');
 
       const assets = await this.themeSearchPort.searchByEmbedding({
-        ownerId,
+        albumId,
         embedding,
         takenAfter: takenAfter.toJSDate(),
         takenBefore: takenBefore.toJSDate(),
