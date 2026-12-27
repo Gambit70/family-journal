@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { shuffle } from 'lodash-es';
 import { DateTime } from 'luxon';
 import { Memory } from 'src/database.js';
 import { OnJob } from 'src/decorators.js';
@@ -17,27 +16,27 @@ import {
   getAdminAvailableMemoryTypeKeys,
   isMemoryTypeVisible,
 } from 'src/gallery/services/memory-rules/memory-type.metadata.js';
-import { getOnThisDayUsers } from 'src/gallery/services/rule-memory.service.js';
 import { GallerySyncStreams } from 'src/gallery/utils/gallery-sync.streams.js';
-import { type YearMonthDay } from 'src/repositories/asset.repository.js';
 import { BaseService } from 'src/services/base.service.js';
 import { addAssets, removeAssets } from 'src/utils/asset.util.js';
 import { findOrFail } from 'src/utils/misc.js';
 import { getPreferences } from 'src/utils/preferences.js';
 
 const DAYS = 3;
-const DAYS_UNTIL_BIRTHDAY = 3;
-const BIRTHDAY_MEMORY_ASSETS_PER_YEAR = 5;
-const MEMORY_ASSET_LIMIT = 25;
 
 @Injectable()
 export class MemoryService extends BaseService {
   @OnJob({ name: JobName.MemoryGenerate, queue: QueueName.BackgroundTask })
   async onMemoriesCreate() {
-    const users = await this.userRepository.getList({ withDeleted: false });
-    // Gallery: on-this-day honours the memory-type toggles; rule memories are their own job (RuleMemoryService).
+    // Gallery fork (owner, 2026-12-26, album memories A2): on-this-day is generated per ALBUM, not per user —
+    // a memory's visibility is album membership, so the pass loops the live albums that hold at least one
+    // `album_asset` row and stamps each memory with the album + its first owner. Only the admin toggle gates
+    // generation: a user's own memory-type toggles are visibility filters on the read path
+    // (album-memories-plan-2026-12-26, decisions 1 and 5 — upstream's birthday generator is dropped here).
     const config = await this.getConfig({ withCache: false });
-    const onThisDayUsers = getOnThisDayUsers(users, config.memories);
+    const targets = getAdminAvailableMemoryTypeKeys(config.memories).has('on_this_day')
+      ? await this.albumRepository.getMemoryGenerationTargets()
+      : [];
 
     await this.databaseRepository.withLock(DatabaseLock.MemoryCreation, async () => {
       const state = await this.systemMetadataRepository.get(SystemMetadataKey.MemoriesState);
@@ -54,12 +53,7 @@ export class MemoryService extends BaseService {
         this.logger.log(`Creating memories for ${target.toISO()}`);
         try {
           await Promise.all(
-            users.map((owner) =>
-              Promise.all([
-                onThisDayUsers.includes(owner) && this.createOnThisDayMemories(owner.id, target),
-                this.createBirthdayMemories(owner.id, target),
-              ]),
-            ),
+            targets.map(({ albumId, ownerId }) => this.createOnThisDayMemories(albumId, ownerId, target)),
           );
         } catch (error) {
           this.logger.error(`Failed to create memories for ${target.toISO()}: ${error}`);
@@ -75,14 +69,15 @@ export class MemoryService extends BaseService {
     await this.jobRepository.queue({ name: JobName.MemoryRuleGenerate });
   }
 
-  private async createOnThisDayMemories(ownerId: string, target: DateTime) {
+  private async createOnThisDayMemories(albumId: string, ownerId: string, target: DateTime) {
     const showAt = target.startOf('day').toISO();
     const hideAt = target.endOf('day').toISO();
-    const memories = await this.assetRepository.getByDayOfYear([ownerId], target);
+    const memories = await this.assetRepository.getByDayOfYearForAlbum(albumId, target);
     await Promise.all(
       memories.map(({ year, assets }) =>
         this.memoryRepository.create(
           {
+            albumId,
             ownerId,
             type: MemoryType.OnThisDay,
             data: { year },
@@ -94,68 +89,6 @@ export class MemoryService extends BaseService {
         ),
       ),
     );
-  }
-
-  private async createBirthdayMemories(ownerId: string, target: DateTime) {
-    const people = await this.personRepository.forBirthdayMemories(ownerId, target);
-    if (people.length === 0) {
-      return;
-    }
-
-    const showAt = target.minus({ days: DAYS_UNTIL_BIRTHDAY }).startOf('day').toISO();
-    const hideAt = target.endOf('day').toISO();
-
-    await Promise.all(
-      people.map(async ({ personGroupId, name: personName, birthDate }) => {
-        const assets = await this.getBirthdayAssets(ownerId, personGroupId, birthDate, target);
-        if (assets.length === 0) {
-          return;
-        }
-
-        await this.memoryRepository.create(
-          {
-            ownerId,
-            type: MemoryType.Birthday,
-            data: { personId: personGroupId, personName, year: birthDate.year },
-            memoryAt: target.startOf('day').toISO()!,
-            showAt,
-            hideAt,
-          },
-          new Set(assets.map(({ id }) => id)),
-        );
-      }),
-    );
-  }
-
-  private async getBirthdayAssets(
-    ownerId: string,
-    personGroupId: string,
-    birthDate: YearMonthDay,
-    until: YearMonthDay,
-  ) {
-    const years = await this.memoryRepository.getPersonBirthdayYears(ownerId, personGroupId, birthDate, until);
-    if (years.length === 0) {
-      return [];
-    }
-
-    let birthdayYears = years;
-    let assetsPerYear = Math.min(BIRTHDAY_MEMORY_ASSETS_PER_YEAR, Math.floor(MEMORY_ASSET_LIMIT / years.length));
-
-    // Select random birthdays if there are more than 25 birthdays with assets
-    if (years.length > MEMORY_ASSET_LIMIT) {
-      birthdayYears = shuffle(years)
-        .slice(0, MEMORY_ASSET_LIMIT)
-        .sort((a, b) => b - a);
-      assetsPerYear = 1;
-    }
-
-    const assets = await Promise.all(
-      birthdayYears.map((year) =>
-        this.memoryRepository.getPersonAssetsByDate(ownerId, personGroupId, { ...birthDate, year }, assetsPerYear),
-      ),
-    );
-
-    return assets.flat();
   }
 
   @OnJob({ name: JobName.MemoryCleanup, queue: QueueName.BackgroundTask })

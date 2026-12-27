@@ -631,6 +631,72 @@ export class AssetRepository {
       .execute();
   }
 
+  /**
+  Gallery fork (owner, 2026-12-26, album memories A2): upstream's on-this-day pool scoped to ONE album's
+  photos — whoever uploaded them — instead of one user's assets. A copy of `getByDayOfYear` with the
+  `asset.ownerId` filter replaced by album membership (`album_asset`, the album's own rows); visibility
+  Timeline, the preview file and `deletedAt is null` are kept as they are. A soft-deleted album is the
+  caller's concern: the generation pass lists live albums only (`AlbumRepository.getMemoryGenerationTargets`).
+  */
+  @GenerateSql({ params: [DummyValue.UUID, { year: 2000, day: 1, month: 1 }] })
+  getByDayOfYearForAlbum(albumId: string, { year, day, month }: YearMonthDay) {
+    return this.db
+      .with('res', (qb) =>
+        qb
+          .with('today', (qb) =>
+            qb
+              .selectFrom((eb) =>
+                eb
+                  .fn('generate_series', [
+                    sql`(select date_part('year', min(("localDateTime" at time zone 'UTC')::date))::int from asset)`,
+                    sql`${year - 1}`,
+                  ])
+                  .as('year'),
+              )
+              .select((eb) => eb.fn('make_date', [sql`year::int`, sql`${month}::int`, sql`${day}::int`]).as('date')),
+          )
+          .selectFrom('today')
+          .innerJoinLateral(
+            (qb) =>
+              qb
+                .selectFrom('asset')
+                .select(['asset.id', 'asset.localDateTime'])
+                .innerJoin('asset_job_status', 'asset.id', 'asset_job_status.assetId')
+                .where(sql`(asset."localDateTime" at time zone 'UTC')::date`, '=', sql`today.date`)
+                .where((eb) =>
+                  eb.exists(
+                    eb
+                      .selectFrom('album_asset')
+                      .select(eb.lit(1).as('exists'))
+                      .whereRef('album_asset.assetId', '=', 'asset.id')
+                      .where('album_asset.albumId', '=', asUuid(albumId)),
+                  ),
+                )
+                .where('asset.visibility', '=', AssetVisibility.Timeline)
+                .where((eb) =>
+                  eb.exists((qb) =>
+                    qb
+                      .selectFrom('asset_file')
+                      .whereRef('assetId', '=', 'asset.id')
+                      .where('asset_file.type', '=', AssetFileType.Preview),
+                  ),
+                )
+                .where('asset.deletedAt', 'is', null)
+                .orderBy(sql`(asset."localDateTime" at time zone 'UTC')::date`, 'desc')
+                .limit(20)
+                .as('a'),
+            (join) => join.onTrue(),
+          )
+          .selectAll('a'),
+      )
+      .selectFrom('res')
+      .select(sql<number>`date_part('year', ("localDateTime" at time zone 'UTC')::date)::int`.as('year'))
+      .select((eb) => eb.fn.jsonAgg(eb.table('res')).as('assets'))
+      .groupBy(sql`("localDateTime" at time zone 'UTC')::date`)
+      .orderBy(sql`("localDateTime" at time zone 'UTC')::date`, 'desc')
+      .execute();
+  }
+
   // #763: updateAll maps these rows into on_asset_update, so they carry the trimmed duration and, given
   // the caller's id, the caller's favorite (asset."isFavorite" is the owner's).
   @GenerateSql(

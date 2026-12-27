@@ -20,6 +20,16 @@ export interface AlbumAssetCount {
   lastModifiedAssetTimestamp: Date | null;
 }
 
+/**
+Gallery fork (owner, 2026-12-26, album memories A2): one album the nightly memory pass generates for, paired
+with the user a memory of that album is stamped with — the album's **first owner** (decision 1; the
+single-owner index is gone, so an album may carry several owners).
+*/
+export interface MemoryGenerationTarget {
+  albumId: string;
+  ownerId: string;
+}
+
 const withAlbumUsers = (authUserId?: string) => (eb: ExpressionBuilder<DB, 'album'>) =>
   jsonArrayFrom(
     eb
@@ -518,6 +528,34 @@ export class AlbumRepository {
       .select((eb) => eb.fn.countAll<number>().as('assetCount'))
       .groupBy('asset.ownerId')
       .orderBy('assetCount', 'desc')
+      .execute();
+  }
+
+  /**
+  Gallery fork (owner, 2026-12-26, album memories A2): the albums the on-this-day pass generates for — every
+  live album holding at least one `album_asset` row, paired with its **first owner** (`album_user.createdAt`
+  asc, `userId` as the tie-break for owners inserted by one statement). One row per album: the memory's
+  `ownerId` is written once at generation and the album is the visibility key (album-memories-plan-2026-12-26).
+  Assets in no album get no memories at all (accepted 2026-12-20).
+  */
+  @GenerateSql()
+  getMemoryGenerationTargets(): Promise<MemoryGenerationTarget[]> {
+    return this.db
+      .selectFrom('album')
+      .innerJoin('album_user', (join) =>
+        join.onRef('album_user.albumId', '=', 'album.id').on('album_user.role', '=', sql.lit(AlbumUserRole.Owner)),
+      )
+      .distinctOn('album.id')
+      .select(['album.id as albumId', 'album_user.userId as ownerId'])
+      .where('album.deletedAt', 'is', null)
+      .where((eb) =>
+        eb.exists(
+          eb.selectFrom('album_asset').select(eb.lit(1).as('exists')).whereRef('album_asset.albumId', '=', 'album.id'),
+        ),
+      )
+      .orderBy('album.id')
+      .orderBy('album_user.createdAt', 'asc')
+      .orderBy('album_user.userId', 'asc')
       .execute();
   }
 

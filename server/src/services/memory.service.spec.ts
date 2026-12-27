@@ -26,7 +26,6 @@ describe(MemoryService.name, () => {
     mocks.memory.search.mockResolvedValue([]);
     mocks.memory.searchAccessible.mockResolvedValue([]);
     mocks.user.getMetadata.mockResolvedValue([]);
-    mocks.person.forBirthdayMemories.mockResolvedValue([]);
     // #1041: memory reads resolve the viewer's scope; default to "nothing hidden, no visible spaces".
     vi.spyOn(sut, 'resolveViewerScope').mockResolvedValue({ hiddenScope: nothingHidden, visibleSpaceIds: [] });
   });
@@ -55,22 +54,26 @@ describe(MemoryService.name, () => {
     });
   });
 
+  // Album memories rebuild, stage A2 (album-memories-plan-2026-12-26): on-this-day is generated per ALBUM —
+  // the live albums holding at least one `album_asset` row, each stamped with the album and its first owner.
   describe('onMemoriesCreate', () => {
-    it('should generate memories for all users', async () => {
-      const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+    const [albumId, ownerId] = newUuids();
+
+    it('should generate on-this-day memories per album instead of per user', async () => {
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       mocks.systemMetadata.get.mockResolvedValue(null);
-      mocks.asset.getByDayOfYear.mockResolvedValue([]);
+      mocks.asset.getByDayOfYearForAlbum.mockResolvedValue([]);
 
       await sut.onMemoriesCreate();
 
-      expect(mocks.user.getList).toHaveBeenCalledWith({ withDeleted: false });
+      expect(mocks.album.getMemoryGenerationTargets).toHaveBeenCalled();
+      expect(mocks.asset.getByDayOfYearForAlbum).toHaveBeenCalledWith(albumId, expect.anything());
+      expect(mocks.user.getList).not.toHaveBeenCalled();
       expect(mocks.systemMetadata.set).toHaveBeenCalled();
     });
 
     it('should skip dates that have already been processed', async () => {
-      const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       // Set lastOnThisDayDate to far in the future so all dates are skipped
       mocks.systemMetadata.get.mockResolvedValue({
         lastOnThisDayDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -79,27 +82,33 @@ describe(MemoryService.name, () => {
       await sut.onMemoriesCreate();
 
       // Should not create any memories since all dates were already processed
-      expect(mocks.asset.getByDayOfYear).not.toHaveBeenCalled();
+      expect(mocks.asset.getByDayOfYearForAlbum).not.toHaveBeenCalled();
     });
 
-    it('should create on-this-day memories when assets exist', async () => {
-      const user = factory.userAdmin();
-      const asset = AssetFactory.create({ ownerId: user.id });
-      mocks.user.getList.mockResolvedValue([user]);
+    it('should write an album-scoped on-this-day memory for the album assets of that day', async () => {
+      const asset = AssetFactory.create({ ownerId });
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       mocks.systemMetadata.get.mockResolvedValue(null);
-      mocks.asset.getByDayOfYear.mockResolvedValue([{ year: 2023, assets: [asset] }] as any);
-      mocks.memory.create.mockResolvedValue(MemoryFactory.create() as any);
+      mocks.asset.getByDayOfYearForAlbum.mockResolvedValue([{ year: 2023, assets: [asset] }] as any);
+      mocks.memory.create.mockResolvedValue(MemoryFactory.create({ albumId, ownerId }) as any);
 
       await sut.onMemoriesCreate();
 
-      expect(mocks.memory.create).toHaveBeenCalled();
+      expect(mocks.memory.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          albumId,
+          ownerId,
+          type: MemoryType.OnThisDay,
+          data: { year: 2023 },
+        }),
+        new Set([asset.id]),
+      );
     });
 
     it('should handle errors during memory creation gracefully', async () => {
-      const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       mocks.systemMetadata.get.mockResolvedValue(null);
-      mocks.asset.getByDayOfYear.mockRejectedValue(new Error('Database error'));
+      mocks.asset.getByDayOfYearForAlbum.mockRejectedValue(new Error('Database error'));
 
       // Should not throw; errors are caught internally
       await sut.onMemoriesCreate();
@@ -109,9 +118,9 @@ describe(MemoryService.name, () => {
     });
 
     it('should queue the rule-memory job once on-this-day generation is done', async () => {
-      mocks.user.getList.mockResolvedValue([factory.userAdmin()]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       mocks.systemMetadata.get.mockResolvedValue(null);
-      mocks.asset.getByDayOfYear.mockResolvedValue([]);
+      mocks.asset.getByDayOfYearForAlbum.mockResolvedValue([]);
 
       await sut.onMemoriesCreate();
 
@@ -122,21 +131,8 @@ describe(MemoryService.name, () => {
       expect(mocks.memoryRuleAsset.getForOverlapReconcile).not.toHaveBeenCalled();
     });
 
-    it('should skip on-this-day generation when the user disabled that type', async () => {
-      const user = factory.userAdmin({
-        metadata: [{ key: UserMetadataKey.Preferences, value: { memories: { types: { on_this_day: false } } } }],
-      });
-      mocks.user.getList.mockResolvedValue([user]);
-      mocks.systemMetadata.get.mockResolvedValue(null);
-
-      await sut.onMemoriesCreate();
-
-      expect(mocks.asset.getByDayOfYear).not.toHaveBeenCalled();
-    });
-
     it('should skip on-this-day generation when an admin disabled that type globally', async () => {
-      const user = factory.userAdmin();
-      mocks.user.getList.mockResolvedValue([user]);
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       mocks.systemMetadata.get.mockImplementation((key) =>
         Promise.resolve(
           key === SystemMetadataKey.SystemConfig ? { memories: { types: { on_this_day: false } } } : null,
@@ -145,20 +141,36 @@ describe(MemoryService.name, () => {
 
       await sut.onMemoriesCreate();
 
-      expect(mocks.asset.getByDayOfYear).not.toHaveBeenCalled();
+      expect(mocks.album.getMemoryGenerationTargets).not.toHaveBeenCalled();
+      expect(mocks.asset.getByDayOfYearForAlbum).not.toHaveBeenCalled();
     });
 
-    // OD-3: birthday memories are Immich's own generator, with no Gallery toggle in front of it.
-    it("should run upstream's birthday generator for every user and day, even with on-this-day disabled", async () => {
-      const user = factory.userAdmin({
-        metadata: [{ key: UserMetadataKey.Preferences, value: { memories: { types: { on_this_day: false } } } }],
-      });
-      mocks.user.getList.mockResolvedValue([user]);
+    // Owner decision (2026-12-26): a user's memory-type toggles are visibility filters on the read path
+    // (MemoryService.search), never a generation gate.
+    it('should generate regardless of a user disabling the type', async () => {
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
       mocks.systemMetadata.get.mockResolvedValue(null);
+      mocks.asset.getByDayOfYearForAlbum.mockResolvedValue([]);
 
       await sut.onMemoriesCreate();
 
-      expect(mocks.person.forBirthdayMemories).toHaveBeenCalledWith(user.id, expect.anything());
+      expect(mocks.user.getMetadata).not.toHaveBeenCalled();
+      expect(mocks.asset.getByDayOfYearForAlbum).toHaveBeenCalledWith(albumId, expect.anything());
+    });
+
+    // Owner decision 5 (2026-12-26): birthday memories are dropped from the album pass.
+    it('should not generate birthday memories', async () => {
+      mocks.album.getMemoryGenerationTargets.mockResolvedValue([{ albumId, ownerId }]);
+      mocks.systemMetadata.get.mockResolvedValue(null);
+      mocks.asset.getByDayOfYearForAlbum.mockResolvedValue([]);
+
+      await sut.onMemoriesCreate();
+
+      expect(mocks.person.forBirthdayMemories).not.toHaveBeenCalled();
+      expect(mocks.memory.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: MemoryType.Birthday }),
+        expect.anything(),
+      );
     });
   });
 
