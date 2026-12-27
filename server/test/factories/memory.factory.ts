@@ -23,6 +23,8 @@ export class MemoryFactory {
       updateId: newUuidV7(),
       deletedAt: null,
       ownerId: newUuid(),
+      // Gallery fork (owner, 2026-12-26): album a memory belongs to (see memory.table.ts).
+      albumId: dto.albumId ?? null,
       type: MemoryType.OnThisDay,
       data: { year: 2024 },
       isSaved: false,

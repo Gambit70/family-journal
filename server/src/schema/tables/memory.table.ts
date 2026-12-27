@@ -13,6 +13,7 @@ import {
 import { UpdateIdColumn, UpdatedAtTrigger } from 'src/decorators.js';
 import { MemoryType } from 'src/enum.js';
 import { memory_delete_audit } from 'src/schema/functions.js';
+import { AlbumTable } from 'src/schema/tables/album.table.js';
 import { UserTable } from 'src/schema/tables/user.table.js';
 
 @Table('memory')
@@ -38,6 +39,15 @@ export class MemoryTable {
 
   @ForeignKeyColumn(() => UserTable, { onDelete: 'CASCADE', onUpdate: 'CASCADE', nullable: false })
   ownerId!: string;
+
+  /**
+   * Gallery fork (owner, 2026-12-26): the album a memory belongs to — album membership is a memory's
+   * visibility now (upstream memories are the owner's alone). `ownerId` above stays as the user column
+   * the upstream table requires (the album's first owner at generation). Nullable only for the legacy
+   * personal rows, which are cleared and regenerated per album; deleting the album deletes its memories.
+   */
+  @ForeignKeyColumn(() => AlbumTable, { onDelete: 'CASCADE', onUpdate: 'CASCADE', nullable: true })
+  albumId!: string | null;
 
   @Column()
   type!: MemoryType;

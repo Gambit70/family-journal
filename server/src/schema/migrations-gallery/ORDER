@@ -88,3 +88,4 @@
 1800100000000-AddVideoPetsSampledAt
 1800200000000-AddAlbumPersonTables
 1800300000000-DropAlbumUserUniqueOwnerIndex
+1800400000000-AddMemoryAlbum
