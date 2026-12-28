@@ -8,7 +8,8 @@
   };
 
   let { onClose }: Props = $props();
-  let settings = $state({ ...userPreferencesManager.memories });
+  // Copy the known fields only, so a legacy `onlyFavorites` key from localStorage is dropped on save.
+  let settings = $state<MemoriesPreferences>({ showUpcoming: userPreferencesManager.memories.showUpcoming });
 
   const onSubmit = () => {
     onClose(settings);
