@@ -116,6 +116,10 @@ export type Memory = {
   type: MemoryType;
   data: Record<string, unknown>;
   ownerId: string;
+  // Gallery fork (owner, 2026-12-26, album memories A1): the album a memory belongs to (nullable only on the
+  // legacy personal rows). Selectable<MemoryTable> already carries it; this hand-written row type tracks it
+  // for `mapMemory` (album memories C).
+  albumId: string | null;
   isSaved: boolean;
   assets: ShallowDehydrateObject<MapAsset>[];
 };

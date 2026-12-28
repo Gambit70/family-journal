@@ -2665,6 +2665,8 @@ export type MapReverseGeocodeResponseDto = {
     state: string | null;
 };
 export type MemoryResponseDto = {
+    /** Album ID */
+    albumId?: string;
     assets: AssetResponseDto[];
     /** Creation date */
     createdAt: string;

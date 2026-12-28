@@ -546,6 +546,32 @@ class MemoryAccess {
       .execute()
       .then((memories) => new Set(memories.map((memory) => memory.id)));
   }
+
+  /**
+  Gallery fork (owner, 2026-12-28, album memories C): the memories the caller can READ — those whose album
+  (`memory.albumId`) the caller belongs to (`album_user`, any role, album not soft-deleted). This replaces the
+  owner arm for `Permission.MemoryRead`: the `ownerId` column is the album's first owner at generation time
+  (decision 1), so a former owner removed from the album must lose access with it. The same predicate as
+  `memoryAccessibleTo` in the list query.
+  */
+  @GenerateSql({ params: [DummyValue.UUID, DummyValue.UUID_SET] })
+  @ChunkedSet({ paramIndex: 1 })
+  async checkAlbumAccess(userId: string, memoryIds: Set<string>) {
+    if (memoryIds.size === 0) {
+      return new Set<string>();
+    }
+
+    return this.db
+      .selectFrom('memory')
+      .innerJoin('album_user', 'album_user.albumId', 'memory.albumId')
+      .innerJoin('album', (join) => join.onRef('album.id', '=', 'memory.albumId').on('album.deletedAt', 'is', null))
+      .select('memory.id')
+      .where('memory.id', 'in', [...memoryIds])
+      .where('album_user.userId', '=', userId)
+      .where('memory.deletedAt', 'is', null)
+      .execute()
+      .then((memories) => new Set(memories.map((memory) => memory.id)));
+  }
 }
 
 class ClusterGroupAccess {

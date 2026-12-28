@@ -3,7 +3,7 @@ import { MemoryType } from 'src/enum.js';
 import { RuleMemoryData } from 'src/types.js';
 import { MemoryFactory } from 'test/factories/memory.factory.js';
 import { getForMemory } from 'test/mappers.js';
-import { factory } from 'test/small.factory.js';
+import { factory, newUuid } from 'test/small.factory.js';
 
 describe('Memory DTOs', () => {
   describe('MemoryCreateDto', () => {
@@ -63,6 +63,27 @@ describe('Memory DTOs', () => {
           subtitle: 'Photos from different years',
         }),
       );
+      expect(MemoryResponseDto.schema.safeEncode(result).success).toBe(true);
+    });
+
+    // Gallery fork (owner, 2026-12-28, album memories C, decision 3): the response carries the album so the
+    // Memories screen can group by it. Absent only on a legacy row with no album.
+    it('should map the album a memory belongs to', () => {
+      const albumId = newUuid();
+      const memory = MemoryFactory.create({ albumId });
+
+      const result = mapMemory(getForMemory(memory) as any, factory.auth());
+
+      expect(result.albumId).toBe(albumId);
+      expect(MemoryResponseDto.schema.safeEncode(result).success).toBe(true);
+    });
+
+    it('should omit albumId on a memory with no album', () => {
+      const memory = MemoryFactory.create({ albumId: null });
+
+      const result = mapMemory(getForMemory(memory) as any, factory.auth());
+
+      expect(result.albumId).toBeUndefined();
       expect(MemoryResponseDto.schema.safeEncode(result).success).toBe(true);
     });
 

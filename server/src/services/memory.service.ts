@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { DateTime } from 'luxon';
 import { Memory } from 'src/database.js';
 import { OnJob } from 'src/decorators.js';
@@ -18,11 +18,17 @@ import {
 } from 'src/gallery/services/memory-rules/memory-type.metadata.js';
 import { GallerySyncStreams } from 'src/gallery/utils/gallery-sync.streams.js';
 import { BaseService } from 'src/services/base.service.js';
-import { addAssets, removeAssets } from 'src/utils/asset.util.js';
 import { findOrFail } from 'src/utils/misc.js';
 import { getPreferences } from 'src/utils/preferences.js';
 
 const DAYS = 3;
+
+/**
+Gallery fork (owner, 2026-12-28, album memories C, decision 2): memories are generated per album and are
+READ-ONLY. The server refuses every mutation — create, edit, seen/saved, delete, asset add/remove — with this
+message; hiding the buttons on the web (Stage D) is not the enforcement.
+*/
+const MEMORY_READ_ONLY = 'Memory is read-only';
 
 @Injectable()
 export class MemoryService extends BaseService {
@@ -142,86 +148,29 @@ export class MemoryService extends BaseService {
     return mapMemory(memory, auth);
   }
 
-  async create(auth: AuthDto, dto: MemoryCreateDto) {
-    const assetIds = dto.assetIds || [];
-    const allowedAssetIds = await this.checkAccess({
-      auth,
-      permission: Permission.AssetUpdate,
-      ids: assetIds,
-    });
-    const memory = await this.memoryRepository.create(
-      {
-        ownerId: auth.user.id,
-        type: dto.type,
-        data: dto.data,
-        isSaved: dto.isSaved,
-        memoryAt: dto.memoryAt,
-        showAt: dto.showAt,
-        hideAt: dto.hideAt,
-        seenAt: dto.seenAt,
-      },
-      allowedAssetIds,
-      auth.user.id,
-    );
-
-    return mapMemory(memory, auth);
+  create(_auth: AuthDto, _dto: MemoryCreateDto): Promise<MemoryResponseDto> {
+    // Read-only (album memories C, decision 2): `POST /memories` is refused for everyone.
+    return Promise.reject(new ForbiddenException(MEMORY_READ_ONLY));
   }
 
-  async update(auth: AuthDto, id: string, dto: MemoryUpdateDto): Promise<MemoryResponseDto> {
-    await this.requireAccess({ auth, permission: Permission.MemoryUpdate, ids: [id] });
-
-    const memory = await this.memoryRepository.update(
-      id,
-      {
-        isSaved: dto.isSaved,
-        memoryAt: dto.memoryAt,
-        seenAt: dto.seenAt,
-      },
-      auth.user.id,
-    );
-
-    return mapMemory(memory, auth);
+  update(_auth: AuthDto, _id: string, _dto: MemoryUpdateDto): Promise<MemoryResponseDto> {
+    // Read-only: `PUT`/`PATCH /memories/:id` (saved / seen / date) is refused for everyone.
+    return Promise.reject(new ForbiddenException(MEMORY_READ_ONLY));
   }
 
-  async remove(auth: AuthDto, id: string): Promise<void> {
-    await this.requireAccess({ auth, permission: Permission.MemoryDelete, ids: [id] });
-    await this.memoryRepository.delete(id);
+  remove(_auth: AuthDto, _id: string): Promise<void> {
+    // Read-only: `DELETE /memories/:id` is refused for everyone.
+    return Promise.reject(new ForbiddenException(MEMORY_READ_ONLY));
   }
 
-  async addAssets(auth: AuthDto, id: string, dto: BulkIdsDto): Promise<BulkIdResponseDto[]> {
-    await this.requireAccess({ auth, permission: Permission.MemoryRead, ids: [id] });
-
-    const repos = { access: this.accessRepository, bulk: this.memoryRepository };
-    const results = await addAssets(auth, repos, {
-      parentId: id,
-      assetIds: dto.ids,
-      permission: Permission.AssetUpdate,
-    });
-
-    const hasSuccess = results.some(({ success }) => success);
-    if (hasSuccess) {
-      await this.memoryRepository.update(id, { updatedAt: new Date() });
-    }
-
-    return results;
+  addAssets(_auth: AuthDto, _id: string, _dto: BulkIdsDto): Promise<BulkIdResponseDto[]> {
+    // Read-only: `PUT /memories/:id/assets` is refused for everyone.
+    return Promise.reject(new ForbiddenException(MEMORY_READ_ONLY));
   }
 
-  async removeAssets(auth: AuthDto, id: string, dto: BulkIdsDto): Promise<BulkIdResponseDto[]> {
-    await this.requireAccess({ auth, permission: Permission.MemoryUpdate, ids: [id] });
-
-    const repos = { access: this.accessRepository, bulk: this.memoryRepository };
-    const results = await removeAssets(auth, repos, {
-      parentId: id,
-      assetIds: dto.ids,
-      canAlwaysRemove: Permission.MemoryDelete,
-    });
-
-    const hasSuccess = results.some(({ success }) => success);
-    if (hasSuccess) {
-      await this.memoryRepository.update(id, { id, updatedAt: new Date() });
-    }
-
-    return results;
+  removeAssets(_auth: AuthDto, _id: string, _dto: BulkIdsDto): Promise<BulkIdResponseDto[]> {
+    // Read-only: `DELETE /memories/:id/assets` is refused for everyone.
+    return Promise.reject(new ForbiddenException(MEMORY_READ_ONLY));
   }
 
   private async findOrFail(auth: AuthDto, id: string) {

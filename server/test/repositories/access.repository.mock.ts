@@ -54,6 +54,8 @@ export const newAccessRepositoryMock = (): IAccessRepositoryMock => {
 
     memory: {
       checkOwnerAccess: vitest.fn().mockResolvedValue(new Set()),
+      // Gallery fork (owner, 2026-12-28, album memories C): a memory is read by its album's members.
+      checkAlbumAccess: vitest.fn().mockResolvedValue(new Set()),
     },
 
     notification: {

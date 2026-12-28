@@ -351,7 +351,9 @@ const checkOtherAccess = async (access: AccessRepository, request: OtherAccessRe
     }
 
     case Permission.MemoryRead: {
-      return access.memory.checkOwnerAccess(auth.user.id, ids);
+      // Gallery fork (owner, 2026-12-28, album memories C): a memory is read by its album's members, not by
+      // whoever `memory.ownerId` names — a former first owner loses access with the album.
+      return access.memory.checkAlbumAccess(auth.user.id, ids);
     }
 
     case Permission.MemoryUpdate: {

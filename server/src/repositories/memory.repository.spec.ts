@@ -46,13 +46,24 @@ describe(MemoryRepository.name, () => {
   const sut = new MemoryRepository(offlineKysely());
 
   describe('accessibleSearchBuilder', () => {
-    it('album arm requires showInTimeline on memory projection surfaces', () => {
+    // Gallery fork (owner, 2026-12-28, album memories C): a memory is visible to the members of its album
+    // (`album_user`, album not deleted). Upstream's owner / partner / space arms are gone, and a memory with no
+    // `albumId` (legacy personal row) matches nobody.
+    it('lists memories by album membership only', () => {
       const sut = new MemoryRepository(offlineKysely());
       const query = (sut as any)
         .accessibleSearchBuilder('00000000-0000-0000-0000-000000000000', {})
         .select((eb: any) => eb.lit(1).as('one'))
         .compile();
-      expect(query.sql).toContain('"showInTimeline" = ');
+
+      expect(query.sql).toContain('from "album_user"');
+      expect(query.sql).toContain('"album_user"."albumId" = "memory"."albumId"');
+      expect(query.sql).toContain('"album"."deletedAt" is null');
+      expect(query.sql).toContain('"album_user"."userId" = $1');
+      // no owner arm, no space arm
+      expect(query.sql).not.toContain('"memory"."ownerId" =');
+      expect(query.sql).not.toContain('"shared_space_asset"');
+      expect(query.sql).not.toContain('"partner"');
     });
   });
 

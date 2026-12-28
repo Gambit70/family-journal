@@ -99,6 +99,10 @@ const MemoryResponseSchema = z
     showAt: isoDatetimeToDate.optional().describe('Date when memory should be shown'),
     hideAt: isoDatetimeToDate.optional().describe('Date when memory should be hidden'),
     ownerId: z.uuidv4().describe('Owner user ID'),
+    // Gallery fork (owner, 2026-12-28, album memories C, decision 3): the album a memory belongs to — album
+    // membership is a memory's visibility, and the Memories screen groups by it. Absent only on the legacy
+    // personal rows that have no album yet (wiped in Stage E).
+    albumId: z.uuidv4().optional().describe('Album ID'),
     type: MemoryTypeSchema,
     data: MemoryDataSchema,
     title: z.string().optional().describe('Server-defined display title'),
@@ -137,6 +141,7 @@ export const mapMemory = (entity: Memory, auth: AuthDto): MemoryResponseDto => {
     showAt: entity.showAt ?? undefined,
     hideAt: entity.hideAt ?? undefined,
     ownerId: entity.ownerId,
+    albumId: entity.albumId ?? undefined,
     type: entity.type as MemoryType,
     data,
     title,
