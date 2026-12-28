@@ -386,7 +386,7 @@ The `memories` section configures generated memory retention and which memory ty
 }
 ```
 
-- `retentionDays` is the number of days to keep unsaved generated memory records. Set it to `0` to keep memory records forever. Saved memories are not removed by retention cleanup.
+- `retentionDays` is the number of days to keep generated memory records. Set it to `0` to keep memory records forever. Memories are read-only, so nothing is exempt from retention.
 - `types` is a per-type global availability map. Each key is a memory-type key; the value enables (`true`) or disables (`false`) that type for everyone. Omitted keys default to on. Valid keys are:
   - `on_this_day`: "N years ago" memories
   - `recent_trip`: recent trip memories
@@ -415,11 +415,11 @@ This is a **text-to-image** distance, so it sits far higher than the image-to-im
 
 `personThrowbackDormancyMonths` is how many months a person must be absent from your photos before the `person_throwback` memory type can resurface them. The default is `6`, and valid values run from `1` to `120`. Lower values surface more people, including some you still see regularly. Higher values concentrate the memory on people who have genuinely dropped out of your library. The gap itself is never shown in the memory and never affects ranking.
 
-The config file only controls **global availability**. Within each available type, every user can still enable or disable it for themselves in their account settings. Disabling a type globally removes it from every user's settings and immediately hides existing unsaved memories of that type (saved memories are kept).
+The config file only controls **global availability**. Within each available type, every user can still enable or disable the **rule** types for themselves in their account settings; `on_this_day` is an album memory and has no personal switch — only this global toggle applies to it. Disabling a type globally removes it from every user's settings and immediately hides existing memories of that type.
 
 The per-type switches do not control whether the nightly task runs. To disable all generated memories, set `nightlyTasks.generateMemories` to `false`.
 
-The older `memories.recentTrips` boolean is deprecated but still honored as an alias for `types["recent_trip"]`; an explicit `types` entry takes precedence over it. The older `memories.birthday` boolean is accepted and ignored: birthday memories are Immich's and have no switch.
+The older `memories.recentTrips` boolean is deprecated but still honored as an alias for `types["recent_trip"]`; an explicit `types` entry takes precedence over it. The older `memories.birthday` boolean is accepted and ignored: birthday memories are no longer generated.
 
 See the [Memories docs](/features/memories) for details about how retention and generated-memory types work.
 :::
