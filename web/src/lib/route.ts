@@ -117,11 +117,10 @@ export const Route = {
     return '/map' + (searchString ? `?${searchString}` : '') + point;
   },
 
-  // memories
-  memories: (params?: { isSaved?: boolean }) => '/memories' + asQueryString(params),
-  viewMemory: ({ id, ...params }: { id: string; assetId?: string; isSaved?: boolean }) =>
-    `/memories/${id}` + asQueryString(params),
-  viewMemoryAsset: ({ id, assetId, ...params }: { id: string; assetId: string; isSaved?: boolean }) =>
+  // memories (Gallery fork, album memories D: no `isSaved` param — memories are read-only, nothing is saved)
+  memories: () => '/memories',
+  viewMemory: ({ id, ...params }: { id: string; assetId?: string }) => `/memories/${id}` + asQueryString(params),
+  viewMemoryAsset: ({ id, assetId, ...params }: { id: string; assetId: string }) =>
     `/memories/${id}/photos/${assetId}` + asQueryString({ assetId, ...params }),
 
   // partners

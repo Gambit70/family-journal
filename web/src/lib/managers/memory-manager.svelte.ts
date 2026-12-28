@@ -9,20 +9,15 @@ import { toTimelineAsset } from '#lib/utils/timeline-util.ts';
 import {
   MemorySearchOrder,
   MemoryType,
-  deleteMemory,
   memoriesStatistics,
-  removeMemoryAssets,
   searchMemories,
-  updateMemory,
   type AssetResponseDto,
   type MemoryResponseDto,
 } from '@immich/sdk';
-import { toastManager } from '@immich/ui';
 import { isEqual, omitBy } from 'lodash-es';
 import { DateTime } from 'luxon';
-import { t } from 'svelte-i18n';
 import { SvelteMap } from 'svelte/reactivity';
-import { fromStore, get } from 'svelte/store';
+import { fromStore } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 
@@ -87,11 +82,13 @@ class MemoryManager {
   }
 
   applyPreferences() {
-    const { showUpcoming, onlyFavorites } = userPreferencesManager.memories;
+    const { showUpcoming } = userPreferencesManager.memories;
+    // `showUpcoming: false` hides the memories not yet shown (#486); `true` leaves `showAt` unscoped.
+    // Gallery fork (owner, 2026-12-28, album memories D): no `isSaved` filter — memories are read-only, so a
+    // "only favorites" filter would only ever show an empty list.
     this.setFilters({
       order: MemorySearchOrder.Desc,
-      isSaved: onlyFavorites || undefined,
-      isUpcoming: showUpcoming && undefined,
+      isUpcoming: showUpcoming ? undefined : false,
     });
 
     return this.refresh();
@@ -104,10 +101,9 @@ class MemoryManager {
   #url = $derived({
     memoryId: page.params.id,
     assetId: page.url.searchParams.get(QueryParameter.ASSET_ID) ?? undefined,
-    isSaved: page.url.searchParams.get(QueryParameter.IS_SAVED) === 'true' || undefined,
   });
 
-  memoriesHref = $derived(Route.memories({ isSaved: this.#url.isSaved }));
+  memoriesHref = $derived(Route.memories());
 
   #lookup = $derived.by(() => {
     const lookup = new SvelteMap<string, { memoryIndex: number; assetIndexes: Map<string, number> }>();
@@ -160,9 +156,7 @@ class MemoryManager {
   });
 
   #toHref(memory: { id: string } | undefined, asset: { id: string } | undefined) {
-    return memory && asset
-      ? Route.viewMemory({ id: memory.id, assetId: asset.id, isSaved: this.#url.isSaved })
-      : undefined;
+    return memory && asset ? Route.viewMemory({ id: memory.id, assetId: asset.id }) : undefined;
   }
 
   #toAdjacentMemory(memory: MemoryResponseDto | undefined): AdjacentMemory | undefined {
@@ -229,41 +223,9 @@ class MemoryManager {
     this.memories = this.memories.filter((memory) => memory.assets.length > 0);
   }
 
-  async deleteCurrentAsset() {
-    const current = this.current;
-    if (!current) {
-      return;
-    }
-
-    const memoryId = current.memory.id;
-    const assetId = current.asset.id;
-    await this.#leaveCurrentAsset();
-    await this.#deleteAsset(memoryId, assetId);
-  }
-
-  async deleteCurrentMemory() {
-    const current = this.current;
-    if (!current) {
-      return;
-    }
-
-    const { id } = current.memory;
-    await this.#goto(current.nextMemory?.href ?? current.previousMemory?.href ?? this.memoriesHref);
-    await this.#deleteMemory(id);
-    toastManager.primary(get(t)('removed_memory'));
-  }
-
-  async toggleCurrentMemorySaved() {
-    const memory = this.current?.memory;
-    if (!memory) {
-      return;
-    }
-
-    const isSaved = !memory.isSaved;
-    await updateMemory({ id: memory.id, memoryUpdateDto: { isSaved } });
-    memory.isSaved = isSaved;
-    toastManager.primary(get(t)(isSaved ? 'added_to_favorites' : 'removed_from_favorites'));
-  }
+  // Gallery fork (owner, 2026-12-28, album memories D): memories are READ-ONLY — the viewer has no save, delete
+  // or remove-a-photo action and the manager makes no memory mutation calls (the server answers 403 anyway).
+  // `hideAssets` stays: it only drops locally the assets an archive/delete event removed elsewhere.
 
   // navigate away before removing something, so the url never points at a deleted position
   #leaveCurrentAsset() {
@@ -273,30 +235,6 @@ class MemoryManager {
 
   #goto(href: string) {
     return goto(href, { replace: true, reset: false });
-  }
-
-  async #deleteMemory(id: string) {
-    if (!this.#getMemory(id)) {
-      return;
-    }
-
-    await deleteMemory({ id });
-    this.memories = this.memories.filter((memory) => memory.id !== id);
-  }
-
-  async #deleteAsset(memoryId: string, assetId: string) {
-    const memory = this.#getMemory(memoryId);
-    if (!memory?.assets.some((asset) => asset.id === assetId)) {
-      return;
-    }
-
-    if (memory.assets.length === 1) {
-      await this.#deleteMemory(memoryId);
-      return;
-    }
-
-    await removeMemoryAssets({ id: memoryId, bulkIdsDto: { ids: [assetId] } });
-    memory.assets = memory.assets.filter((asset) => asset.id !== assetId);
   }
 
   loadNextPage() {

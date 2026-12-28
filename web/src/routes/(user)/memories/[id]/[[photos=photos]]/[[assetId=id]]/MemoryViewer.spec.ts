@@ -448,3 +448,42 @@ describe('MemoryViewer bail-out effect', () => {
     );
   });
 });
+
+// Gallery fork (owner, 2026-12-28, album memories D): memories are READ-ONLY — the viewer offers no save,
+// delete or remove-a-photo action (the server answers those with 403; the buttons must not exist).
+describe('MemoryViewer read-only actions (album memories D)', () => {
+  beforeEach(() => {
+    memoryManager.memories = [memory('memory-1', ['memory-asset-1', 'memory-asset-2'])];
+    mockPage.reset('https://gallery.test/memories/memory-1?assetId=memory-asset-1', {
+      routeId: '/(user)/memories/[id]/[[photos=photos]]/[[assetId=id]]',
+      params: { id: 'memory-1' },
+    });
+    mockGetAssetInfo.mockResolvedValue(memoryManager.memories[0].assets[0]);
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  });
+
+  it('offers no save (favorite) button and no memory menu', async () => {
+    await renderViewer();
+
+    await expect.element(page.getByTestId('gallery-viewer')).toBeInTheDocument();
+    // i18n keys are echoed in tests, so these are the labels upstream's viewer used.
+    expect(page.getByRole('button', { name: 'favorite' }).query()).toBeNull();
+    expect(page.getByRole('button', { name: 'unfavorite' }).query()).toBeNull();
+    expect(page.getByText('remove_memory').query()).toBeNull();
+    expect(page.getByText('remove_photo_from_memory').query()).toBeNull();
+  });
+
+  it('offers no asset-mutating toolbar (edit, hide/archive, delete, add to album, share, tag)', async () => {
+    await renderViewer();
+
+    await expect.element(page.getByTestId('gallery-viewer')).toBeInTheDocument();
+    expect(page.getByText('select_all').query()).toBeNull();
+    expect(page.getByText('menu').query()).toBeNull();
+  });
+});

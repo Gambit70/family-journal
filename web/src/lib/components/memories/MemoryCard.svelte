@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MemoryType } from '@immich/sdk';
   import { Icon, type CarouselImageItem } from '@immich/ui';
-  import { mdiCakeVariant, mdiHeart } from '@mdi/js';
+  import { mdiCakeVariant } from '@mdi/js';
   import BirthdayConfetti from './BirthdayConfetti.svelte';
 
   type Props = {
@@ -9,7 +9,9 @@
     class?: string;
   };
 
-  type MemoryCardItem = CarouselImageItem & { isSaved?: boolean; type?: MemoryType; subtitle?: string };
+  // Gallery fork (owner, 2026-12-28, album memories D): no `isSaved` — a memory is read-only, nothing is ever
+  // saved, so the card has no heart overlay.
+  type MemoryCardItem = CarouselImageItem & { type?: MemoryType; subtitle?: string };
 
   const { item, class: className = '' }: Props = $props();
 
@@ -28,11 +30,6 @@
   data-testid="memory-card"
 >
   <img class="size-full rounded-xl object-cover" src={item.src} alt={item.alt ?? item.title} draggable="false" />
-  {#if item.isSaved}
-    <div class="absolute inset-s-2 top-2 p-1">
-      <Icon data-testid="favorite-icon" icon={mdiHeart} size="32" class="text-white" />
-    </div>
-  {/if}
   <div
     class="absolute inset-s-0 top-0 size-full rounded-xl bg-linear-to-t from-black/40 via-transparent to-transparent transition-all hover:bg-black/20"
   ></div>

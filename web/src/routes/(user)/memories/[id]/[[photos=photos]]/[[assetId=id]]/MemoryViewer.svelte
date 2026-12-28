@@ -1,47 +1,29 @@
 <script lang="ts">
   import { scrollMemoryClearer } from '#lib/actions/scroll-memory.svelte.ts';
   import { shortcuts } from '#lib/actions/shortcut.ts';
-  import ActionMenuItem from '#lib/components/ActionMenuItem.svelte';
   import OnEvents from '#lib/components/OnEvents.svelte';
   import BirthdayConfetti from '#lib/components/memories/BirthdayConfetti.svelte';
-  import ButtonContextMenu from '#lib/components/shared-components/context-menu/ButtonContextMenu.svelte';
-  import MenuOption from '#lib/components/shared-components/context-menu/MenuOption.svelte';
   import GalleryViewer from '#lib/components/shared-components/gallery-viewer/GalleryViewer.svelte';
-  import AssetSelectControlBar from '#lib/components/timeline/AssetSelectControlBar.svelte';
-  import ChangeDate from '#lib/components/timeline/actions/ChangeDateAction.svelte';
-  import ChangeDescription from '#lib/components/timeline/actions/ChangeDescriptionAction.svelte';
-  import ChangeLocation from '#lib/components/timeline/actions/ChangeLocationAction.svelte';
-  import DeleteAssets from '#lib/components/timeline/actions/DeleteAssetsAction.svelte';
-  import DownloadAction from '#lib/components/timeline/actions/DownloadAction.svelte';
-  import FavoriteAction from '#lib/components/timeline/actions/FavoriteAction.svelte';
   import { assetMultiSelectManager } from '#lib/managers/asset-multi-select-manager.svelte.ts';
   import { assetViewerManager } from '#lib/managers/asset-viewer-manager.svelte.ts';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { memoryManager } from '#lib/managers/memory-manager.svelte.ts';
   import type { TimelineAsset, Viewport } from '#lib/managers/timeline-manager/types.ts';
   import { Route } from '#lib/route.ts';
-  import { getAssetBulkActions } from '#lib/services/asset.service.ts';
   import { locale } from '#lib/stores/preferences.store.ts';
   import { getAssetMediaUrl, handlePromiseError, memoryLaneTitle } from '#lib/utils.ts';
-  import { fromISODateTimeUTC, toTimelineAsset } from '#lib/utils/timeline-util.ts';
-  import { AssetMediaSize, AssetTypeEnum, MemoryType, getAssetInfo, type AssetResponseDto } from '@immich/sdk';
-  import { ActionButton, CommandPaletteDefaultProvider, Icon, IconButton, Text } from '@immich/ui';
+  import { fromISODateTimeUTC } from '#lib/utils/timeline-util.ts';
+  import { AssetMediaSize, AssetTypeEnum, MemoryType, getAssetInfo } from '@immich/sdk';
+  import { Icon, IconButton, Text } from '@immich/ui';
   import {
     mdiCakeVariant,
-    mdiCardsOutline,
     mdiChevronDown,
     mdiChevronLeft,
     mdiChevronRight,
     mdiChevronUp,
     mdiClose,
-    mdiDotsVertical,
-    mdiHeart,
-    mdiHeartOutline,
-    mdiImageMinusOutline,
-    mdiImageSearch,
     mdiPause,
     mdiPlay,
-    mdiSelectAll,
     mdiVolumeHigh,
     mdiVolumeOff,
   } from '@mdi/js';
@@ -103,8 +85,6 @@
   };
 
   const handleEscape = async () => goto(memoryManager.memoriesHref);
-  const handleSelectAll = () =>
-    assetMultiSelectManager.selectAssets(current?.memory.assets.map((a) => toTimelineAsset(a)) || []);
 
   const handleAction = async (callingContext: string, action: 'reset' | 'pause' | 'play') => {
     // leaving these log statements here as comments. Very useful to figure out what's going on during dev!
@@ -275,40 +255,10 @@
       ]}
 />
 
+<!-- Gallery fork (owner, 2026-12-28, album memories D): a memory is READ-ONLY, so the viewer offers no
+     memory actions (save / delete / edit / remove a photo) and no asset-mutating toolbar (edit, hide/archive,
+     delete, add to album, share, tag). The photos themselves are still reachable from the album. -->
 <OnEvents onAssetsArchive={handleHideAssets} />
-
-{#if assetMultiSelectManager.selectionActive}
-  <div class="dark sticky top-0 z-1">
-    <AssetSelectControlBar>
-      {const Actions = $derived(getAssetBulkActions($t))}
-      <CommandPaletteDefaultProvider name={$t('assets')} actions={Object.values(Actions)} />
-
-      <ActionButton action={Actions.CreateSharedLink} />
-      <IconButton
-        shape="round"
-        color="secondary"
-        variant="ghost"
-        aria-label={$t('select_all')}
-        icon={mdiSelectAll}
-        onclick={handleSelectAll}
-      />
-
-      <ActionButton action={Actions.AddToAlbum} />
-
-      <FavoriteAction removeFavorite={assetMultiSelectManager.isAllFavorite} />
-
-      <ButtonContextMenu icon={mdiDotsVertical} title={$t('menu')}>
-        <DownloadAction menuItem />
-        <ChangeDate menuItem />
-        <ChangeDescription menuItem />
-        <ChangeLocation menuItem />
-        <ActionMenuItem action={Actions.Archive} />
-        <ActionMenuItem action={Actions.Tag} />
-        <DeleteAssets menuItem onAssetDelete={handleHideAssets} />
-      </ButtonContextMenu>
-    </AssetSelectControlBar>
-  </div>
-{/if}
 
 <section
   data-testid="memory-viewer"
@@ -473,50 +423,6 @@
               {/if}
             {/key}
 
-            <div
-              class="dark absolute inset-e-0 bottom-0 flex h-full flex-col items-end justify-between gap-2 p-2 transition-all"
-              class:opacity-0={galleryInView}
-              class:opacity-100={!galleryInView}
-            >
-              <div class="flex items-center">
-                <IconButton
-                  icon={current.memory.isSaved ? mdiHeart : mdiHeartOutline}
-                  shape="round"
-                  variant="ghost"
-                  color="secondary"
-                  aria-label={current.memory.isSaved ? $t('unfavorite') : $t('favorite')}
-                  onclick={() => memoryManager.toggleCurrentMemorySaved()}
-                />
-                <!-- <IconButton
-                  icon={mdiShareVariantOutline}
-                  shape="round"
-                  variant="ghost"
-                  size="giant"
-                  color="secondary"
-                  aria-label={$t('share')}
-                /> -->
-                <ButtonContextMenu
-                  icon={mdiDotsVertical}
-                  title={$t('menu')}
-                  onclick={() => handlePromiseError(handleAction('ContextMenuClick', 'pause'))}
-                  direction="left"
-                  size="medium"
-                  align="bottom-right"
-                >
-                  <MenuOption
-                    onClick={() => memoryManager.deleteCurrentMemory()}
-                    text={$t('remove_memory')}
-                    icon={mdiCardsOutline}
-                  />
-                  <MenuOption
-                    onClick={() => memoryManager.deleteCurrentAsset()}
-                    text={$t('remove_photo_from_memory')}
-                    icon={mdiImageMinusOutline}
-                  />
-                  <!-- shortcut={{ key: 'l', shift: shared }} -->
-                </ButtonContextMenu>
-              </div>
-            </div>
             <!-- CONTROL BUTTONS -->
             {#if current.previousHref}
               <div class="dark absolute inset-s-0 top-1/2 ms-4">

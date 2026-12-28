@@ -1,6 +1,8 @@
 import TestWrapper from '#lib/components/TestWrapper.svelte';
+import { getAllAlbumsQuery } from '#lib/queries/album.query.ts';
+import { queryClient } from '#lib/queries/client.ts';
 import { factory } from '#test/unit/factories.ts';
-import { MemoryType, type MemoryResponseDto } from '@immich/sdk';
+import { MemoryType, type AlbumResponseDto, type MemoryResponseDto } from '@immich/sdk';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -20,7 +22,8 @@ const { mockMemoryManager, mockUserPreferencesManager } = vi.hoisted(() => ({
   },
   mockUserPreferencesManager: {
     hasMemoryPreferences: () => false,
-    memories: { onlyFavorites: false, showUpcoming: true },
+    // Gallery fork (album memories D): no `onlyFavorites` any more — memories are read-only.
+    memories: { showUpcoming: true },
   },
 }));
 
@@ -38,6 +41,7 @@ function memory(overrides: Partial<MemoryResponseDto> = {}): MemoryResponseDto {
   return {
     id: 'memory-1',
     ownerId: 'user-1',
+    albumId: 'album-1',
     assets: [factory.asset({ id: 'asset-1' })],
     createdAt: '2020-01-01T00:00:00.000Z',
     updatedAt: '2020-01-01T00:00:00.000Z',
@@ -53,9 +57,13 @@ function memory(overrides: Partial<MemoryResponseDto> = {}): MemoryResponseDto {
   };
 }
 
-function renderPage(memories: MemoryResponseDto[]) {
+// The page reads only `id` and `albumName`; the query's `select` passes every album through with no filter.
+const album = (id: string, albumName: string) => ({ id, albumName }) as AlbumResponseDto;
+
+function renderPage(memories: MemoryResponseDto[], albums: AlbumResponseDto[] = [album('album-1', 'Family')]) {
   mockMemoryManager.memories = memories;
   mockMemoryManager.total = memories.length;
+  queryClient.setQueryData(getAllAlbumsQuery().queryKey, albums);
 
   const props = { data: { meta: { title: 'Memories' } } };
   return render(TestWrapper as Component<{ component: typeof MemoriesPage; componentProps: typeof props }>, {
@@ -90,6 +98,55 @@ describe('Memories page', () => {
     const { container } = await renderPage([memory({ title: 'Years ago' })]);
 
     await expect.element(page.getByText('Years ago')).toBeInTheDocument();
-    expect(container.querySelectorAll(':scope a[href] p')).toHaveLength(1);
+    expect(container.querySelectorAll(':scope [data-testid="memory-card"] p')).toHaveLength(1);
+  });
+});
+
+// Gallery fork (owner, 2026-12-28, album memories D): the screen is one section per album, in album-list
+// order, each album heading linking to the album; a memory carries its album (`albumId`).
+describe('Memories page album sections', () => {
+  it('groups memories into one section per album, in album-list order', async () => {
+    await renderPage(
+      [
+        memory({ id: 'm-b', albumId: 'album-b', title: 'From B' }),
+        memory({ id: 'm-a', albumId: 'album-a', title: 'From A' }),
+      ],
+      [album('album-a', 'First album'), album('album-b', 'Second album')],
+    );
+
+    const sections = page.getByTestId('memory-album-section').elements();
+    expect(sections).toHaveLength(2);
+    expect(sections[0].textContent).toContain('First album');
+    expect(sections[0].textContent).toContain('From A');
+    expect(sections[0].textContent).not.toContain('From B');
+    expect(sections[1].textContent).toContain('Second album');
+    expect(sections[1].textContent).toContain('From B');
+  });
+
+  it('links each album heading to its album and skips albums that have no memories', async () => {
+    await renderPage(
+      [memory({ albumId: 'album-a', title: 'In the album' })],
+      [album('album-a', 'Family'), album('album-empty', 'Empty album')],
+    );
+
+    await expect.element(page.getByRole('link', { name: 'Family' })).toHaveAttribute('href', '/albums/album-a');
+    expect(page.getByText('Empty album').query()).toBeNull();
+    expect(page.getByTestId('memory-album-section').elements()).toHaveLength(1);
+  });
+
+  it('keeps a memory whose album is not in the list under Other', async () => {
+    await renderPage(
+      [
+        memory({ id: 'm-a', albumId: 'album-a', title: 'In album' }),
+        memory({ id: 'm-x', albumId: undefined, title: 'No album' }),
+      ],
+      [album('album-a', 'Family')],
+    );
+
+    // tests run in the `dev` locale, so `$t('other')` echoes its key back
+    const sections = page.getByTestId('memory-album-section').elements();
+    expect(sections).toHaveLength(2);
+    expect(sections[1].textContent).toContain('other');
+    await expect.element(page.getByText('No album')).toBeInTheDocument();
   });
 });

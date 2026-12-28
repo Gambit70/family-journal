@@ -20,8 +20,7 @@
     <Field label={$t('memories_show_upcoming')}>
       <Switch bind:checked={settings.showUpcoming} />
     </Field>
-    <Field label={$t('only_favorites')}>
-      <Switch bind:checked={settings.onlyFavorites} />
-    </Field>
+    <!-- Gallery fork (owner, 2026-12-28, album memories D): the favourites-only filter is gone with the save
+         action — memories are read-only, nothing is ever saved. -->
   </Stack>
 </FormModal>
